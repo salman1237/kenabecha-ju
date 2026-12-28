@@ -96,6 +96,8 @@ export function updateSiteInfo(payload: {
   contact_email?: string | null;
   whatsapp_number?: string | null;
   social_links?: Record<string, string>;
+  app_min_version?: string | null;
+  app_update_url?: string | null;
 }) {
   return apiFetch<SiteInfo>("/admin/navigation/site-info", {
     method: "PUT",

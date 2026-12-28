@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_navigation.py -k app
+2026-12-28T22:23:49.782Z  commit 449cd11 + uncommitted changes
+
+ok    tests      8.2 s
+17 tests passed

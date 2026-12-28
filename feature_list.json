@@ -431,6 +431,17 @@
       "verification": "npm run test -- tests/test_delete_account.py",
       "state": "passing",
       "evidence": "evidence/F38.log"
+    },
+    {
+      "id": "F39",
+      "requirements": [
+        "FR-19",
+        "FR-23"
+      ],
+      "behavior": "An admin says which version of the phone app is too old, and that app only offers the update",
+      "verification": "npm run test -- tests/test_navigation.py -k app",
+      "state": "passing",
+      "evidence": "evidence/F39.log"
     }
   ]
 }

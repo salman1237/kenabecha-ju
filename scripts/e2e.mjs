@@ -699,6 +699,35 @@ if (world) {
     }
   }, { id: "F32" });
 
+  await step("the admin stops old phone apps: a typo is refused, it asks first, and the apps hear it", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const says = (text) => page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
+    const save = () => page.evaluate("document.querySelector('#app-version').form.requestSubmit()");
+    const write = async (text) => {
+      await page.evaluate("document.querySelector('#app-version').select()");
+      await page.type("#app-version", text);
+    };
+    const heard = async () => (await call("GET", "/navigation")).site_info.app_min_version;
+    try {
+      await page.go(`${CHECK.web}/admin/navigation`);
+      await page.until("!!document.querySelector('#app-version')", "the field");
+      await write("1.2");
+      await save();
+      await says("Write it as three numbers");
+      await write("1.2.0");
+      await save();
+      await says("Stop every version before 1.2.0?");
+      same("before the answer", await heard(), null);
+      await page.evaluate("[...document.querySelectorAll('[role=alertdialog] button')].find((b) => b.innerText.trim() === 'Stop old versions').click()");
+      await says("Phones hear it");
+      same("what the apps hear", await heard(), "1.2.0");
+      await call("PUT", "/admin/navigation/site-info", { token: admin, body: { app_min_version: null } });
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F39" });
+
   await step("a wrong link shows the empty place on the line, in both languages, with a way back", async () => {
     for (const locale of ["en", "bn"]) {
       const page = await openAs(CHECK, null, { width: 390, locale });

@@ -455,3 +455,47 @@ async def test_a_refused_reorder_records_nothing(client, db, admin):
         .all()
     )
     assert list(entries) == []
+
+
+# --- the oldest phone app that still works ------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("version", "address"), [("1.2.0", "https://play.google.com/store/apps/details?id=x"), ("10.0.12", None), (None, None)]
+)
+async def test_an_app_hears_which_version_is_too_old(client, admin, version, address):
+    before = (await client.get("/navigation")).json()["site_info"]
+    assert before["app_min_version"] is None and before["app_update_url"] is None
+    body = {"app_min_version": version, "app_update_url": address}
+    assert (await client.put("/admin/navigation/site-info", json=body)).status_code == 200
+    client.cookies.clear()
+    after = (await client.get("/navigation")).json()["site_info"]
+    assert after == {**before, **body}
+
+
+@pytest.mark.parametrize("wrong", ["", "1", "1.2", "v1.2.0", "1.2.0-beta", "1.2.0 ", "1.2.0\n", "9999.0.0"])
+async def test_a_typo_in_the_app_version_locks_nobody_out(client, admin, wrong):
+    res = await client.put("/admin/navigation/site-info", json={"app_min_version": wrong})
+    assert (res.status_code, res.json()["code"]) == (422, "invalid_input")
+    assert (await client.get("/navigation")).json()["site_info"]["app_min_version"] is None
+
+
+@pytest.mark.parametrize("wrong", ["http://example.com", "javascript:alert(1)", "market://details?id=x", "https://a b"])
+async def test_the_app_update_link_is_a_safe_address(client, admin, wrong):
+    res = await client.put("/admin/navigation/site-info", json={"app_update_url": wrong})
+    assert res.status_code == 422
+
+
+async def test_changing_the_contact_keeps_the_app_version_and_leaves_a_record(client, db, admin):
+    await client.put("/admin/navigation/site-info", json={"app_min_version": "1.2.0"})
+    await client.put("/admin/navigation/site-info", json={"contact_email": "hi@example.com"})
+    assert (await client.get("/navigation")).json()["site_info"]["app_min_version"] == "1.2.0"
+    query = select(AuditLog).where(AuditLog.action == AuditAction.SITE_INFO_CHANGED)
+    entries = (await db.execute(query)).scalars().all()
+    assert "1.2.0" in {entry.detail["to"].get("app_min_version") for entry in entries}
+
+
+async def test_only_an_admin_sets_the_app_version(client, db):
+    await login(client, await make_user(db, role="moderator"))
+    res = await client.put("/admin/navigation/site-info", json={"app_min_version": "1.2.0"})
+    assert res.status_code == 403

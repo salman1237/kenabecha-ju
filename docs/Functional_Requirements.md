@@ -49,6 +49,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-17:** many at once means at most 100. Each one is handled on its own, and the answer says which ones failed.
 - **FR-18:** nobody changes their own role. The last active admin cannot be removed. Losing a role or being deactivated ends every session.
 - **FR-19:** a new landing page section starts hidden. A category with items or children asks where they should move before it is deleted.
+- **FR-23, old apps:** in Admin, Navigation, "Phone app", an admin names the oldest version that still works. An older app shows only the way to the new one. Empty means that every version works. It asks first, because it locks people out. The app reads it from `site_info` in `GET /navigation`.
 - **FR-21:** `frontend/messages/en.ts` and `frontend/messages/bn.ts` have the same keys, enforced by the compiler.
 
 ## Not part of the product

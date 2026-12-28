@@ -18,6 +18,7 @@ import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortableList } from "@/components/ui/sortable-list";
 import { Switch } from "@/components/ui/switch";
+import { PhoneApp } from "@/components/admin/PhoneApp";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   deleteLink,
@@ -440,6 +441,11 @@ export function NavigationAdmin() {
           router.refresh();
         }}
       />
+
+      <h2 id="phone-app" className="t-h3 mt-10 mb-3.5">
+        {t.admin.app}
+      </h2>
+      <PhoneApp info={navigation.site_info} onSaved={(site_info) => setNavigation((now) => now && { ...now, site_info })} />
 
       {link && (
         <LinkEditor

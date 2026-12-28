@@ -141,6 +141,9 @@ DEFAULT_SITE_INFO: dict = {
     "contact_email": None,
     "whatsapp_number": None,
     "social_links": {},
+    # The phone app: the oldest version that still works, like "1.2.0", and where to get the new one.
+    "app_min_version": None,
+    "app_update_url": None,
 }
 
 SITE_INFO_KEY = "site_info"

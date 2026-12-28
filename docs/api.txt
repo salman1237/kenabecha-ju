@@ -946,9 +946,13 @@ SignupRequest.phone string required
 SignupRequest.registration_no string required
 SignupRequest.session string required
 SignupRequest.student_id string required
+SiteInfoIn.app_min_version null or string
+SiteInfoIn.app_update_url null or string
 SiteInfoIn.contact_email null or string
 SiteInfoIn.social_links null or object
 SiteInfoIn.whatsapp_number null or string
+SiteInfoOut.app_min_version null or string
+SiteInfoOut.app_update_url null or string
 SiteInfoOut.contact_email null or string
 SiteInfoOut.logo_url null or string
 SiteInfoOut.social_links object

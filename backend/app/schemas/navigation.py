@@ -39,6 +39,10 @@ class SiteInfoOut(BaseModel):
     contact_email: str | None = None
     whatsapp_number: str | None = None
     social_links: dict[str, str] = Field(default_factory=dict)
+    #: An app older than this shows only "get the update". Null: every version works.
+    app_min_version: str | None = None
+    #: Null: the app opens its page in the Play Store.
+    app_update_url: str | None = None
 
 
 class NavigationOut(BaseModel):
@@ -112,3 +116,6 @@ class SiteInfoIn(BaseModel):
     contact_email: str | None = Field(default=None, max_length=255)
     whatsapp_number: str | None = Field(default=None, max_length=30)
     social_links: dict[str, str] | None = None
+    # Strict, because a typo here could lock people out of the app.
+    app_min_version: str | None = Field(default=None, pattern=r"^\d{1,3}\.\d{1,3}\.\d{1,3}$")
+    app_update_url: str | None = Field(default=None, max_length=300, pattern=r"^https://\S+$")

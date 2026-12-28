@@ -481,6 +481,9 @@ export interface SiteInfo {
   contact_email: string | null;
   whatsapp_number: string | null;
   social_links: Record<string, string>;
+  /** A phone app older than this only offers the update. Null: every version works. */
+  app_min_version: string | null;
+  app_update_url: string | null;
 }
 
 export interface Navigation {

@@ -14,6 +14,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F36: the home page starts with a moving rope (design A). Live since 2026-12-28.
 - F37: staff put items into the right category in Admin, Listings. Migration `9a52a02604f5` does it for the 15 that had none. Live since 2026-12-28.
 - F38: people delete their own account in Settings (`POST /auth/me/delete`). No migration. Needed by the phone app for the Play Store. Live since 2026-12-28.
+- F39: an admin can stop old versions of the phone app (Admin, Navigation, "Phone app"). No migration. Live since 2026-12-29, the field is empty: every version works.
 
 ## Next steps
 

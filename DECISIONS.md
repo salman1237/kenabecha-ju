@@ -4,6 +4,7 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-28 | The oldest phone app that works is a setting in Admin (`site_info.app_min_version`), not a value in the code | It has to be changed at the moment a new app is in the store, without a deploy. In `GET /navigation`, because the app asks for that at every start anyway |
 | 2026-12-28 | Deleting an account empties its row (`users.deleted_at`) instead of removing it. Chats and ratings stay, with "Deleted account" for a name | Every chat and rating hangs on that row and belongs to somebody else as well. The API says `is_deleted`, so both apps can write it in Bangla |
 | 2026-12-28 | Who only uses Google sets a password by email before deleting | One way to prove who it is, for the website and the phone app, and it can be tested without Google's keys |
 | 2026-12-28 | 15 of the 28 live items had a category their seller had typed. Migration `9a52a02604f5` puts them into real ones by their id, and staff can do it in Admin from now on | "Jewellery" looked empty although 11 pieces were for sale. By id, because the typed words do not say earrings or rings |
