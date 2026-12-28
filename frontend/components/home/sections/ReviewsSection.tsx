@@ -6,6 +6,7 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { serverGet } from "@/lib/api/server";
 import { formatNumber } from "@/lib/i18n/format";
 import { getTexts } from "@/lib/i18n/server";
+import { personName } from "@/lib/people";
 import { sectionCopy, sectionDefaults } from "@/lib/sectionCopy";
 import type { PublicReview } from "@/types/api";
 
@@ -29,9 +30,9 @@ export async function ReviewsSection({ section }: SectionProps) {
             <Stars value={review.stars} label={`${formatNumber(review.stars, locale)}/${formatNumber(5, locale)}`} />
             <blockquote className="flex-1 text-[1.1875rem] leading-[1.45] font-[480]">{review.review_text}</blockquote>
             <div className="flex items-center gap-3">
-              <UserAvatar name={review.rater.full_name} avatarUrl={review.rater.avatar_url} />
+              <UserAvatar name={personName(review.rater, t)} avatarUrl={review.rater.avatar_url} />
               <p className="min-w-0">
-                <span className="block truncate leading-[1.3] font-semibold">{review.rater.full_name}</span>
+                <span className="block truncate leading-[1.3] font-semibold">{personName(review.rater, t)}</span>
                 <Link
                   href={review.target_url}
                   className="block truncate text-sm text-ink2 outline-none after:absolute after:inset-0 after:rounded-3xl hover:text-ink focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-sky"

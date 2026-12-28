@@ -30,6 +30,8 @@ class ListingSellerOut(BaseModel):
     avatar_url: str | None
     phone: str | None
     whatsapp_number: str | None
+    # Then full_name is only a placeholder, and there is no profile to open.
+    is_deleted: bool = False
 
 
 class ListingShopOut(BaseModel):

@@ -184,6 +184,7 @@ DashboardTotals.total_active_listings integer required
 DashboardTotals.total_messages integer required
 DashboardTotals.total_shops integer required
 DashboardTotals.total_users integer required
+DeleteAccountRequest.password string required
 DepartmentOut.faculty string required
 DepartmentOut.id uuid required
 DepartmentOut.name string required
@@ -402,6 +403,7 @@ ListingOut.view_count integer
 ListingSellerOut.avatar_url null or string required
 ListingSellerOut.full_name string required
 ListingSellerOut.id uuid required
+ListingSellerOut.is_deleted boolean
 ListingSellerOut.phone null or string required
 ListingSellerOut.whatsapp_number null or string required
 ListingShopOut.id uuid required
@@ -628,6 +630,9 @@ POST /auth/login answers 200 TokenResponse
 POST /auth/login takes LoginRequest
 POST /auth/logout
 POST /auth/logout answers 204
+POST /auth/me/delete
+POST /auth/me/delete answers 204
+POST /auth/me/delete takes DeleteAccountRequest
 POST /auth/refresh
 POST /auth/refresh answers 200 TokenResponse
 POST /auth/resend-otp
@@ -801,6 +806,7 @@ PriceType = negotiable
 PublicRaterOut.avatar_url null or string required
 PublicRaterOut.full_name string required
 PublicRaterOut.id uuid required
+PublicRaterOut.is_deleted boolean
 PublicReviewOut.created_at date-time required
 PublicReviewOut.id uuid required
 PublicReviewOut.listing_title string required
@@ -960,6 +966,7 @@ TokenResponse.department DepartmentOut or null required
 TokenResponse.email string required
 TokenResponse.full_name string required
 TokenResponse.hall HallOut or null required
+TokenResponse.has_password boolean
 TokenResponse.id uuid required
 TokenResponse.is_verified boolean required
 TokenResponse.phone null or string required
@@ -1004,6 +1011,7 @@ UserPublic.department DepartmentOut or null required
 UserPublic.email string required
 UserPublic.full_name string required
 UserPublic.hall HallOut or null required
+UserPublic.has_password boolean
 UserPublic.id uuid required
 UserPublic.is_verified boolean required
 UserPublic.phone null or string required

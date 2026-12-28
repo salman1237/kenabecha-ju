@@ -13,6 +13,7 @@ class PublicRaterOut(BaseModel):
     id: uuid.UUID
     full_name: str
     avatar_url: str | None
+    is_deleted: bool = False
 
 
 class NewsletterSubscribeRequest(BaseModel):

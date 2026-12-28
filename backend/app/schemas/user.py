@@ -29,6 +29,7 @@ class UserPublic(BaseModel):
     auth_provider: AuthProvider
     is_verified: bool
     profile_complete: bool
+    has_password: bool = True
     created_at: datetime
 
 

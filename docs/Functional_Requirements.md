@@ -4,7 +4,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 
 | ID | Requirement |
 | --- | --- |
-| FR-1 | Sign up with email, password and JU details, confirm with a code by email, log in, stay logged in, reset a forgotten password |
+| FR-1 | Sign up with email, password and JU details, confirm with a code by email, log in, stay logged in, reset a forgotten password, delete the account |
 | FR-2 | Sign in with Google without JU details: enough to buy and chat, completed before selling |
 | FR-3 | A public profile with name, photo, bio, active listings and reviews |
 | FR-4 | Sell an item: photos, a price or negotiable or free, condition, category, tags, pickup or delivery or both |
@@ -34,6 +34,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 
 - **FR-17, categories:** a seller may type a category that is not in the list. Nobody finds such an item by category, so Admin, Listings shows it as "No category", and staff put it into one, alone or many at once.
 - **FR-1:** password 8 to 128 characters. The code has 6 digits, lasts 10 minutes, allows 5 tries, and can be sent again after 60 s. A reset link works once, for 60 minutes, and ends every session.
+- **FR-1, deleting:** needs the password, at most 5 tries in 15 minutes. Personal data, photos, items, shops and posts go at once. The emptied row stays, so chats and ratings of others keep working and show "Deleted account"; nobody can write to it. What the person put up for somebody else's shop passes to that shop's owner. The last admin cannot leave. The same email and student ID can sign up again.
 - **FR-2:** opening a shop and personal listings need complete JU details. Selling for a shop as an invited team member does not.
 - **FR-4:** at most 8 photos (JPEG, PNG or WebP, 5 MB each) and 10 tags. A personal item needs a condition, a shop product never has one. Pickup needs an address.
 - **FR-5:** a listing stays online until its owner takes it down. Nothing expires. `POST /listings/{id}/renew` and `expires_at` are only there for the phone app. When an item is back, everyone who asked is told.

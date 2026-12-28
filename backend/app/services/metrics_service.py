@@ -109,7 +109,7 @@ async def totals(db: AsyncSession, days: int) -> dict:
         return (await db.execute(query)).scalar_one()
 
     return {
-        "total_users": await count(User),
+        "total_users": await count(User, User.deleted_at.is_(None)),
         "new_users": await _count_since(db, User.created_at, since),
         "total_shops": await count(Shop, Shop.deleted_at.is_(None)),
         "new_shops": await _count_since(

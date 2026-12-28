@@ -36,6 +36,8 @@ export interface User {
   auth_provider: "local" | "google";
   is_verified: boolean;
   profile_complete: boolean;
+  /** False for somebody who only ever came in with Google. */
+  has_password: boolean;
   created_at: string;
 }
 
@@ -176,7 +178,7 @@ export interface Listing {
   fulfillment_type: FulfillmentType;
   pickup_address: string | null;
   created_at: string;
-  seller: { id: string; full_name: string; avatar_url: string | null; phone: string | null; whatsapp_number: string | null };
+  seller: { id: string; full_name: string; avatar_url: string | null; phone: string | null; whatsapp_number: string | null; is_deleted: boolean };
   shop: { id: string; shop_name: string; slug: string; logo_url: string | null } | null;
   category: CategoryRef | null;
   // Set instead of category, when the seller picked "Other" and typed a
@@ -211,6 +213,8 @@ export interface ChatUser {
   avatar_url: string | null;
   phone: string | null;
   whatsapp_number: string | null;
+  /** They deleted their account: nothing to open, nobody to write to. */
+  is_deleted: boolean;
 }
 
 export interface ConversationListing {
@@ -324,7 +328,7 @@ export interface PublicReview {
   stars: number;
   review_text: string;
   created_at: string;
-  rater: { id: string; full_name: string; avatar_url: string | null };
+  rater: { id: string; full_name: string; avatar_url: string | null; is_deleted: boolean };
   target_name: string;
   target_url: string;
   listing_title: string;

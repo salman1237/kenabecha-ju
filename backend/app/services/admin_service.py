@@ -28,7 +28,8 @@ settings = get_settings()
 async def list_users(
     db: AsyncSession, q: str | None = None, limit: int = 50, offset: int = 0
 ) -> tuple[list[User], int]:
-    query = select(User)
+    # A deleted account is an empty row that only old chats and ratings need.
+    query = select(User).where(User.deleted_at.is_(None))
     if q:
         like = like_contains(q)
         query = query.where(
@@ -57,7 +58,7 @@ async def _count_other_active_admins(db: AsyncSession, excluding: uuid.UUID) -> 
     return result.scalar_one()
 
 
-async def _guard_last_admin(db: AsyncSession, target: User) -> None:
+async def guard_last_admin(db: AsyncSession, target: User) -> None:
     """Refuse a change that would leave no active admin.
 
     Losing the last admin is unrecoverable through the product: nobody can
@@ -79,7 +80,7 @@ async def set_user_active(
     db: AsyncSession, user_id: uuid.UUID, is_active: bool, *, actor: User, detail: dict | None = None
 ) -> User:
     user = await db.get(User, user_id)
-    if user is None:
+    if user is None or user.is_deleted:
         raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.USER_NOT_FOUND, "User not found")
 
     if user.id == actor.id and not is_active:
@@ -87,7 +88,7 @@ async def set_user_active(
             status.HTTP_400_BAD_REQUEST, ErrorCode.OWN_ACCOUNT, "You cannot deactivate your own account"
         )
     if not is_active:
-        await _guard_last_admin(db, user)
+        await guard_last_admin(db, user)
 
     user.is_active = is_active
     if not is_active:
@@ -119,13 +120,13 @@ async def set_user_role(
       split meaningless — a moderator would simply grant themselves admin.
       The endpoint is admin-only today, but the guard belongs on the
       operation rather than on who happens to be allowed to call it.
-    * **The last active admin cannot be demoted.** See _guard_last_admin.
+    * **The last active admin cannot be demoted.** See guard_last_admin.
 
     Demoting someone revokes their sessions, so a removed permission takes
     effect immediately rather than lasting until their access token expires.
     """
     user = await db.get(User, user_id)
-    if user is None:
+    if user is None or user.is_deleted:
         raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.USER_NOT_FOUND, "User not found")
 
     if user.id == actor.id:
@@ -136,7 +137,7 @@ async def set_user_role(
         )
 
     if role != UserRole.admin:
-        await _guard_last_admin(db, user)
+        await guard_last_admin(db, user)
 
     was_privileged = user.role.is_staff
     previous = user.role.value
@@ -319,7 +320,9 @@ async def admin_remove_shop(
 
 
 async def get_stats(db: AsyncSession) -> AdminStatsOut:
-    total_users = (await db.execute(select(func.count()).select_from(User))).scalar_one()
+    total_users = (
+        await db.execute(select(func.count()).select_from(User).where(User.deleted_at.is_(None)))
+    ).scalar_one()
     total_shops = (
         await db.execute(select(func.count()).where(Shop.deleted_at.is_(None)).select_from(Shop))
     ).scalar_one()

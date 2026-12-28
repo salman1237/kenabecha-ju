@@ -188,7 +188,10 @@ async def send_message(
     content: str,
     image_url: str | None = None,
 ) -> Message:
-    receiver_id = conversation.seller_id if sender.id == conversation.buyer_id else conversation.buyer_id
+    receiver = conversation.seller if sender.id == conversation.buyer_id else conversation.buyer
+    if receiver.is_deleted:
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.PERSON_GONE, "This person deleted their account")
+    receiver_id = receiver.id
     message = Message(
         conversation_id=conversation.id,
         sender_id=sender.id,

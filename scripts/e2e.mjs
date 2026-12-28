@@ -475,6 +475,47 @@ if (world) {
     }
   }, { id: "F30" });
 
+  await step("somebody deletes their account: logged out, gone from the site, and the other side keeps the chat", async () => {
+    const email = "leaving@example.com";
+    await forgetLogins(CHECK);
+    const [hall, department] = [(await call("GET", "/reference/halls"))[0].id, (await call("GET", "/reference/departments"))[0].id];
+    await call("POST", "/auth/signup", { body: { email, password: PASSWORD, full_name: "Sample Leaver", phone: "01712345610", student_id: "sample-leave", registration_no: "sample-leave", hall_id: hall, department_id: department, session: "2020-21" } });
+    await call("POST", "/auth/verify-email", { body: { email, otp: await signupCode(CHECK, email) } });
+    const person = await call("POST", "/auth/login", { body: { email, password: PASSWORD } });
+    const leaver = person.access_token;
+    const { id } = await call("POST", "/listings", { token: leaver, body: { title: "Kettle", description: "Works", price: "300", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate" } });
+    const chat = await call("POST", `/listings/${id}/contact`, { token: buyer });
+    await call("POST", `/conversations/${chat.id}/messages`, { token: leaver, body: { content: "Come to the gate" } });
+
+    const page = await openAs(CHECK, person, { width: 390 });
+    const other = await openAs(CHECK, people.buyer, { width: 1440 });
+    const says = (who, text) => who.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
+    const press = (where) => page.evaluate(`[...document.querySelectorAll(${JSON.stringify(where)} + " button")].find((b) => b.innerText.trim() === "Delete my account").click()`);
+    try {
+      await page.go(`${CHECK.web}/dashboard/settings`);
+      await says(page, "Your listings and shops come down.");
+      await press("main");
+      await page.type("#delete-password", "not my password");
+      await press("[role=alertdialog]");
+      await says(page, "That is not your password.");
+      await page.evaluate(`document.querySelector("#delete-password").select()`);
+      await page.type("#delete-password", PASSWORD);
+      await press("[role=alertdialog]");
+      await page.until(`location.pathname === "/"`, "the home page");
+      await says(page, "Your account is deleted");
+
+      await other.go(`${CHECK.web}/inbox/${chat.id}`);
+      await says(other, "This person deleted their account.");
+      const text = await other.evaluate("document.body.innerText");
+      same("the chat", [text.includes("Come to the gate"), text.includes("Deleted account"), text.includes("Sample Leaver")], [true, true, false]);
+      same("a place to write", await other.evaluate("document.querySelectorAll('main textarea').length"), 0);
+      same("problems in the browser", [...page.problems(), ...other.problems()].filter((p) => !expected.test(p) && !/^400 /.test(p)), []);
+    } finally {
+      await page.close();
+      await other.close();
+    }
+  }, { id: "F38" });
+
   await step("staff: a post is approved, an item promoted and removed, a moderator made, and it is on record; a report is dismissed", async () => {
     const page = await openAs(CHECK, people.admin, { width: 1440 });
     const press = (text, inside = "main") => `[...document.querySelectorAll(${JSON.stringify(`${inside} button`)})].find((b) => b.innerText.trim() === ${JSON.stringify(text)})`;

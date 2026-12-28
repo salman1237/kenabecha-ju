@@ -34,6 +34,7 @@ import { getActivity, getDashboardStats } from "@/lib/api/dashboard";
 import { getMyShopInvites } from "@/lib/api/shops";
 import { getUserProfile } from "@/lib/api/users";
 import { otherSide } from "@/lib/chat";
+import { personName } from "@/lib/people";
 import type { ActivityPoint, DashboardStats, Listing, Rating, ShopInvite } from "@/types/api";
 
 /** The most of one kind that the overview shows. */
@@ -81,7 +82,7 @@ function Waiting({ listings }: { listings: Listing[] | null }) {
       {total > 0 ? (
         <ul className="pb-2">
           {unread.slice(0, EACH).map((chat) => {
-            const other = otherSide(chat);
+            const other = otherSide(chat, t);
             return (
               <Row
                 key={chat.id}
@@ -173,7 +174,7 @@ function Reputation({ stats, reviews }: { stats: DashboardStats; reviews: Rating
               <blockquote key={review.id} className="border-t border-line pt-3.5">
                 <p className="line-clamp-3 wrap-break-word">“{review.review_text}”</p>
                 <footer className="mt-1.5 text-sm text-ink2">
-                  {review.rater.full_name}, {fmt.date(review.created_at)}
+                  {personName(review.rater, t)}, {fmt.date(review.created_at)}
                 </footer>
               </blockquote>
             ))}

@@ -84,6 +84,9 @@ class ErrorCode:
     ALREADY_MEMBER = "already_member"
     INVITE_PENDING = "invite_pending"
     INVITE_ANSWERED = "invite_answered"
+    WRONG_PASSWORD = "wrong_password"
+    NO_PASSWORD_YET = "no_password_yet"
+    PERSON_GONE = "person_gone"
 
 
 class AppError(HTTPException):

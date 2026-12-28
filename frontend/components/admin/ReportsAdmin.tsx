@@ -37,6 +37,7 @@ import { listAdminReports, listAdminShops, resolveReport } from "@/lib/api/admin
 import { ApiError } from "@/lib/api/client";
 import { getListing } from "@/lib/api/listings";
 import { getUserProfile } from "@/lib/api/users";
+import { personName } from "@/lib/people";
 import { cn } from "@/lib/utils";
 import type { Listing, Report, ReportStatus, Shop, UserProfile } from "@/types/api";
 
@@ -157,7 +158,7 @@ function Details({ report, earlier, onDecided }: { report: Report; earlier: numb
           {report.note ? `“${report.note}”` : t.admin.noNote}
         </p>
         <p className="text-sm text-ink2">
-          {report.reporter.full_name}, {fmt.dateTime(report.created_at)}
+          {personName(report.reporter, t)}, {fmt.dateTime(report.created_at)}
         </p>
       </div>
 

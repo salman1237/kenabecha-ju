@@ -26,7 +26,7 @@ const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toD
 
 function Row({ conversation: c, current }: { conversation: Conversation; current: boolean }) {
   const { t, fmt } = useLanguage();
-  const other = otherSide(c);
+  const other = otherSide(c, t);
   const unread = current ? 0 : c.unread_count;
   const preview = c.last_message_preview === PHOTO_TEXT ? t.inbox.sharedPhoto : c.last_message_preview;
   return (

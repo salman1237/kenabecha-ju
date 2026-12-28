@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_delete_account.py
+2026-12-28T17:34:19.463Z  commit 4991293 + uncommitted changes
+
+ok    tests      8.8 s
+16 tests passed

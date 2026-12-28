@@ -202,7 +202,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
 
   privacy: {
     en: {
-      updated: "6 August 2026",
+      updated: "28 December 2026",
       intro:
         "This explains what KenaBecha JU collects, why, and what you can do about it. It reflects what the software actually does.",
       sections: [
@@ -256,7 +256,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "how-long",
           title: "How long we keep it",
           body: [
-            "Account data is kept while your account exists. Deleted listings and shops are retained in a deactivated state so that past conversations and ratings still make sense. Login sessions expire, and are revoked immediately when you log out.",
+            "Account data is kept while your account exists. Deleted listings and shops are retained in a deactivated state so that past conversations and ratings still make sense. When you delete your account, your name, contact and JU details, photo, listing photos, saved items and notifications are deleted at once. Messages, photos in chats and ratings stay without your name, because they also belong to the other person. Our log of staff actions keeps the email address it was about, and backups may hold older data until they are replaced. Login sessions expire, and are revoked immediately when you log out.",
           ],
         },
         {
@@ -266,7 +266,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
             [
               "Edit or remove your bio, photo, phone and WhatsApp number at any time from your profile.",
               "Delete your listings and shops at any time.",
-              "Ask an administrator to remove your account.",
+              "Delete your account yourself: log in, open Settings, and choose \"Delete my account\" at the end of the page.",
             ],
           ],
         },
@@ -280,12 +280,12 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
         {
           id: "contact",
           title: "Contact",
-          body: ["For anything about your data, or to request deletion, use the Report button or contact an administrator."],
+          body: ["For anything about your data, use the Report button or contact an administrator."],
         },
       ],
     },
     bn: {
-      updated: "৬ আগস্ট ২০২৬",
+      updated: "২৮ ডিসেম্বর ২০২৬",
       intro:
         "কেনাবেচা জাবি কোন তথ্য নেয়, কেন নেয় এবং আপনি এ ব্যাপারে কী করতে পারেন, এখানে তা বলা আছে। সফটওয়্যারটি আসলে যা করে, এখানে ঠিক তা-ই লেখা।",
       sections: [
@@ -339,7 +339,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "how-long",
           title: "কত দিন রাখি",
           body: [
-            "যত দিন আপনার অ্যাকাউন্ট আছে, তত দিন এর তথ্য রাখা হয়। মুছে ফেলা পণ্য ও দোকান নিষ্ক্রিয় অবস্থায় থেকে যায়, যাতে পুরোনো কথোপকথন ও রেটিং বোঝা যায়। লগইন সেশনের মেয়াদ একসময় শেষ হয়, আর লগআউট করলে তা সঙ্গে সঙ্গে বাতিল হয়।",
+            "যত দিন আপনার অ্যাকাউন্ট আছে, তত দিন এর তথ্য রাখা হয়। মুছে ফেলা পণ্য ও দোকান নিষ্ক্রিয় অবস্থায় থেকে যায়, যাতে পুরোনো কথোপকথন ও রেটিং বোঝা যায়। অ্যাকাউন্ট মুছলে আপনার নাম, যোগাযোগ ও জাবির তথ্য, ছবি, পণ্যের ছবি, সেভ করা পণ্য ও নোটিফিকেশন সঙ্গে সঙ্গে মুছে যায়। আপনার মেসেজ, চ্যাটের ছবি ও রেটিং নাম ছাড়া থেকে যায়, কারণ সেগুলো অন্য ব্যক্তিরও। অ্যাডমিনদের কাজের তালিকায় সংশ্লিষ্ট ইমেইল ঠিকানা থেকে যায়, আর ব্যাকআপে পুরোনো তথ্য থাকতে পারে, যত দিন না নতুন ব্যাকআপ তার জায়গা নেয়। লগইন সেশনের মেয়াদ একসময় শেষ হয়, আর লগআউট করলে তা সঙ্গে সঙ্গে বাতিল হয়।",
           ],
         },
         {
@@ -349,7 +349,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
             [
               "প্রোফাইল থেকে যেকোনো সময় আপনার পরিচিতি, ছবি, ফোন ও হোয়াটসঅ্যাপ নম্বর বদলাতে বা মুছতে পারেন।",
               "যেকোনো সময় আপনার পণ্য ও দোকান মুছে ফেলতে পারেন।",
-              "আপনার অ্যাকাউন্ট মুছে দিতে অ্যাডমিনকে বলতে পারেন।",
+              "নিজেই আপনার অ্যাকাউন্ট মুছতে পারেন: লগইন করে সেটিংস খুলুন, পাতার শেষে “আমার অ্যাকাউন্ট মুছুন” বেছে নিন।",
             ],
           ],
         },

@@ -87,6 +87,7 @@ export const en = {
     button: "Get started now",
   },
   common: {
+    deletedAccount: "Deleted account",
     both: "Pickup or Delivery",
     copied: "Copied",
     share: "Share",
@@ -588,6 +589,7 @@ export const en = {
     sayHello: "Say hello and ask your first question.",
     seeShop: "See the shop",
     seeProfile: "See the profile",
+    personGone: "This person deleted their account. You can still read the chat.",
     quickSeller: {
       available: "Yes, it is still available",
       when: "When can you come?",
@@ -790,6 +792,9 @@ export const en = {
     already_member: "This person already manages the shop.",
     invite_pending: "This person already has an invitation.",
     invite_answered: "This invitation was already answered.",
+    wrong_password: "That is not your password.",
+    no_password_yet: "Set a password first, then delete your account.",
+    person_gone: "This person deleted their account.",
   },
   legal: {
     terms: "Terms of service",
@@ -992,6 +997,16 @@ export const en = {
     passwordLink: "Email me a password link",
     unsaved: "You have changes that are not saved",
     discard: "Discard",
+    deleteAccount: "Delete my account",
+    deleteFacts: {
+      items: "Your listings and shops come down. A shop closes for its team as well.",
+      name: "Your name, photo and numbers are deleted. In old chats and ratings people see \"Deleted account\".",
+      words: "Messages and ratings you wrote stay, without your name.",
+    },
+    deleteNeedsPassword: "You log in with Google and have no password yet. Use \"Email me a password link\" above, then come back.",
+    deleteQuestion: "Delete your account?",
+    deleteBody: "You are logged out everywhere. This cannot be undone. Enter your password to go on.",
+    deleted: "Your account is deleted",
   },
   roles: {
     user: "User",

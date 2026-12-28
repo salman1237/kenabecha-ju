@@ -77,6 +77,16 @@ class User(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     department: Mapped["Department | None"] = relationship(lazy="selectin")
 
     @property
+    def is_deleted(self) -> bool:
+        """The person deleted the account. The row is empty and stays for the chats and ratings of others."""
+        return self.deleted_at is not None
+
+    @property
+    def has_password(self) -> bool:
+        """False for somebody who only ever came in with Google."""
+        return self.hashed_password is not None
+
+    @property
     def profile_complete(self) -> bool:
         """Whether the full JU-verification fields are filled in — required before
         creating a shop or listing. Google-lite buyers start out False."""

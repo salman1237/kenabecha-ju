@@ -13,6 +13,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F35: listings no longer expire, and the 28 expired ones came back with migration `a0e94a4081af`.
 - F36: the home page starts with a moving rope (design A). Live since 2026-12-28.
 - F37: staff put items into the right category in Admin, Listings. Migration `9a52a02604f5` does it for the 15 that had none. Live since 2026-12-28.
+- F38: people delete their own account in Settings (`POST /auth/me/delete`). No migration. Needed by the phone app for the Play Store. Live since 2026-12-28.
 
 ## Next steps
 
@@ -28,6 +29,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 ## Not verified
 
+- The email after deleting an account (no mail server in the checks), and the hint for people who only use Google in a real browser.
 - How an installed phone app shows the new refusals: 429 for more than 40 messages a minute or 80 photos in 10 minutes, 413 for a request above 6 MB.
 - Google sign-in, real email, push to phones and the assistant's answers: they need keys that the checks do not have.
 - The admin pages with the keyboard only, saving the banner by hand, and the CSV download.

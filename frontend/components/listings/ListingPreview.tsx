@@ -53,7 +53,7 @@ export function ListingPreview({
       full_name: user?.full_name ?? "",
       avatar_url: null,
       phone: null,
-      whatsapp_number: null,
+      whatsapp_number: null, is_deleted: false,
     },
     shop,
     category: null,

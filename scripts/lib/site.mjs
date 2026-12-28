@@ -11,10 +11,10 @@ export const DEV = { web: "http://localhost:3000", api: "http://localhost:8000",
 
 const sql = (query) => run(`docker compose exec -T db psql -U kenabecha -d kenabecha -c "${query}"`);
 
-/** Ten logins in five minutes are allowed (tested in backend/tests/test_guards.py). One run plays the logins of a whole
- *  day, so it empties the counter of its own throwaway database. */
+/** Ten logins in five minutes and five sign-ups in an hour are allowed (backend/tests/test_guards.py). One run plays a whole
+ *  day, so it empties the counters of its own throwaway database. */
 export async function forgetLogins(site) {
-  const query = "DELETE FROM rate_limit_hits WHERE bucket_key LIKE 'login:%'";
+  const query = "DELETE FROM rate_limit_hits WHERE bucket_key LIKE 'login:%' OR bucket_key LIKE 'signup:%'";
   if (site === DEV) return sql(query);
   return compose(`exec -T db psql -U kenabecha -d kenabecha -c "${query}"`);
 }

@@ -421,6 +421,16 @@
       "verification": "npm run test -- tests/test_admin_categories.py",
       "state": "passing",
       "evidence": "evidence/F37.log"
+    },
+    {
+      "id": "F38",
+      "requirements": [
+        "FR-1"
+      ],
+      "behavior": "A person deletes their own account: items and shops come down, their name leaves chats and ratings",
+      "verification": "npm run test -- tests/test_delete_account.py",
+      "state": "passing",
+      "evidence": "evidence/F38.log"
     }
   ]
 }

@@ -4,7 +4,7 @@ import { ArrowLeft, Check, CheckCheck, EllipsisVertical, MessageCircleOff, Phone
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { ChatAbout } from "@/components/chat/ChatAbout";
+import { ChatAbout, MaybeLink } from "@/components/chat/ChatAbout";
 import { Composer } from "@/components/chat/Composer";
 import { useTyping } from "@/components/chat/useTyping";
 import { ListingPrice } from "@/components/listings/ListingPrice";
@@ -200,7 +200,7 @@ export function Chat({ id }: { id: string }) {
     );
 
   const { listing, shop, is_seller, counterparty } = conversation;
-  const other = otherSide(conversation);
+  const other = otherSide(conversation, t);
   const about = !is_seller
     ? t.inbox.youAsked
     : shop
@@ -221,15 +221,20 @@ export function Chat({ id }: { id: string }) {
           >
             <ArrowLeft className="size-[23px]" aria-hidden="true" />
           </ButtonLink>
-          <Link href={other.href} className="group/head flex min-h-11 min-w-0 flex-1 items-center gap-[13px] rounded-xl">
+          <MaybeLink
+            href={other.gone ? null : other.href}
+            className="group/head flex min-h-11 min-w-0 flex-1 items-center gap-[13px] rounded-xl"
+          >
             <UserAvatar name={other.name} avatarUrl={other.picture} shop={other.shop} className="size-12" />
             <span className="min-w-0">
-              <h2 className="t-h4 truncate group-hover/head:underline">{other.name}</h2>
-              <span className={cn("block truncate text-sm", theirs ? "text-leaf" : "text-ink2")}>
-                {theirs ? t.inbox.typing : other.shop ? t.inbox.seeShop : t.inbox.seeProfile}
-              </span>
+              <h2 className="t-h4 truncate group-[:any-link]/head:group-hover/head:underline">{other.name}</h2>
+              {!other.gone && (
+                <span className={cn("block truncate text-sm", theirs ? "text-leaf" : "text-ink2")}>
+                  {theirs ? t.inbox.typing : other.shop ? t.inbox.seeShop : t.inbox.seeProfile}
+                </span>
+              )}
             </span>
-          </Link>
+          </MaybeLink>
           {counterparty.phone && (
             <a
               href={toTelHref(counterparty.phone)}
@@ -314,13 +319,17 @@ export function Chat({ id }: { id: string }) {
           </div>
         </div>
 
-        <Composer
-          quick={Object.values(is_seller ? t.inbox.quickSeller : t.inbox.quickBuyer)}
-          onSend={async (text) => add(await sendMessage(id, text))}
-          onPhoto={async (file, text) => add(await sendAttachment(id, file, text))}
-          onTyping={typing}
-          onStopped={stopped}
-        />
+        {other.gone ? (
+          <p className="border-t border-line bg-surface px-5 py-4 text-center text-ink2">{t.inbox.personGone}</p>
+        ) : (
+          <Composer
+            quick={Object.values(is_seller ? t.inbox.quickSeller : t.inbox.quickBuyer)}
+            onSend={async (text) => add(await sendMessage(id, text))}
+            onPhoto={async (file, text) => add(await sendAttachment(id, file, text))}
+            onTyping={typing}
+            onStopped={stopped}
+          />
+        )}
       </section>
       <aside
         aria-label={t.inbox.about}

@@ -1,13 +1,16 @@
+import { personName } from "@/lib/people";
+import type { Translations } from "@/messages/en";
 import type { Conversation, Message } from "@/types/api";
 
 /** What the server writes as the text of a photo that came without words. */
 export const PHOTO_TEXT = "📷 Photo";
 
-/** Who we talk to: the shop when we buy from one, otherwise the person. */
-export function otherSide({ is_seller, shop, counterparty }: Conversation) {
+/** Who we talk to: the shop when we buy from one, otherwise the person. `gone`: they deleted their account. */
+export function otherSide({ is_seller, shop, counterparty }: Conversation, t: Translations) {
+  const gone = counterparty.is_deleted;
   return !is_seller && shop
-    ? { name: shop.shop_name, picture: shop.logo_url, shop: true, href: `/shops/${shop.slug}` }
-    : { name: counterparty.full_name, picture: counterparty.avatar_url, shop: false, href: `/profile/${counterparty.id}` };
+    ? { name: shop.shop_name, picture: shop.logo_url, shop: true, href: `/shops/${shop.slug}`, gone }
+    : { name: personName(counterparty, t), picture: counterparty.avatar_url, shop: false, href: `/profile/${counterparty.id}`, gone };
 }
 
 /** From our side of the chat. For a shop that is anybody on its team. */

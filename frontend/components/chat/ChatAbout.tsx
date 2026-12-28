@@ -20,6 +20,11 @@ import { translateApiError } from "@/lib/i18n/errors";
 import { toTelHref, toWhatsAppHref } from "@/lib/utils";
 import type { Conversation, ListingStatus as State } from "@/types/api";
 
+/** The other side of the chat. Not a link once there is nothing behind it. */
+export function MaybeLink({ href, ...props }: { href: string | null; className: string; children: React.ReactNode }) {
+  return href ? <Link href={href} {...props} /> : <div {...props} />;
+}
+
 /** What the chat is about and with whom: beside the messages, or behind "more" where there is no room. */
 export function ChatAbout({
   conversation,
@@ -32,11 +37,13 @@ export function ChatAbout({
   const [busy, setBusy] = useState(false);
   const [rating, setRating] = useState<{ average: number | null; count: number } | null>(null);
   const { listing, shop, is_seller, counterparty } = conversation;
-  const other = otherSide(conversation);
+  const other = otherSide(conversation, t);
+  const { gone } = other;
   const slug = other.shop ? shop?.slug : undefined;
   const { phone, whatsapp_number: whatsapp } = counterparty;
 
   useEffect(() => {
+    if (gone) return;
     let current = true;
     (slug
       ? getShopStats(slug).then((s) => ({ average: s.average_rating, count: s.review_count }))
@@ -48,7 +55,7 @@ export function ChatAbout({
     return () => {
       current = false;
     };
-  }, [slug, counterparty.id]);
+  }, [slug, counterparty.id, gone]);
 
   const sold = async () => {
     setBusy(true);
@@ -91,10 +98,10 @@ export function ChatAbout({
         </div>
       )}
       <hr className="border-line" />
-      <Link href={other.href} className="group/other flex min-h-11 items-center gap-3 rounded-xl">
+      <MaybeLink href={gone ? null : other.href} className="group/other flex min-h-11 items-center gap-3 rounded-xl">
         <UserAvatar name={other.name} avatarUrl={other.picture} shop={other.shop} />
         <span className="min-w-0">
-          <span className="block truncate font-semibold group-hover/other:underline">{other.name}</span>
+          <span className="block truncate font-semibold group-[:any-link]/other:group-hover/other:underline">{other.name}</span>
           {rating?.average != null && rating.count > 0 && (
             <Rate className="text-sm">
               {fmt.rating(rating.average)}{" "}
@@ -102,7 +109,7 @@ export function ChatAbout({
             </Rate>
           )}
         </span>
-      </Link>
+      </MaybeLink>
       {(phone || whatsapp) && (
         <div className="flex flex-wrap gap-2 [&>*]:flex-1">
           {phone && (
@@ -119,11 +126,13 @@ export function ChatAbout({
           )}
         </div>
       )}
-      <ReportButton
-        targetType={slug ? "shop" : "user"}
-        targetId={slug && shop ? shop.id : counterparty.id}
-        className="-ml-3.5 justify-self-start"
-      />
+      {!gone && (
+        <ReportButton
+          targetType={slug ? "shop" : "user"}
+          targetId={slug && shop ? shop.id : counterparty.id}
+          className="-ml-3.5 justify-self-start"
+        />
+      )}
     </div>
   );
 }

@@ -59,12 +59,18 @@ async def notify(
     related_shop_id: uuid.UUID | None = None,
     related_conversation_id: uuid.UUID | None = None,
     related_post_id: uuid.UUID | None = None,
-) -> Notification:
+) -> Notification | None:
     """Creates the in-app notification row, pushes it live over the recipient's
     WebSocket connection if they have one open, and queues an email unless this is
     a message notification and the recipient is currently online (the spec only
     asks for message emails "if user is offline" — other notification types always
     email regardless of online status)."""
+    recipient = await db.get(User, user_id)
+    if recipient is None or recipient.is_deleted:
+        # Nobody is left to read it. Callers count on the commit for what they changed before.
+        await db.commit()
+        return None
+
     notification = await _create(
         db,
         user_id,
@@ -85,9 +91,7 @@ async def notify(
     )
 
     if not (email_if_offline_only and is_online):
-        recipient = await db.get(User, user_id)
-        if recipient is not None:
-            background_tasks.add_task(send_email, recipient.email, email_subject, email_body)
+        background_tasks.add_task(send_email, recipient.email, email_subject, email_body)
 
     device_tokens = (
         await db.execute(select(DeviceToken.fcm_token).where(DeviceToken.user_id == user_id))

@@ -105,3 +105,10 @@ export function resetPassword(token: string, newPassword: string) {
     body: JSON.stringify({ token, new_password: newPassword }),
   });
 }
+
+export function deleteAccount(password: string) {
+  return apiFetch<void>("/auth/me/delete", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}

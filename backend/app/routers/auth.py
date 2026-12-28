@@ -4,12 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.dependencies import ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, get_current_user
 from app.core.errors import AppError, ErrorCode
-from app.core.rate_limit import LIMIT_UPLOADS, rate_limit
+from app.core.rate_limit import LIMIT_DELETE_ACCOUNT, LIMIT_UPLOADS, rate_limit
 from app.core.security import create_access_token
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
     CompleteProfileRequest,
+    DeleteAccountRequest,
     ForgotPasswordRequest,
     GoogleLoginRequest,
     LoginRequest,
@@ -22,7 +23,7 @@ from app.schemas.auth import (
     VerifyOtpRequest,
 )
 from app.schemas.user import UserPublic
-from app.services import auth_service, media_service
+from app.services import account_service, auth_service, media_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 settings = get_settings()
@@ -193,6 +194,18 @@ async def logout(request: Request, response: Response, db: AsyncSession = Depend
 @router.get("/me", response_model=UserPublic)
 async def me(user: User = Depends(get_current_user)) -> User:
     return user
+
+
+@router.post("/me/delete", status_code=status.HTTP_204_NO_CONTENT, dependencies=[LIMIT_DELETE_ACCOUNT])
+async def delete_my_account(
+    payload: DeleteAccountRequest,
+    response: Response,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    await account_service.delete_own_account(db, user, payload.password, background_tasks)
+    _clear_auth_cookies(response)
 
 
 @router.patch("/whatsapp", response_model=UserPublic)

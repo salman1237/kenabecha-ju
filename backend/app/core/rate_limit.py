@@ -104,6 +104,9 @@ def rate_limit(scope: str, times: int, seconds: int):
 MESSAGES = RateLimit("message", times=40, seconds=60)
 UPLOADS = (RateLimit("upload", times=80, seconds=600), RateLimit("upload_day", times=500, seconds=86400))
 
+#: Guessing the password of somebody whose phone lies open.
+DELETE_ACCOUNT = RateLimit("delete_account", times=5, seconds=900)
+
 
 def limit_per_user(*limits: RateLimit):
     """Buckets by account. A hall or the whole campus can share one address."""
@@ -118,3 +121,4 @@ def limit_per_user(*limits: RateLimit):
 #: For `dependencies=[...]` of a route. backend/tests/test_limits.py finds a route without it.
 LIMIT_MESSAGES = limit_per_user(MESSAGES)
 LIMIT_UPLOADS = limit_per_user(*UPLOADS)
+LIMIT_DELETE_ACCOUNT = limit_per_user(DELETE_ACCOUNT)

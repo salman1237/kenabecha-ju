@@ -8,6 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { DeleteAccount } from "@/components/account/DeleteAccount";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FieldError, FieldGroup, FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
@@ -268,6 +269,10 @@ export function Settings() {
               {t.nav.logout}
             </Button>
           </div>
+        </Part>
+
+        <Part title={t.settings.deleteAccount}>
+          <DeleteAccount />
         </Part>
       </div>
 
