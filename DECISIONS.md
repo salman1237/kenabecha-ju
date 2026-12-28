@@ -1,0 +1,58 @@
+# Decisions
+
+Newest first. Record the why; the diff already shows the what. The long history is in `PLAN.md`.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-28 | Limits per account: 40 messages a minute, 80 photos in 10 minutes, 500 a day. A request has at most 6 MB (`max_body_size`) | Per account, because a hall can share one internet address. Far above what a person does |
+| 2026-12-28 | Every refusal has a code. Several refusals may share one (`listing_status_changed`, `list_changed`) when the person can do the same about them | Bangla readers get Bangla, without a text for every line of code. `detail` keeps its English words for the phone app |
+| 2026-12-28 | Who is online is kept in Redis, renewed by the heartbeat. While Redis is away only the own process counts | Better an email too many than none |
+| 2026-12-28 | The image is built with `MEDIA_API_URL=http://backend:8000` for photos | `next build` fixes that address. `INTERNAL_API_URL` would also change what pages ask for during the build |
+| 2026-12-28 | While Redis is away each server process delivers to its own connections and holds the event for the others, then sends it on when Redis is back. At most 1,000 events, never "typing" | Works for the phone app too, which nobody here can change. Closing all connections would have needed every app to reload by itself |
+| 2026-12-28 | A decision on a report leaves one audit entry: that of the removal or the ban with the report as its detail, else "Decided a report" | Two lines for one click would make the log harder to read |
+| 2026-12-28 | A warning is a notification of its own kind (`warning`) and an email. It says what and why, not who reported it, and never shows the note of the team | People must know what to change, and a reporter must be safe |
+| 2026-12-28 | Admin has a frame of its own, without the header of the site, and every text in both languages | It is a tool, and part of the team reads Bangla |
+| 2026-12-28 | The banner and the assistant are set on `/admin/site`, no longer on the overview | The overview answers one question: is something waiting? |
+| 2026-12-28 | Names of home page sections live in `messages/`, the registry only holds their fields and limits | Every text exists in both languages |
+| 2026-12-28 | An admin picks one of nine drawings for a category; the database still stores an emoji | The phone app shows the emoji |
+| 2026-12-28 | A shop post is turned into React elements (`postText`), so `dompurify` is gone | No raw HTML from people reaches the page |
+| 2026-12-28 | A shop is opened and edited on pages of its own | The form is long, and a page can be reloaded and linked |
+| 2026-12-28 | A person can leave a shop team (`/collaborators/me`) | Until now only the owner could end it |
+| 2026-12-28 | In a shop chat every message of the team is on "our" side | The buyer talks to the shop, not to one person |
+| 2026-12-28 | A person's profile page is not for search engines, and is edited in Settings only | A student did not ask to be found by name; one place to edit |
+| 2026-12-28 | Selling is four steps on a phone and one page on a desktop, with the buttons in place of the bottom menu | Few fields at a time, and the next button is always in reach |
+| 2026-12-28 | Sign-up has three steps and asks for the password once, with a button to show it | Fewer fields; the typing mistake is visible instead of repeated |
+| 2026-12-28 | After login only addresses of this site are followed (`safeNext`) | People land where they expect to |
+| 2026-12-28 | The home page is built on the server, each section loads its own data (`lib/api/server.ts`) | The content is there before JavaScript, and a hidden section costs no request |
+| 2026-12-28 | Pages built on the server never contain phone numbers (`lib/api/server.ts`) | Their HTML is open to every robot; the site shows a number only after login |
+| 2026-12-28 | The filters of the browse page live in the address | A search can be shared, reloaded and gone back to |
+| 2026-12-28 | The first message to a seller is written on the item page | One step less than opening a chat first |
+| 2026-12-28 | `GET /shops` also returns `preview_images` | A shop card shows what the shop sells; one query for all shops |
+| 2026-12-28 | Categories keep their emoji in the database, the site draws its own pictures (`CategoryIcon`) | The phone app shows the emoji |
+| 2026-12-28 | On phones "Account" opens a menu instead of a page | Language, dark mode, shops and posts had no other place on a phone |
+| 2026-12-28 | Animations are CSS only | They run before and without JavaScript, and the page loads one library less |
+| 2026-12-28 | The font files are ours, cut by `scripts/fonts.py`, not loaded with `next/font` | Google's Bangla file weighs 448 KB, and the Taka sign alone makes every page load it. An English page now loads 57 KB |
+| 2026-12-27 | Redesign: one font family (Anek Bangla), pink acts, green means trust, yellow is only for prices. Approved on 2026-12-28 | Latin and Bangla look like one voice, and a colour always means the same |
+| 2026-12-27 | `docs/api.txt` lists the whole API, and every check compares it | A deploy cannot update the phone app on somebody's phone |
+| 2026-12-27 | `.claude/settings.json` only forbids and asks. It allows nothing in advance | What may run without a question is each person's own choice |
+| 2026-12-27 | Known bugs are tests that are expected to fail, each waiting for its feature | The suite stays green, nobody forgets the bug, and the feature starts with a red test |
+| 2026-12-27 | Old lint findings were frozen, not fixed (25 in 21 files). None is left since the redesign | Repairing them touched most pages, and the redesign replaced those pages anyway |
+| 2026-12-27 | Checks run in their own containers, ports and in-memory database | A check can never read or damage development data |
+| 2026-12-27 | Commands are npm scripts without packages | `make` is not installed on the owner's machine; Node is needed anyway |
+| 2026-10-19 | Listings and buyer messages of a shop belong to its whole team | A buyer should not wait for the one person who made the listing |
+| 2026-09-28 | Options with own prices, only for shops; no size and colour grid | Shops sell the same thing in sizes and packs; a grid was more than anyone asked for |
+| 2026-09-22 | An invited team member sells for the shop without JU details | They work for an owner who is verified already |
+| 2026-09-05 | The phone app sends a token; the web keeps its cookies | A phone app has no cookie jar, and the web did not have to change |
+| 2026-08-22 | Editing a published post sends it back to the moderators | Otherwise an approved post could turn into anything |
+| 2026-08-12 | GitHub Actions only reports; Dokploy deploys every push to `main` | Two deploy paths ran at once and hid each other's failures |
+| 2026-08-12 | The assistant calls the real search and shows only what it returned | It can never invent an item |
+| 2026-08-08 | Redis carries live messages between the server processes | Each process knows only its own connections |
+| 2026-08-07 | Sellers set sold, out of stock and paused by hand; `quantity` is gone | Without orders nothing could count the stock down |
+| 2026-08-06 | Landing page sections: the kinds are code, their order and text are data | The team changes the page without a deploy, and no page builder is needed |
+| 2026-08-06 | The audit log stores the person's email and role, not only a link | Otherwise a deleted account would erase its own history |
+| 2026-08-06 | Migrations run when the backend starts, before it answers | A deploy cannot forget them |
+| 2026-08-05 | Rate limits live in Postgres | Four processes with own counters would allow four times as much |
+| 2026-08-05 | Tests use a real Postgres | SQLite accepts things Postgres refuses |
+| 2026-08-02 | No cart, orders or payments | Students meet on campus; the app brings them together through chat, call and WhatsApp |
+| 2026-08-02 | Google is enough to buy; selling needs JU details | Buying stays easy, and every seller is a known student |
+| 2026-08-02 | shadcn/ui on Base UI, not Radix | Parts are combined with `render`, never `asChild` |

@@ -1,13 +1,12 @@
 "use client";
 
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+
+import "./globals.css";
+
 /**
- * Last-resort boundary for a throw in the root layout itself.
- *
- * This file *replaces* the root layout when it renders, so it gets none of
- * the app's context: no LanguageProvider (hence English only, not a missed
- * translation), no ThemeProvider, and no globals.css. Everything here is
- * therefore inline-styled and self-contained, including its own <html> and
- * <body>, and it follows the OS colour scheme rather than the app's theme.
+ * The last net, for a failure in the root layout itself. It replaces that layout, so there is no language, no theme
+ * choice and no menu here: English only, and the colours follow the device.
  */
 export default function GlobalError({
   error,
@@ -16,52 +15,22 @@ export default function GlobalError({
   error: Error & { digest?: string };
   unstable_retry: () => void;
 }) {
+  const dark = useMediaQuery("(prefers-color-scheme: dark)");
   return (
-    <html lang="en">
-      <body
-        style={{
-          margin: 0,
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "ui-sans-serif, system-ui, sans-serif",
-          background: "Canvas",
-          color: "CanvasText",
-          colorScheme: "light dark",
-        }}
-      >
-        <main style={{ maxWidth: "28rem", padding: "2rem", textAlign: "center" }}>
-          <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: "0 0 0.75rem" }}>
-            The app failed to load
-          </h1>
-          <p style={{ fontSize: "0.875rem", lineHeight: 1.6, opacity: 0.75, margin: "0 0 1.5rem" }}>
-            Something broke before the page could start. Reloading usually fixes it.
-          </p>
+    <html lang="en" className={dark ? "dark" : undefined}>
+      <body className="grid min-h-dvh place-items-center p-6 text-center">
+        <main className="grid max-w-md justify-items-center">
+          <h1 className="t-h1">The app failed to load</h1>
+          <p className="t-lead mt-2.5">Check your connection, then reload the page.</p>
           {error.digest && (
-            <p
-              style={{
-                fontFamily: "ui-monospace, monospace",
-                fontSize: "0.75rem",
-                opacity: 0.6,
-                margin: "0 0 1.5rem",
-              }}
-            >
-              {error.digest}
+            <p className="mt-3 text-ink2">
+              If you tell us about it, give this code:{" "}
+              <code className="rounded-sm bg-sunk px-2 py-1 font-mono text-sm text-ink">{error.digest}</code>
             </p>
           )}
           <button
             onClick={() => unstable_retry()}
-            style={{
-              border: "1px solid currentColor",
-              borderRadius: "0.625rem",
-              background: "transparent",
-              color: "inherit",
-              padding: "0.5rem 1.25rem",
-              fontSize: "0.875rem",
-              fontWeight: 500,
-              cursor: "pointer",
-            }}
+            className="mt-7 inline-flex min-h-[50px] items-center rounded-lg bg-flower px-5 pt-0.5 font-semibold text-on-flower transition-colors hover:bg-press"
           >
             Reload
           </button>

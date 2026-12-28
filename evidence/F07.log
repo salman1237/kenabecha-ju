@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_shop_chat.py tests/test_shop_rateable_listing.py
+2026-12-27T22:46:09.108Z  commit 7725215 + uncommitted changes
+
+ok    tests      9.4 s
+10 tests passed

@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { loginWithGoogle } from "@/lib/api/auth";
-import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 declare global {
   interface Window {
@@ -28,7 +28,20 @@ declare global {
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
-export function GoogleSignInButton({ next, onError }: { next: string; onError?: (message: string) => void }) {
+/** Google draws this button itself and allows no other look. Without a key for Google there is none, and no "or". */
+export function GoogleSignIn({
+  next,
+  onError,
+  divider,
+  hint,
+}: {
+  next: string;
+  onError: (message: string) => void;
+  /** The word on the line between Google and the form. */
+  divider: string;
+  hint?: string;
+}) {
+  const { locale, t } = useLanguage();
   const { setUser } = useAuth();
   const { resolvedTheme } = useTheme();
   const router = useRouter();
@@ -65,9 +78,9 @@ export function GoogleSignInButton({ next, onError }: { next: string; onError?: 
     return () => clearInterval(id);
   }, [scriptReady]);
 
-  const latest = useRef({ next, onError, setUser, router });
+  const latest = useRef({ next, onError, setUser, router, failed: t.auth.googleFailed });
   useEffect(() => {
-    latest.current = { next, onError, setUser, router };
+    latest.current = { next, onError, setUser, router, failed: t.auth.googleFailed };
   });
 
   useEffect(() => {
@@ -87,8 +100,8 @@ export function GoogleSignInButton({ next, onError }: { next: string; onError?: 
             const user = await loginWithGoogle(response.credential);
             latest.current.setUser(user);
             latest.current.router.push(latest.current.next);
-          } catch (err) {
-            latest.current.onError?.(err instanceof ApiError ? err.message : "Google sign-in failed. Please try again.");
+          } catch {
+            latest.current.onError(latest.current.failed);
           }
         },
       });
@@ -108,14 +121,16 @@ export function GoogleSignInButton({ next, onError }: { next: string; onError?: 
       window.google!.accounts.id.renderButton(container, {
         theme: resolvedTheme === "dark" ? "filled_black" : "outline",
         size: "large",
-        shape: "pill",
+        shape: "rectangular",
         text: "continue_with",
-        width: 320,
+        locale,
+        // Google allows 400 px at most.
+        width: Math.min(container.offsetWidth, 400),
       });
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [scriptReady, resolvedTheme]);
+  }, [scriptReady, resolvedTheme, locale]);
 
   if (!GOOGLE_CLIENT_ID) return null;
 
@@ -126,7 +141,11 @@ export function GoogleSignInButton({ next, onError }: { next: string; onError?: 
         strategy="afterInteractive"
         onReady={() => setScriptReady(true)}
       />
-      <div ref={containerRef} className="flex justify-center" />
+      <div ref={containerRef} className="flex min-h-11 justify-center" />
+      {hint && <p className="mt-2.5 text-center text-sm text-ink2">{hint}</p>}
+      <p className="my-[22px] flex items-center gap-3.5 text-ink2 before:flex-1 before:border-t before:border-line after:flex-1 after:border-t after:border-line">
+        {divider}
+      </p>
     </>
   );
 }

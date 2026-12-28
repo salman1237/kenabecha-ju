@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_admin_categories.py tests/test_page_sections.py tests/test_navigation.py
+2026-12-27T22:46:19.004Z  commit 7725215 + uncommitted changes
+
+ok    tests      9.3 s
+84 tests passed

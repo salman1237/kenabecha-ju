@@ -1,10 +1,11 @@
 import re
 import uuid
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.models.audit import AuditAction
 from app.models.page_section import PageSection, SectionType
 from app.models.user import User
@@ -21,7 +22,7 @@ async def list_sections(db: AsyncSession, *, active_only: bool) -> list[PageSect
 async def _get(db: AsyncSession, section_id: uuid.UUID) -> PageSection:
     section = await db.get(PageSection, section_id)
     if section is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Section not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Section not found")
     return section
 
 
@@ -134,8 +135,9 @@ async def reorder_sections(
     """
     current = {s.id: s for s in await list_sections(db, active_only=False)}
     if set(section_ids) != set(current) or len(section_ids) != len(current):
-        raise HTTPException(
+        raise AppError(
             status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LIST_CHANGED,
             "The order must list every section exactly once",
         )
 

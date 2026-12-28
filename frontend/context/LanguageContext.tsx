@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 import {
@@ -9,18 +10,21 @@ import {
   type Locale,
 } from "@/lib/i18n/config";
 import {
+  formatCount,
   formatCurrency,
   formatDate,
   formatDateTime,
+  formatDay,
   formatNumber,
   formatPlainNumber,
   formatPriceLocalized,
+  formatRating,
   formatRelativeTime,
+  formatShortDate,
+  formatTime,
 } from "@/lib/i18n/format";
-import { bn } from "@/messages/bn";
-import { en, type Translations } from "@/messages/en";
-
-const MESSAGES: Record<Locale, Translations> = { en, bn };
+import { MESSAGES } from "@/messages";
+import type { Translations } from "@/messages/en";
 
 interface LanguageContextValue {
   locale: Locale;
@@ -31,11 +35,19 @@ interface LanguageContextValue {
    *  English numeral on an otherwise Bangla page. */
   fmt: {
     number: (value: number) => string;
+    /** A number with its word, from `t.counts`: "1 listing", "11 listings". */
+    count: (value: number, text: string) => string;
+    rating: (value: number) => string;
     plainNumber: (value: number) => string;
     currency: (value: number | string) => string;
     date: (iso: string) => string;
+    /** Without the year, for a day that comes without a time. */
+    shortDate: (day: string) => string;
     dateTime: (iso: string) => string;
     relativeTime: (iso: string) => string;
+    time: (iso: string) => string;
+    /** Today, Yesterday, Monday, then the date. */
+    day: (iso: string) => string;
     price: (
       price: string | null,
       priceType: "fixed" | "negotiable" | "free",
@@ -57,15 +69,20 @@ export function LanguageProvider({
    *  the latter and failed hydration outright whenever Bangla was selected. */
   initialLocale?: Locale;
 }) {
+  const router = useRouter();
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    document.cookie = `${LOCALE_COOKIE}=${next};path=/;max-age=${LOCALE_COOKIE_MAX_AGE};samesite=lax`;
-    // Keep the document language honest for screen readers, and for the
-    // browser's own hyphenation and font fallback.
-    document.documentElement.lang = next;
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      document.cookie = `${LOCALE_COOKIE}=${next};path=/;max-age=${LOCALE_COOKIE_MAX_AGE};samesite=lax`;
+      // Screen readers and the Bangla type styles go by this.
+      document.documentElement.lang = next;
+      // For the parts that are rendered on the server.
+      router.refresh();
+    },
+    [router],
+  );
 
   const value = useMemo<LanguageContextValue>(
     () => ({
@@ -74,11 +91,16 @@ export function LanguageProvider({
       t: MESSAGES[locale],
       fmt: {
         number: (v) => formatNumber(v, locale),
+        count: (v, text) => formatCount(v, text, locale),
+        rating: (v) => formatRating(v, locale),
         plainNumber: (v) => formatPlainNumber(v, locale),
         currency: (v) => formatCurrency(v, locale),
         date: (iso) => formatDate(iso, locale),
+        shortDate: (day) => formatShortDate(day, locale),
         dateTime: (iso) => formatDateTime(iso, locale),
         relativeTime: (iso) => formatRelativeTime(iso, locale),
+        time: (iso) => formatTime(iso, locale),
+        day: (iso) => formatDay(iso, locale),
         price: (price, priceType, unit) =>
           formatPriceLocalized(price, priceType, locale, MESSAGES[locale].common, unit),
       },

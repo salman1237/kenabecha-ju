@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_search.py
+2026-12-27T22:45:58.864Z  commit 7725215 + uncommitted changes
+
+ok    tests      8.2 s
+17 tests passed

@@ -1,0 +1,10 @@
+$ npm run ui -- /
+2026-12-28T01:12:07.105Z  commit 7725215 + uncommitted changes
+
+> ui
+> node scripts/ui.mjs /
+
+building and starting the production images...
+ok    /
+
+1 pages follow docs/Design.md. Pictures: runs/ui/ - now compare them with the approved design.

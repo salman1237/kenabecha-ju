@@ -1,11 +1,15 @@
 import asyncio
 import json
 import logging
+import time
 import uuid
+from collections import deque
 from datetime import UTC, datetime
 
 import redis.asyncio as redis
 from fastapi import WebSocket
+from redis.asyncio.retry import Retry
+from redis.backoff import NoBackoff
 
 from app.core.config import get_settings
 
@@ -25,6 +29,20 @@ HEARTBEAT_TIMEOUT_SECONDS = 90
 #: disconnect just to avoid work a filter-on-receive already does for free.
 BROADCAST_CHANNEL = "ws:broadcast"
 
+#: One sorted set per person who is online: the processes that hold a connection, each with the time until which
+#: that counts. Renewed by the heartbeat, so a process that crashed is forgotten.
+ONLINE_KEY = "ws:online:{}"
+ONLINE_SECONDS = 2 * HEARTBEAT_INTERVAL_SECONDS + 15
+
+#: Redis answers in a millisecond or not at all. Nobody waits longer than this for their message to be sent.
+REDIS_TIMEOUT_SECONDS = 2
+#: Pause before a process that lost Redis tries again.
+RECONNECT_SECONDS = 1
+#: Pause before held events go out: by then every other process has tried again as well, and listens.
+CATCH_UP_SECONDS = REDIS_TIMEOUT_SECONDS + RECONNECT_SECONDS + 1
+#: Enough for a long outage. Nothing is lost beyond it, only not live: messages are saved before they are sent.
+MAX_HELD_EVENTS = 1000
+
 
 class ConnectionManager:
     def __init__(self) -> None:
@@ -34,13 +52,19 @@ class ConnectionManager:
         self._last_seen: dict[WebSocket, datetime] = {}
         self._reaper: asyncio.Task | None = None
         self._redis: "redis.Redis | None" = None
-        self._pubsub: "redis.client.PubSub | None" = None
         self._listener: asyncio.Task | None = None
+        self._subscribed = asyncio.Event()
+        #: Events the other processes have not got, because Redis was away.
+        self._held: deque[tuple[uuid.UUID, dict]] = deque(maxlen=MAX_HELD_EVENTS)
+        self._catching_up: asyncio.Task | None = None
+        self._id = uuid.uuid4().hex
+        self._goodbyes: set[asyncio.Task] = set()
 
     async def connect(self, user_id: uuid.UUID, websocket: WebSocket) -> None:
         await websocket.accept()
         self._connections.setdefault(user_id, set()).add(websocket)
         self.touch(websocket)
+        await self._announce(user_id)
 
     def touch(self, websocket: WebSocket) -> None:
         """Record client liveness. Called on every inbound frame."""
@@ -54,6 +78,33 @@ class ConnectionManager:
         connections.discard(websocket)
         if not connections:
             del self._connections[user_id]
+            if self._redis is not None:
+                goodbye = asyncio.create_task(self._say_goodbye(user_id))
+                self._goodbyes.add(goodbye)
+                goodbye.add_done_callback(self._goodbyes.discard)
+
+    async def _announce(self, *user_ids: uuid.UUID) -> None:
+        """Tells the other processes that these people are online."""
+        if not user_ids or not self._subscribed.is_set():
+            return
+        try:
+            pipe = self._redis.pipeline(transaction=False)
+            for user_id in user_ids:
+                key = ONLINE_KEY.format(user_id)
+                pipe.zadd(key, {self._id: time.time() + ONLINE_SECONDS})
+                pipe.expire(key, ONLINE_SECONDS)
+            await pipe.execute()
+        except Exception as exc:  # noqa: BLE001 - at worst somebody gets an email too many
+            logger.warning("Redis did not take who is online: %r", exc)
+
+    async def _say_goodbye(self, user_id: uuid.UUID) -> None:
+        # A reloaded page may be back already.
+        if user_id in self._connections or not self._subscribed.is_set():
+            return
+        try:
+            await self._redis.zrem(ONLINE_KEY.format(user_id), self._id)
+        except Exception as exc:  # noqa: BLE001 - it expires by itself
+            logger.warning("Redis did not take who left: %r", exc)
 
     async def _send_local(self, user_id: uuid.UUID, data: dict) -> None:
         """Delivers only to sockets this process itself currently holds."""
@@ -81,18 +132,61 @@ class ConnectionManager:
         process — or how many — end up holding the recipient's connection.
         """
         if self._redis is None:
-            # Redis isn't configured/reachable — fall back to this process's
-            # own registry. Exactly correct for a single-worker dev server,
-            # and strictly better than dropping the push if Redis is briefly
-            # unavailable in production.
             await self._send_local(user_id, data)
             return
-        await self._redis.publish(
-            BROADCAST_CHANNEL, json.dumps({"user_id": str(user_id), "data": data})
-        )
+        catching_up = self._catching_up is not None and not self._catching_up.done()
+        if self._subscribed.is_set() and not catching_up:
+            try:
+                await self._publish({"user_id": str(user_id), "data": data})
+                return
+            except Exception as exc:  # noqa: BLE001 - the message is saved, so sending it must not fail
+                logger.warning("Redis did not take a live event: %r", exc)
+        await self._hold(user_id, data)
 
-    def is_online(self, user_id: uuid.UUID) -> bool:
-        return bool(self._connections.get(user_id))
+    async def _publish(self, event: dict) -> None:
+        await self._redis.publish(BROADCAST_CHANNEL, json.dumps(event))
+
+    async def _hold(self, user_id: uuid.UUID, data: dict) -> None:
+        """Delivers here at once, and to the other processes when Redis is back."""
+        await self._send_local(user_id, data)
+        if data.get("type") != "typing":  # Old news by then.
+            self._held.append((user_id, data))
+        self._start_catch_up()
+
+    def _start_catch_up(self) -> None:
+        if self._catching_up is None or self._catching_up.done():
+            self._catching_up = asyncio.create_task(self._catch_up())
+
+    async def _catch_up(self) -> None:
+        while True:
+            await self._subscribed.wait()
+            await asyncio.sleep(CATCH_UP_SECONDS)
+            if not self._subscribed.is_set():
+                continue
+            try:
+                while self._held:
+                    user_id, data = held = self._held.popleft()
+                    try:
+                        # `from`: this process has delivered it already.
+                        await self._publish({"user_id": str(user_id), "data": data, "from": self._id})
+                    except Exception:
+                        self._held.appendleft(held)
+                        raise
+                return
+            except Exception as exc:  # noqa: BLE001 - tried again until it works
+                logger.warning("Redis did not take the held live events: %r", exc)
+
+    async def is_online(self, user_id: uuid.UUID) -> bool:
+        """Connected to any process. While Redis is away only this one is known."""
+        if self._connections.get(user_id):
+            return True
+        if not self._subscribed.is_set():
+            return False
+        try:
+            return await self._redis.zcount(ONLINE_KEY.format(user_id), time.time(), "+inf") > 0
+        except Exception as exc:  # noqa: BLE001 - better an email too many than none
+            logger.warning("Redis did not say who is online: %r", exc)
+            return False
 
     def connection_count(self) -> int:
         return sum(len(s) for s in self._connections.values())
@@ -100,61 +194,72 @@ class ConnectionManager:
     # -- Redis fan-out -----------------------------------------------------
 
     async def start_pubsub(self) -> None:
-        """Subscribes this process to the shared broadcast channel.
+        """Subscribes this process to the shared broadcast channel, and again whenever Redis was away.
 
         Started inside the running event loop (see main.py's lifespan) for
         the same reason start_heartbeat is — a Redis connection has to be
-        opened from inside the loop it'll be used on. A connection failure
-        here is logged rather than raised: `send_to_user` already falls back
-        to local-only delivery when `_redis` is unset, so a Redis outage at
-        startup degrades chat to single-process delivery instead of crashing
-        the app.
+        opened from inside the loop it'll be used on. Waits for the first
+        attempt, so a process that takes connections already listens. Without
+        Redis the app starts anyway and delivers within this process.
         """
         if self._listener is not None and not self._listener.done():
             return
-        settings = get_settings()
-        try:
-            client = redis.from_url(settings.REDIS_URL, decode_responses=True)
-            await client.ping()
-        except Exception:
-            logger.exception("Could not connect to Redis at startup — WebSocket "
-                              "delivery will be local-only for this process")
-            return
-        self._redis = client
-        self._pubsub = self._redis.pubsub()
-        await self._pubsub.subscribe(BROADCAST_CHANNEL)
-        self._listener = asyncio.create_task(self._run_pubsub())
+        # No silent retries inside the library: a gap in listening has to be noticed here.
+        self._redis = redis.from_url(
+            get_settings().REDIS_URL,
+            decode_responses=True,
+            socket_timeout=REDIS_TIMEOUT_SECONDS,
+            socket_connect_timeout=REDIS_TIMEOUT_SECONDS,
+            retry=Retry(NoBackoff(), 0),
+        )
+        tried = asyncio.Event()
+        self._listener = asyncio.create_task(self._run_pubsub(tried))
+        await tried.wait()
 
-    async def _run_pubsub(self) -> None:
-        assert self._pubsub is not None
-        try:
-            async for message in self._pubsub.listen():
-                if message["type"] != "message":
-                    continue
+    async def _run_pubsub(self, tried: asyncio.Event) -> None:
+        """Listens for as long as the process lives."""
+        away = False
+        while True:
+            pubsub = self._redis.pubsub()
+            try:
+                await pubsub.subscribe(BROADCAST_CHANNEL)
+                self._subscribed.set()
+                tried.set()
+                await self._announce(*self._connections)
+                if away:
+                    logger.info("Redis is back, live delivery between processes works again")
+                    away = False
+                    self._start_catch_up()
+                async for message in pubsub.listen():
+                    if message["type"] == "message":
+                        await self._receive(message["data"])
+            except Exception as exc:  # noqa: BLE001 - whatever it was, the next attempt follows
+                if not away:
+                    logger.warning("Lost Redis, live delivery stays within this process for now: %r", exc)
+            finally:
+                self._subscribed.clear()
                 try:
-                    payload = json.loads(message["data"])
-                    await self._send_local(uuid.UUID(payload["user_id"]), payload["data"])
-                except Exception:
-                    logger.exception("Malformed WebSocket fan-out message")
-        except asyncio.CancelledError:
-            raise
+                    await pubsub.aclose()
+                except Exception:  # noqa: BLE001 - it is gone already
+                    pass
+            away = True
+            tried.set()
+            await asyncio.sleep(RECONNECT_SECONDS)
+
+    async def _receive(self, raw: str) -> None:
+        try:
+            event = json.loads(raw)
+            if event.get("from") != self._id:
+                await self._send_local(uuid.UUID(event["user_id"]), event["data"])
         except Exception:
-            # A dead listener must not silently disable cross-process
-            # delivery for the rest of the process's life without a trace.
-            logger.exception("WebSocket pub/sub listener died")
+            logger.exception("Malformed WebSocket fan-out message")
 
     async def stop_pubsub(self) -> None:
-        if self._listener is not None:
-            self._listener.cancel()
-            try:
-                await self._listener
-            except asyncio.CancelledError:
-                pass
-            self._listener = None
-        if self._pubsub is not None:
-            await self._pubsub.unsubscribe(BROADCAST_CHANNEL)
-            await self._pubsub.aclose()
-            self._pubsub = None
+        for task in (self._listener, self._catching_up, *self._goodbyes):
+            if task is not None:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+        self._listener = self._catching_up = None
         if self._redis is not None:
             await self._redis.aclose()
             self._redis = None
@@ -197,6 +302,7 @@ class ConnectionManager:
                     self.disconnect(user_id, websocket)
                     reaped += 1
 
+        await self._announce(*self._connections)
         return reaped
 
     async def _run_heartbeat(self) -> None:

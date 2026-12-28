@@ -2,19 +2,18 @@
 
 import { useEffect, useRef } from "react";
 
+import { fieldClass } from "@/components/ui/input";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
-/**
- * Segmented 6-digit code entry. Handles the things a plain text input
- * doesn't: auto-advance, backspace-to-previous, arrow navigation, and
- * pasting a whole code into any box.
- */
+/** The six boxes of a code. Moves on by itself, steps back with Backspace, and takes a pasted code in any box. */
 export function OtpInput({
   value,
   onChange,
   length = 6,
   disabled,
   autoFocus = true,
+  invalid,
   onComplete,
 }: {
   value: string;
@@ -22,8 +21,10 @@ export function OtpInput({
   length?: number;
   disabled?: boolean;
   autoFocus?: boolean;
+  invalid?: boolean;
   onComplete?: (code: string) => void;
 }) {
+  const { t, fmt } = useLanguage();
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export function OtpInput({
   };
 
   return (
-    <div className="flex justify-center gap-2" role="group" aria-label={`${length}-digit verification code`}>
+    <div className="flex gap-2 md:gap-2.5" role="group" aria-label={t.auth.codeLabel}>
       {Array.from({ length }, (_, i) => (
         <input
           key={i}
@@ -94,12 +95,12 @@ export function OtpInput({
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onFocus={(e) => e.target.select()}
-          aria-label={`Digit ${i + 1}`}
+          aria-invalid={invalid || undefined}
+          aria-label={`${t.auth.digit} ${fmt.plainNumber(i + 1)}`}
           className={cn(
-            "size-12 rounded-xl border border-input bg-transparent text-center text-lg font-semibold tabular-nums transition-all",
-            "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-            "disabled:opacity-50",
-            value[i] && "border-primary/50 bg-primary/5"
+            fieldClass,
+            "min-h-[62px] max-w-16 min-w-0 flex-1 px-0 text-center text-2xl font-bold tabular-nums",
+            value[i] && "border-ink"
           )}
         />
       ))}

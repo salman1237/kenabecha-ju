@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageOff } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -7,14 +8,9 @@ import { useLanguage } from "@/context/LanguageContext";
 import { cn, mediaUrl } from "@/lib/utils";
 
 /**
- * The single image primitive for the app. Uses next/image for automatic
- * format negotiation (AVIF/WebP), resizing and lazy loading, and adds the
- * things it doesn't give you: a shimmer while loading, a fade-in on
- * decode, and a graceful fallback when the source 404s (which real user
- * uploads and expired Google avatar URLs both do).
- *
- * Every call site renders into a sized container, so `fill` is the right
- * mode here — there's no intrinsic width/height to declare up front.
+ * Every picture of the site: right size and format, a shimmer while it loads, and something to show when there is
+ * none or its address is dead. The box around it decides the size. The picture is never hidden, because until
+ * JavaScript runs nothing could show it again.
  */
 export function SmartImage({
   src,
@@ -30,9 +26,8 @@ export function SmartImage({
   className?: string;
   wrapperClassName?: string;
   fallback?: React.ReactNode;
-  /** Set for above-the-fold images so they aren't lazy-loaded. */
+  /** For pictures that are on screen when the page opens. */
   eager?: boolean;
-  /** Helps the optimizer pick a width; override for large hero images. */
   sizes?: string;
 }) {
   const { t } = useLanguage();
@@ -41,20 +36,14 @@ export function SmartImage({
 
   if (!src || failed) {
     return (
-      <div
-        className={cn(
-          "flex h-full w-full items-center justify-center bg-muted text-xs text-muted-foreground",
-          wrapperClassName
-        )}
-      >
-        {fallback ?? t.common.noPhoto}
-      </div>
+      <span className={cn("grid h-full w-full place-items-center bg-sunk text-ink2", wrapperClassName)}>
+        {fallback ?? <ImageOff className="size-7 stroke-[1.6]" role="img" aria-label={t.common.noPhoto} />}
+      </span>
     );
   }
 
   return (
-    <div className={cn("relative h-full w-full overflow-hidden bg-muted", wrapperClassName)}>
-      {!loaded && <div className="absolute inset-0 animate-pulse bg-muted" aria-hidden="true" />}
+    <span className={cn("relative block h-full w-full overflow-hidden bg-sunk", !loaded && "shimmer", wrapperClassName)}>
       <Image
         src={mediaUrl(src)}
         alt={alt}
@@ -64,12 +53,8 @@ export function SmartImage({
         loading={eager ? undefined : "lazy"}
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={cn(
-          "object-cover transition-opacity duration-500",
-          loaded ? "opacity-100" : "opacity-0",
-          className
-        )}
+        className={cn("object-cover", className)}
       />
-    </div>
+    </span>
   );
 }

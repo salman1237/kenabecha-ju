@@ -2,14 +2,15 @@ import re
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.errors import AppError, ErrorCode
 from app.core.search import LIKE_ESCAPE, like_contains
 from app.models.follow import ShopFollow
-from app.models.listing import Listing, ListingStatus
+from app.models.listing import Listing, ListingImage, ListingStatus
 from app.models.rating import Rating
 from app.models.shop import Shop
 from app.models.shop_collaborator import ShopCollaborator, ShopCollaboratorStatus
@@ -49,7 +50,8 @@ async def create_shop(db: AsyncSession, owner: User, payload: ShopCreate) -> Sho
     return shop
 
 
-async def _listing_counts(db: AsyncSession, shop_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+async def listing_counts(db: AsyncSession, shop_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """Listings on sale per shop, in one grouped query."""
     if not shop_ids:
         return {}
     result = await db.execute(
@@ -71,7 +73,7 @@ async def list_shops(
         )
     result = await db.execute(query.order_by(Shop.created_at.desc()).offset(skip).limit(limit))
     shops = list(result.scalars().all())
-    counts = await _listing_counts(db, [s.id for s in shops])
+    counts = await listing_counts(db, [s.id for s in shops])
     return [(shop, counts.get(shop.id, 0)) for shop in shops]
 
 
@@ -92,7 +94,7 @@ async def list_my_shops(db: AsyncSession, user_id: uuid.UUID) -> list[tuple[Shop
         .order_by(Shop.created_at)
     )
     shops = list(result.scalars().all())
-    counts = await _listing_counts(db, [s.id for s in shops])
+    counts = await listing_counts(db, [s.id for s in shops])
     return [(shop, counts.get(shop.id, 0)) for shop in shops]
 
 
@@ -100,8 +102,8 @@ async def get_shop_by_slug(db: AsyncSession, slug: str) -> tuple[Shop, int]:
     result = await db.execute(select(Shop).where(Shop.slug == slug, Shop.is_active.is_(True)))
     shop = result.scalar_one_or_none()
     if shop is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
-    counts = await _listing_counts(db, [shop.id])
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
+    counts = await listing_counts(db, [shop.id])
     return shop, counts.get(shop.id, 0)
 
 
@@ -121,6 +123,36 @@ async def get_shops_follower_counts(
         .group_by(ShopFollow.shop_id)
     )
     return {row[0]: row[1] for row in result.all()}
+
+
+async def get_shops_preview_images(
+    db: AsyncSession, shop_ids: list[uuid.UUID], per_shop: int = 3
+) -> dict[uuid.UUID, list[str]]:
+    """The first photo of the goods a shop puts first, for its card. One query for all shops."""
+    if not shop_ids:
+        return {}
+    first_photo = (
+        select(Listing.id, Listing.shop_id, Listing.sort_order, Listing.created_at, ListingImage.image_url)
+        .join(ListingImage, ListingImage.listing_id == Listing.id)
+        .where(Listing.shop_id.in_(shop_ids), Listing.status == ListingStatus.active)
+        .distinct(Listing.id)
+        .order_by(Listing.id, ListingImage.sort_order)
+        .subquery()
+    )
+    place = func.row_number().over(
+        partition_by=first_photo.c.shop_id,
+        order_by=(first_photo.c.sort_order, first_photo.c.created_at.desc()),
+    )
+    numbered = select(first_photo.c.shop_id, first_photo.c.image_url, place.label("place")).subquery()
+    rows = await db.execute(
+        select(numbered.c.shop_id, numbered.c.image_url)
+        .where(numbered.c.place <= per_shop)
+        .order_by(numbered.c.place)
+    )
+    images: dict[uuid.UUID, list[str]] = {}
+    for shop_id, image_url in rows:
+        images.setdefault(shop_id, []).append(image_url)
+    return images
 
 
 async def get_shop_stats(db: AsyncSession, shop: Shop) -> dict:
@@ -172,7 +204,7 @@ async def toggle_follow(db: AsyncSession, user: User, shop: Shop) -> bool:
     """Follows/unfollows, returning the resulting state. A shop owner
     following their own shop is pointless, so it's rejected outright."""
     if shop.owner_id == user.id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "You can't follow your own shop")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.OWN_SHOP, "You can't follow your own shop")
 
     existing = (
         await db.execute(
@@ -197,14 +229,21 @@ async def is_following(db: AsyncSession, user_id: uuid.UUID, shop_id: uuid.UUID)
     return row.scalar_one_or_none() is not None
 
 
+async def followed_among(db: AsyncSession, user_id: uuid.UUID, shop_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    rows = await db.execute(
+        select(ShopFollow.shop_id).where(ShopFollow.user_id == user_id, ShopFollow.shop_id.in_(shop_ids))
+    )
+    return set(rows.scalars())
+
+
 async def get_owned_shop(db: AsyncSession, shop_id: uuid.UUID, owner: User) -> Shop:
     """Strictly the owner -- deleting the shop and managing its
     collaborators stay owner-only, unlike day-to-day operation."""
     shop = await db.get(Shop, shop_id)
     if shop is None or not shop.is_active:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
     if shop.owner_id != owner.id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "You don't own this shop")
+        raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "You don't own this shop")
     return shop
 
 
@@ -268,10 +307,10 @@ async def get_shop_with_access(db: AsyncSession, shop_id: uuid.UUID, user: User)
     routes through this instead of get_owned_shop."""
     shop = await db.get(Shop, shop_id)
     if shop is None or not shop.is_active:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
     if shop.owner_id == user.id or await has_shop_access(db, shop_id, user.id):
         return shop
-    raise HTTPException(status.HTTP_403_FORBIDDEN, "You don't have access to this shop")
+    raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "You don't have access to this shop")
 
 
 async def invite_collaborator(db: AsyncSession, shop: Shop, inviter: User, email: str) -> tuple[ShopCollaborator, User]:
@@ -282,9 +321,9 @@ async def invite_collaborator(db: AsyncSession, shop: Shop, inviter: User, email
     result = await db.execute(select(User).where(User.email == email))
     target = result.scalar_one_or_none()
     if target is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No user found with that email")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NO_SUCH_EMAIL, "No user found with that email")
     if target.id == shop.owner_id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "That's already the shop owner")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.ALREADY_MEMBER, "That's already the shop owner")
 
     existing = (
         await db.execute(
@@ -296,9 +335,15 @@ async def invite_collaborator(db: AsyncSession, shop: Shop, inviter: User, email
 
     if existing is not None:
         if existing.status == ShopCollaboratorStatus.accepted:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "This person already manages the shop")
+            raise AppError(
+                status.HTTP_400_BAD_REQUEST, ErrorCode.ALREADY_MEMBER, "This person already manages the shop"
+            )
         if existing.status == ShopCollaboratorStatus.pending:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "An invite is already pending for this person")
+            raise AppError(
+                status.HTTP_400_BAD_REQUEST,
+                ErrorCode.INVITE_PENDING,
+                "An invite is already pending for this person",
+            )
         existing.status = ShopCollaboratorStatus.pending
         existing.invited_by = inviter.id
         existing.responded_at = None
@@ -338,9 +383,13 @@ async def list_pending_invites_for_user(db: AsyncSession, user_id: uuid.UUID) ->
 async def get_own_invite(db: AsyncSession, invite_id: uuid.UUID, user: User) -> ShopCollaborator:
     invite = await db.get(ShopCollaborator, invite_id)
     if invite is None or invite.user_id != user.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Invite not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Invite not found")
     if invite.status != ShopCollaboratorStatus.pending:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This invite has already been responded to")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.INVITE_ANSWERED,
+            "This invite has already been responded to",
+        )
     return invite
 
 
@@ -355,8 +404,22 @@ async def respond_to_invite(db: AsyncSession, invite: ShopCollaborator, accept: 
 async def get_shop_collaborator(db: AsyncSession, shop_id: uuid.UUID, collaborator_id: uuid.UUID) -> ShopCollaborator:
     collaborator = await db.get(ShopCollaborator, collaborator_id)
     if collaborator is None or collaborator.shop_id != shop_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Collaborator not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Collaborator not found")
     return collaborator
+
+
+async def get_own_membership(db: AsyncSession, shop_id: uuid.UUID, user: User) -> ShopCollaborator:
+    result = await db.execute(
+        select(ShopCollaborator).where(
+            ShopCollaborator.shop_id == shop_id,
+            ShopCollaborator.user_id == user.id,
+            ShopCollaborator.status == ShopCollaboratorStatus.accepted,
+        )
+    )
+    membership = result.scalar_one_or_none()
+    if membership is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Collaborator not found")
+    return membership
 
 
 async def remove_collaborator(db: AsyncSession, collaborator: ShopCollaborator) -> None:

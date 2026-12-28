@@ -1,0 +1,26 @@
+{
+  "name": "kenabecha-ju",
+  "private": true,
+  "description": "Commands only, no packages. The app lives in frontend/ and backend/.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "up": "node scripts/dev.mjs",
+    "down": "docker compose down",
+    "check": "node scripts/check.mjs",
+    "test": "node scripts/test.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "ui": "node scripts/ui.mjs",
+    "verify": "node scripts/verify.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "migration": "node scripts/migration.mjs",
+    "api": "node scripts/api.mjs --write",
+    "feature:add": "node scripts/feature.mjs add",
+    "feature:start": "node scripts/feature.mjs start",
+    "feature:verify": "node scripts/feature.mjs verify",
+    "feature:block": "node scripts/feature.mjs block",
+    "clean-state": "node scripts/clean-state.mjs"
+  }
+}

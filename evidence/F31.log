@@ -1,0 +1,16 @@
+$ npm run ui -- /admin /admin/reports /admin/listings /admin/shops /admin/posts /admin/users /admin/audit
+2026-12-28T04:17:56.988Z  commit 7725215 + uncommitted changes
+
+> ui
+> node scripts/ui.mjs /admin /admin/reports /admin/listings /admin/shops /admin/posts /admin/users /admin/audit
+
+building and starting the production images...
+ok    /admin
+ok    /admin/reports
+ok    /admin/listings
+ok    /admin/shops
+ok    /admin/posts
+ok    /admin/users
+ok    /admin/audit
+
+7 pages follow docs/Design.md. Pictures: runs/ui/ - now compare them with the approved design.

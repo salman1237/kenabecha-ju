@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Read(./.env.prod)",
+      "Edit(./.env.prod)",
+      "Read(./backend/.env)",
+      "Edit(./backend/.env)",
+      "Read(./frontend/.env.local)",
+      "Edit(./frontend/.env.local)",
+      "Read(./.dokploy.key)",
+      "Edit(./.dokploy.key)",
+      "Read(./backend/firebase-service-account.json)",
+      "Edit(./backend/firebase-service-account.json)"
+    ],
+    "ask": [
+      "Edit(./.claude/**)",
+      "Edit(./docker-compose*.yml)",
+      "Edit(./backend/Dockerfile)",
+      "Edit(./frontend/Dockerfile)",
+      "Edit(./backend/entrypoint.sh)",
+      "Edit(./.github/**)",
+      "Bash(git push *)",
+      "Bash(gh pr merge *)",
+      "Bash(./dokploy.sh *)",
+      "Bash(ssh *)",
+      "Bash(scp *)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-files.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-gate.mjs\"",
+            "timeout": 180,
+            "statusMessage": "npm run check"
+          }
+        ]
+      }
+    ]
+  }
+}

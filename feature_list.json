@@ -1,0 +1,393 @@
+{
+  "rules": "One active feature. Work from top to bottom unless the owner says otherwise. Only `npm run feature:verify` marks one as passing.",
+  "features": [
+    {
+      "id": "F01",
+      "requirements": [
+        "FR-1",
+        "FR-2",
+        "NFR-2",
+        "NFR-3"
+      ],
+      "behavior": "A student signs up, confirms the code, logs in or uses Google, stays logged in and resets a password. Nobody gets through a door that is not theirs",
+      "verification": "npm run test -- tests/test_auth.py tests/test_guards.py",
+      "state": "passing",
+      "evidence": "evidence/F01.log"
+    },
+    {
+      "id": "F02",
+      "requirements": [
+        "FR-23"
+      ],
+      "behavior": "The phone app signs in, refreshes and logs out with tokens",
+      "verification": "npm run test -- tests/test_mobile_auth.py",
+      "state": "passing",
+      "evidence": "evidence/F02.log"
+    },
+    {
+      "id": "F03",
+      "requirements": [
+        "FR-4",
+        "FR-5",
+        "FR-6"
+      ],
+      "behavior": "People sell items and shop products with photos, options, a status and an end date",
+      "verification": "npm run test -- tests/test_listings.py tests/test_listing_status.py tests/test_listing_variants.py",
+      "state": "passing",
+      "evidence": "evidence/F03.log"
+    },
+    {
+      "id": "F04",
+      "requirements": [
+        "FR-7"
+      ],
+      "behavior": "People find things by word, tag and category, and never see what is not for sale",
+      "verification": "npm run test -- tests/test_search.py",
+      "state": "passing",
+      "evidence": "evidence/F04.log"
+    },
+    {
+      "id": "F05",
+      "requirements": [
+        "FR-9",
+        "FR-10"
+      ],
+      "behavior": "A shop is run by its owner and an invited team",
+      "verification": "npm run test -- tests/test_shop_collaborators.py",
+      "state": "passing",
+      "evidence": "evidence/F05.log"
+    },
+    {
+      "id": "F06",
+      "requirements": [
+        "FR-11",
+        "NFR-9"
+      ],
+      "behavior": "Shop posts are cleaned, reviewed and then shown to followers",
+      "verification": "npm run test -- tests/test_posts.py",
+      "state": "passing",
+      "evidence": "evidence/F06.log"
+    },
+    {
+      "id": "F07",
+      "requirements": [
+        "FR-12",
+        "FR-13",
+        "FR-14"
+      ],
+      "behavior": "The whole team hears from a buyer, and a buyer can rate after a deal",
+      "verification": "npm run test -- tests/test_shop_chat.py tests/test_shop_rateable_listing.py",
+      "state": "passing",
+      "evidence": "evidence/F07.log"
+    },
+    {
+      "id": "F08",
+      "requirements": [
+        "FR-16"
+      ],
+      "behavior": "The assistant shows only items and shops that a real search returned",
+      "verification": "npm run test -- tests/test_assistant.py",
+      "state": "passing",
+      "evidence": "evidence/F08.log"
+    },
+    {
+      "id": "F09",
+      "requirements": [
+        "FR-17",
+        "FR-18",
+        "FR-20",
+        "NFR-8"
+      ],
+      "behavior": "Staff moderate, admins manage people and see the numbers, and every action is recorded",
+      "verification": "npm run test -- tests/test_roles.py tests/test_audit.py tests/test_admin_dashboard.py",
+      "state": "passing",
+      "evidence": "evidence/F09.log"
+    },
+    {
+      "id": "F10",
+      "requirements": [
+        "FR-19"
+      ],
+      "behavior": "Admins change the landing page, categories and menus without a deploy",
+      "verification": "npm run test -- tests/test_admin_categories.py tests/test_page_sections.py tests/test_navigation.py",
+      "state": "passing",
+      "evidence": "evidence/F10.log"
+    },
+    {
+      "id": "F11",
+      "requirements": [
+        "FR-3",
+        "FR-8",
+        "FR-12",
+        "FR-21",
+        "FR-22",
+        "FR-24",
+        "NFR-1",
+        "NFR-4"
+      ],
+      "behavior": "On the production images three people sign up, sell, chat live, save, rate and report, and all 37 pages open on a phone and a desktop without an error",
+      "verification": "npm run e2e",
+      "state": "passing",
+      "evidence": "evidence/F11.log"
+    },
+    {
+      "id": "F12",
+      "requirements": [
+        "FR-12",
+        "NFR-4"
+      ],
+      "behavior": "Live chat survives a Redis restart, and sending a message never fails because Redis is away",
+      "verification": "npm run test -- tests/test_live_delivery.py --runxfail",
+      "state": "passing",
+      "evidence": "evidence/F12.log"
+    },
+    {
+      "id": "F13",
+      "requirements": [
+        "FR-15",
+        "NFR-8"
+      ],
+      "behavior": "An admin's decision on a report is carried out: remove works, a warned person is told, a ban is recorded and cannot hit the last admin",
+      "verification": "npm run test -- tests/test_reports.py --runxfail",
+      "state": "passing",
+      "evidence": "evidence/F13.log"
+    },
+    {
+      "id": "F14",
+      "requirements": [
+        "FR-1"
+      ],
+      "behavior": "After logging in people always stay on this site",
+      "verification": "npm run e2e -- F14",
+      "state": "passing",
+      "evidence": "evidence/F14.log"
+    },
+    {
+      "id": "F15",
+      "requirements": [
+        "FR-10",
+        "FR-12"
+      ],
+      "behavior": "A shop owner who opens a chat about a teammate's listing gets a clear answer",
+      "verification": "npm run test -- tests/test_shop_chat.py --runxfail",
+      "state": "passing",
+      "evidence": "evidence/F15.log"
+    },
+    {
+      "id": "F16",
+      "requirements": [
+        "FR-21"
+      ],
+      "behavior": "Every refusal carries a code, so Bangla readers read Bangla",
+      "verification": "npm run test -- tests/test_error_codes.py --runxfail",
+      "state": "passing",
+      "evidence": "evidence/F16.log"
+    },
+    {
+      "id": "F17",
+      "requirements": [
+        "FR-13"
+      ],
+      "behavior": "The bell knows every kind of notification the backend sends",
+      "verification": "node scripts/check-rules.mjs --strict",
+      "state": "passing",
+      "evidence": "evidence/F17.log"
+    },
+    {
+      "id": "F18",
+      "requirements": [
+        "NFR-1"
+      ],
+      "behavior": "Photos reach the frontend over the internal network, not through the public address",
+      "verification": "npm run e2e -- F18",
+      "state": "passing",
+      "evidence": "evidence/F18.log"
+    },
+    {
+      "id": "F19",
+      "requirements": [
+        "NFR-1"
+      ],
+      "behavior": "Browse and listing pages show their content within 2.5 s on a slow phone",
+      "verification": "npm run e2e -- F19",
+      "state": "passing",
+      "evidence": "evidence/F19.log"
+    },
+    {
+      "id": "F20",
+      "requirements": [
+        "NFR-2"
+      ],
+      "behavior": "Messages and uploads have limits, as signing up does",
+      "verification": "npm run test -- tests/test_limits.py",
+      "state": "passing",
+      "evidence": "evidence/F20.log"
+    },
+    {
+      "id": "F21",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign, foundation: font, colours, controls, header, footer and phone bar, shown on the legal pages",
+      "verification": "npm run ui -- /terms /privacy",
+      "state": "passing",
+      "evidence": "evidence/F21.log"
+    },
+    {
+      "id": "F22",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: home page",
+      "verification": "npm run ui -- /",
+      "state": "passing",
+      "evidence": "evidence/F22.log"
+    },
+    {
+      "id": "F23",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: browse, filters and the item card with its price tag",
+      "verification": "npm run ui -- /listings",
+      "state": "passing",
+      "evidence": "evidence/F23.log"
+    },
+    {
+      "id": "F24",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: listing page with photos, options, contact and seller",
+      "verification": "npm run ui -- /listings/:listing",
+      "state": "passing",
+      "evidence": "evidence/F24.log"
+    },
+    {
+      "id": "F25",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: signing up, logging in and everything around it",
+      "verification": "npm run ui -- /login /signup /verify-email /forgot-password /reset-password /complete-profile",
+      "state": "passing",
+      "evidence": "evidence/F25.log"
+    },
+    {
+      "id": "F26",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: sell and edit a listing",
+      "verification": "npm run ui -- /listings/new /listings/:listing/edit",
+      "state": "passing",
+      "evidence": "evidence/F26.log"
+    },
+    {
+      "id": "F27",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: shops, posts and profiles",
+      "verification": "npm run ui -- /shops /shops/:shop /posts /posts/:post /profile/:seller",
+      "state": "passing",
+      "evidence": "evidence/F27.log"
+    },
+    {
+      "id": "F28",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: inbox, chat, notifications and assistant",
+      "verification": "npm run ui -- /inbox /inbox/:conversation",
+      "state": "passing",
+      "evidence": "evidence/F28.log"
+    },
+    {
+      "id": "F29",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: my shops, shop posts and invitations",
+      "verification": "npm run ui -- /shops/dashboard /shops/dashboard/posts /shops/invites",
+      "state": "passing",
+      "evidence": "evidence/F29.log"
+    },
+    {
+      "id": "F30",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: dashboard, my listings, saved and settings",
+      "verification": "npm run ui -- /dashboard /dashboard/listings /dashboard/saved /dashboard/settings",
+      "state": "passing",
+      "evidence": "evidence/F30.log"
+    },
+    {
+      "id": "F31",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: admin overview, reports, moderation, people and audit log",
+      "verification": "npm run ui -- /admin /admin/reports /admin/listings /admin/shops /admin/posts /admin/users /admin/audit",
+      "state": "passing",
+      "evidence": "evidence/F31.log"
+    },
+    {
+      "id": "F32",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign: admin categories, landing page and menus",
+      "verification": "npm run ui -- /admin/categories /admin/sections /admin/navigation",
+      "state": "passing",
+      "evidence": "evidence/F32.log"
+    },
+    {
+      "id": "F33",
+      "requirements": [
+        "FR-25",
+        "FR-22",
+        "NFR-5"
+      ],
+      "behavior": "Redesign, finish: error pages, all 37 pages green, old fonts, colours and unused parts gone",
+      "verification": "npm run ui",
+      "state": "passing",
+      "evidence": "evidence/F33.log"
+    },
+    {
+      "id": "F34",
+      "requirements": [
+        "FR-13"
+      ],
+      "behavior": "Only people who are offline get the email about a new message, whichever server process holds their connection",
+      "verification": "npm run test -- tests/test_live_delivery.py",
+      "state": "passing",
+      "evidence": "evidence/F34.log"
+    }
+  ]
+}

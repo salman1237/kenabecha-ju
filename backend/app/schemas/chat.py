@@ -46,6 +46,8 @@ class ConversationOut(BaseModel):
     counterparty: ListingSellerOut
     is_seller: bool
     last_message_preview: str | None
+    # From the viewer's side of the chat. For a shop that is anybody on its team.
+    last_message_is_mine: bool | None = None
     last_message_at: datetime | None
     unread_count: int
     created_at: datetime

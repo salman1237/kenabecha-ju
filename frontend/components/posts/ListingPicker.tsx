@@ -1,124 +1,118 @@
 "use client";
 
-import { Package, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, Plus, Search, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
+import { Chip, chipClass } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { useLanguage } from "@/context/LanguageContext";
 import { getMyListings } from "@/lib/api/listings";
+import { cn } from "@/lib/utils";
 import type { Listing } from "@/types/api";
 
-const MAX_LISTINGS = 20;
+/** The most the server takes. */
+export const MAX_ITEMS = 20;
 
+/** The items a post is about, as chips, and a list of the shop's listings to choose from. */
 export function ListingPicker({
   shopId,
   value,
   onChange,
 }: {
-  shopId: string | undefined;
-  /** Selected listing ids. */
+  shopId: string;
   value: string[];
-  onChange: (listingIds: string[]) => void;
+  onChange: (ids: string[]) => void;
 }) {
-  const [listings, setListings] = useState<Listing[]>([]);
+  const { t, fmt } = useLanguage();
+  const [listings, setListings] = useState<Listing[] | null>(null);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    if (!shopId) {
-      setListings([]);
-      return;
-    }
-    getMyListings(shopId)
-      .then(setListings)
-      .catch(() => setListings([]));
+    let current = true;
+    getMyListings(shopId).then(
+      (found) => current && setListings(found),
+      () => current && setListings([]),
+    );
+    return () => {
+      current = false;
+    };
   }, [shopId]);
 
-  const byId = useMemo(() => new Map(listings.map((l) => [l.id, l])), [listings]);
-  const selected = value.map((id) => byId.get(id)).filter((l): l is Listing => Boolean(l));
-
-  const results = useMemo(() => {
-    if (!query.trim()) return [];
-    const needle = query.trim().toLowerCase();
-    return listings.filter((l) => !value.includes(l.id) && l.title.toLowerCase().includes(needle)).slice(0, 8);
-  }, [listings, query, value]);
-
-  const add = (id: string) => {
-    if (value.includes(id) || value.length >= MAX_LISTINGS) return;
-    onChange([...value, id]);
-    setQuery("");
-  };
-
-  const remove = (id: string) => onChange(value.filter((v) => v !== id));
-
-  if (!shopId) {
-    return <p className="text-sm text-muted-foreground">Pick a shop above to link its listings.</p>;
-  }
+  const chosen = value.flatMap((id) => listings?.find((l) => l.id === id) ?? []);
+  const words = query.trim().toLowerCase();
+  const found = (listings ?? []).filter((l) => l.title.toLowerCase().includes(words));
+  const full = value.length >= MAX_ITEMS;
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
 
   return (
-    <div className="flex flex-col gap-2">
-      {selected.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {selected.map((listing) => (
-            <div
-              key={listing.id}
-              className="flex items-center gap-2 rounded-xl border border-border bg-card/60 py-1 pl-1 pr-2"
-            >
-              <div className="size-8 shrink-0 overflow-hidden rounded-lg">
-                <SmartImage src={listing.images[0]?.image_url} alt="" sizes="32px" />
-              </div>
-              <span className="max-w-40 truncate text-xs font-medium">{listing.title}</span>
-              <button
-                type="button"
-                onClick={() => remove(listing.id)}
-                className="rounded-full p-0.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-                aria-label={`Unlink ${listing.title}`}
-              >
-                <X className="size-3" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={
-            value.length >= MAX_LISTINGS
-              ? `Max ${MAX_LISTINGS} listings`
-              : listings.length === 0
-                ? "This shop has no listings yet"
-                : "Search your listings to link…"
-          }
-          disabled={value.length >= MAX_LISTINGS || listings.length === 0}
-          className="pl-9"
-        />
-      </div>
-
-      {results.length > 0 && (
-        <div className="flex flex-col gap-1 rounded-xl border border-border bg-card p-1 shadow-[var(--shadow-soft-sm)]">
-          {results.map((listing) => (
-            <button
-              type="button"
-              key={listing.id}
-              onClick={() => add(listing.id)}
-              className="flex items-center gap-2 rounded-lg p-1.5 text-left hover:bg-muted"
-            >
-              <div className="size-9 shrink-0 overflow-hidden rounded-lg bg-muted">
-                <SmartImage
-                  src={listing.images[0]?.image_url}
-                  alt=""
-                  sizes="36px"
-                  fallback={<Package className="size-4 text-muted-foreground" />}
-                />
-              </div>
-              <span className="truncate text-sm">{listing.title}</span>
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="flex flex-wrap gap-2">
+      {chosen.map((listing) => (
+        <span key={listing.id} className={cn(chipClass, "max-w-full gap-1 pr-0")}>
+          <span className="truncate">{listing.title}</span>
+          <button
+            type="button"
+            onClick={() => toggle(listing.id)}
+            aria-label={t.posts.removeItem.replace("{name}", listing.title)}
+            className="grid size-11 shrink-0 place-items-center rounded-full"
+          >
+            <X aria-hidden="true" />
+          </button>
+        </span>
+      ))}
+      <Popover onOpenChange={() => setQuery("")}>
+        <PopoverTrigger render={<Chip />} disabled={!listings}>
+          <Plus aria-hidden="true" />
+          {t.posts.addItems}
+        </PopoverTrigger>
+        <PopoverContent align="start" className="md:w-[27.5rem]">
+          <PopoverTitle className="sr-only">{t.posts.addItems}</PopoverTitle>
+          <div className="sticky top-0 z-1 bg-surface p-3">
+            <span className="relative block">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink2"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label={t.posts.findItems}
+                placeholder={t.posts.findItems}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="pl-12"
+              />
+            </span>
+          </div>
+          {found.length ? (
+            <ul className="max-h-80 overflow-y-auto px-2 pb-2">
+              {found.map((listing) => {
+                const on = value.includes(listing.id);
+                return (
+                  <li key={listing.id}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      disabled={full && !on}
+                      onClick={() => toggle(listing.id)}
+                      className="flex min-h-14 w-full items-center gap-3 rounded-[13px] px-2 py-1.5 text-left transition-colors hover:bg-sunk disabled:opacity-50"
+                    >
+                      <span className="size-11 shrink-0 overflow-hidden rounded-[10px]">
+                        <SmartImage src={listing.images[0]?.image_url} alt="" sizes="44px" />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium">{listing.title}</span>
+                      {on && <Check className="mr-1 size-5 shrink-0 text-leaf" aria-hidden="true" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="px-5 pt-1 pb-5 text-ink2">{listings?.length ? t.posts.noMatch : t.posts.noItems}</p>
+          )}
+        </PopoverContent>
+      </Popover>
+      <p className="basis-full text-sm text-ink2">{t.posts.itemsHint.replace("{n}", fmt.number(MAX_ITEMS))}</p>
     </div>
   );
 }

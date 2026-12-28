@@ -1,0 +1,12 @@
+$ npm run e2e -- F19
+2026-12-28T03:00:03.563Z  commit 7725215 + uncommitted changes
+
+> e2e
+> node scripts/e2e.mjs F19
+
+building and starting the production images...
+      started in 11.8 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+      /listings 1.0 s, /listings/:listing 1.2 s
+ok    F19 browse and listing pages do too  5.4 s
+      20.7 s in all

@@ -1,8 +1,9 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.rating import RatingOut
@@ -17,7 +18,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 async def get_user_profile(user_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> UserProfileOut:
     user = await db.get(User, user_id)
     if user is None or not user.is_active:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.USER_NOT_FOUND, "User not found")
 
     average_rating, rating_count = await rating_service.get_user_rating_summary(db, user.id)
     recent_ratings = await rating_service.list_user_ratings(db, user.id)

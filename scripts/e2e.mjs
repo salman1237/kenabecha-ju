@@ -1,0 +1,741 @@
+// End to end, on the production images: three people use the site the way students do, then every page
+// opens in a real browser. Slow enough to run once per feature, not after every change.
+//   npm run e2e
+//   npm run e2e -- F18       only the step of one feature
+//   npm run e2e -- --keep    leaves the site running on http://localhost:3130 to look at it
+import { compose } from "./lib/docker.mjs";
+import { PAGES, ROUTES, openAs, visit, visitorOf } from "./lib/pages.mjs";
+import { stop } from "./lib/run.mjs";
+import { CHECK, client, fill, finish, PASSWORD, PEOPLE, forgetLogins, signupCode, start } from "./lib/site.mjs";
+
+const keep = process.argv.includes("--keep");
+const only = process.argv.slice(2).filter((a) => /^F\d+$/.test(a));
+const ran = new Set();
+const failures = [];
+
+/**
+ * One line per step. A failure does not hide the steps after it.
+ * `waiting: true` marks a confirmed bug that waits for its feature: reported, not counted, until someone
+ * asks for that feature. When it is fixed the run turns red, so the mark gets removed.
+ */
+async function step(name, work, { id, waiting = false } = {}) {
+  if (only.length && !only.includes(id)) return;
+  ran.add(id);
+  const label = id ? `${id} ${name}` : name;
+  const began = Date.now();
+  const error = await work().then(() => null, (e) => e);
+  const took = `${((Date.now() - began) / 1000).toFixed(1)} s`;
+  if (waiting && !only.length) {
+    if (error) return console.log(`wait  ${label}  ${took}`);
+    failures.push(name);
+    return console.log(`FAIL  ${label}\n      It works now: remove its \`waiting\` mark in scripts/e2e.mjs`);
+  }
+  if (!error) return console.log(`ok    ${label}  ${took}`);
+  failures.push(name);
+  console.log(`FAIL  ${label}\n${error.message.replace(/^/gm, "      ")}`);
+}
+const same = (what, got, wanted) => {
+  if (JSON.stringify(got) !== JSON.stringify(wanted)) throw new Error(`${what}: got ${JSON.stringify(got)}, expected ${JSON.stringify(wanted)}`);
+};
+// A visitor has no session, so the app asks once and hears "no". That is not a problem.
+const expected = /^401 \w+ \S+\/auth\/(me|refresh)$/;
+
+const began = Date.now();
+await start();
+console.log(`      started in ${((Date.now() - began) / 1000).toFixed(1)} s`);
+let world;
+try {
+  world = await fill(CHECK);
+  console.log("ok    three people sign up, sell, open a shop, post, chat, rate and report");
+} catch (error) {
+  failures.push("journey");
+  console.log(`FAIL  three people sign up, sell, open a shop, post, chat, rate and report\n      ${error.message}`);
+}
+
+if (world) {
+  const { people, ids } = world;
+  const call = client(CHECK);
+  const [seller, buyer, admin] = ["seller", "buyer", "admin"].map((who) => people[who].access_token);
+
+  await step("what each of them finds afterwards", async () => {
+    const titles = async (query) => (await call("GET", `/listings?${new URLSearchParams(query)}`)).items.map((l) => l.title);
+    same("search for part of a word", await titles({ q: "tabl" }), ["Study table with two drawers"]);
+    same("search in Bangla", await titles({ q: "টেবিল" }), ["টেবিল ফ্যান, এক বছর ব্যবহার করা"]);
+    same("a sold item left the browse list", (await titles({ limit: 50 })).includes("Bicycle, 26 inch"), false);
+    same("unread for the seller", (await call("GET", "/conversations", { token: seller })).map((c) => c.unread_count), [1, 1]);
+    same("saved by the buyer", (await call("GET", "/dashboard/saved/ids", { token: buyer })).length, 1);
+    const reviews = await call("GET", `/listings/${ids.listing}/seller-reviews`);
+    same("the seller's rating", [reviews.average_rating, reviews.rating_count], [5, 1]);
+    same("reports waiting for an admin", (await call("GET", "/admin/reports", { token: admin })).length, 1);
+  });
+
+  await step("doors stay shut", async () => {
+    await call("GET", "/admin/stats", { status: 401 });
+    await call("GET", "/admin/stats", { token: buyer, status: 403 });
+    await call("GET", `/conversations/${ids.conversation}/messages`, { token: admin, status: 403 });
+    await call("PATCH", `/listings/${ids.listing}`, { token: buyer, body: { title: "Not yours" }, status: 403 });
+  });
+
+  await step("somebody signs up in the browser and lands where they wanted to go", async () => {
+    const page = await openAs(CHECK, null, { width: 390 });
+    const email = "newcomer@example.com";
+    const says = (text) => page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
+    const press = (text) =>
+      page.evaluate(`[...document.querySelectorAll("form button, main a")].find((b) => b.innerText.trim() === ${JSON.stringify(text)}).click()`);
+    const choose = async (id) => {
+      await page.until(`document.querySelectorAll("#${id} option").length > 1`, `the list of ${id}`);
+      await page.evaluate(`(() => { const s = document.querySelector("#${id}"); s.value = s.querySelectorAll("option")[1].value; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    };
+    const replace = async (id, text) => {
+      await page.evaluate(`document.querySelector("#${id}").select()`);
+      await page.type(`#${id}`, text);
+    };
+    try {
+      await page.go(`${CHECK.web}/signup?next=/listings/new`);
+      await press("Next");
+      await says("Enter your full name.");
+      await page.type("#full_name", "Sample Newcomer");
+      await page.type("#email", email);
+      await page.type("#password", PASSWORD);
+      await press("Next");
+      await says("Your JU details");
+      await page.type("#student_id", "sample-1");
+      await page.type("#registration_no", "sample-new");
+      for (const id of ["department_id", "session", "hall_id"]) await choose(id);
+      await press("Next");
+      await page.type("#phone", "01712345609");
+      await press("Create an account");
+      await says("Another account already uses this student ID.");
+      await replace("student_id", "sample-new");
+      await press("Next");
+      await says("Your phone number");
+      await press("Create an account");
+      await says(`We sent a 6-digit code to ${email}`);
+      const code = await signupCode(CHECK, email);
+      await page.type("[autocomplete=one-time-code]", code === "000000" ? "111111" : "000000");
+      await says("That code is not right");
+      await page.type("[autocomplete=one-time-code]", code);
+      await says("You are verified");
+      await press("Log in");
+      await page.type("#email", email);
+      await page.type("#password", "wrong password");
+      await press("Log in");
+      await says("Wrong email or password.");
+      await replace("password", PASSWORD);
+      await press("Log in");
+      await page.until(`location.pathname === "/listings/new"`, "the page they wanted");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p) && !/^(400|401|409) /.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F25" });
+
+  await step("after logging in people stay on this site", async () => {
+    for (const next of ["//example.com", "/\\example.com", "/.//example.com", "https://example.com"]) {
+      const page = await openAs(CHECK, null, { width: 390 });
+      try {
+        await page.go(`${CHECK.web}/login?next=${encodeURIComponent(next)}`);
+        await page.type("#email", PEOPLE.buyer[0]);
+        await page.type("#password", PASSWORD);
+        await page.evaluate("document.querySelector('form [type=submit]').click()");
+        await page.until(`!location.href.includes("/login")`, "the login to finish");
+        same(`after next=${next}`, await page.evaluate("location.href"), `${CHECK.web}/`);
+      } finally {
+        await page.close();
+      }
+    }
+  }, { id: "F14" });
+
+  await step("somebody sells an item on a phone, changes it and takes it down", async () => {
+    const page = await openAs(CHECK, people.seller, { width: 390 });
+    const says = (text) => page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
+    const press = (text, where = "main") =>
+      page.evaluate(`[...document.querySelectorAll(${JSON.stringify(where)} + " :is(button, a, label)")].find((b) => b.offsetParent && b.innerText.trim().startsWith(${JSON.stringify(text)})).click()`);
+    const next = () => page.evaluate(`document.querySelector("#form-bar [type=submit]").click()`);
+    // Two photos of its own making, handed to the field the way a person would choose them.
+    const photos = (names) =>
+      page.evaluate(`(async () => {
+        const files = new DataTransfer();
+        for (const name of ${JSON.stringify(names)}) {
+          const canvas = Object.assign(document.createElement("canvas"), { width: 80, height: 80 });
+          const blob = await new Promise((done) => canvas.toBlob(done, "image/png"));
+          files.items.add(new File([blob], name, { type: "image/png" }));
+        }
+        const field = document.querySelector("input[type=file]");
+        field.files = files.files;
+        field.dispatchEvent(new Event("change", { bubbles: true }));
+      })()`);
+    try {
+      await page.go(`${CHECK.web}/listings/new`);
+      await says("Step 1 of 4");
+      await photos(["one.png", "two.png"]);
+      await page.until(`document.querySelectorAll("[data-step='0'] img").length === 2`, "two photos");
+      await next();
+      await says("Step 2 of 4");
+      await next();
+      await says("Write a title with at least 3 letters.");
+      await says("Choose a category.");
+      await says("Say what condition it is in.");
+      await page.type("#title", "Table lamp");
+      await press("Hostel & Living");
+      await press("Furniture");
+      await press("Like new");
+      await page.type("#description", "Bright, with a new bulb.");
+      await page.type("#tags", "lamp,light,");
+      await next();
+      await says("Step 3 of 4");
+      await next();
+      await says("Enter a price, or choose Free.");
+      await page.type("#price", "৩৫০");
+      await next();
+      await says("Step 4 of 4");
+      await next();
+      await says("Say where the buyer can pick it up.");
+      await page.type("#pickup_address", "Library gate");
+      await next();
+      await says("Your listing is live");
+      const id = await page.evaluate(`[...document.querySelectorAll("main a")].find((a) => a.innerText.trim() === "View listing").pathname.split("/").pop()`);
+      const read = () => call("GET", `/listings/${id}`);
+      const made = await read();
+      same("the new listing", [made.title, Number(made.price), made.condition, made.category.slug, made.pickup_address, made.images.length, made.tags.map((tag) => tag.name).sort()],
+        ["Table lamp", 350, "used_like_new", "furniture", "Library gate", 2, ["lamp", "light"]]);
+
+      await page.go(`${CHECK.web}/listings/${id}/edit`);
+      await says("Status");
+      await page.evaluate(`document.querySelector("[aria-label='Remove photo: photo 1']").click()`);
+      await page.until(`document.querySelectorAll("[data-step='0'] li img").length === 1`, "one photo less");
+      same("photos that are left", (await read()).images.map((i) => i.id), [made.images[1].id]);
+      await press("Pause");
+      await says("Back to active");
+      same("status after Pause", (await read()).status, "paused");
+      await press("Back to active");
+      await says("Mark as sold");
+      await press("Free");
+      await next();
+      await page.until(`location.pathname === "/listings/${id}"`, "the listing after saving");
+      const saved = await read();
+      same("after saving", [saved.price_type, saved.price, saved.status, saved.title], ["free", null, "active", "Table lamp"]);
+
+      await page.go(`${CHECK.web}/listings/${id}/edit`);
+      await says("Delete this listing");
+      await press("Delete");
+      await says("Delete this listing?");
+      await press("Delete listing", "[role=alertdialog]");
+      await page.until(`location.pathname === "/dashboard/listings"`, "my listings after deleting");
+      await call("GET", `/listings/${id}`, { status: 404 });
+      same("problems in the browser", page.problems(), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F26" });
+
+  await step("a buyer follows a shop, and only its team reads a post that is not out yet", async () => {
+    const draft = await call("POST", "/posts", { token: seller, body: { shop_id: ids.shopId, title: "Not out yet", description_html: "<p>Wait for <strong>it</strong></p>", listing_ids: [] } });
+    const page = await openAs(CHECK, people.buyer, { width: 390 });
+    const team = await openAs(CHECK, people.seller, { width: 390 });
+    try {
+      const followers = async () => (await call("GET", `/shops/${ids.shop}/stats`)).followers;
+      const before = await followers();
+      await page.go(`${CHECK.web}/shops`);
+      await page.settle();
+      await page.evaluate("document.querySelector('main button[aria-pressed=false]').click()");
+      await page.until("!!document.querySelector('main button[aria-pressed=true]')", "the shop to be followed");
+      same("followers", await followers(), before + 1);
+      await page.go(`${CHECK.web}/shops/${ids.shop}`);
+      await page.until("!!document.querySelector('main button[aria-pressed=true]')", "the shop's own page to know it");
+
+      await page.go(`${CHECK.web}/posts/${draft.slug}`);
+      await page.until("!!document.querySelector('main h2')", "an answer about the post");
+      same("a buyer reads it", await page.evaluate("document.body.innerText.includes('Wait for')"), false);
+      await team.go(`${CHECK.web}/posts/${draft.slug}`);
+      await team.until("document.querySelector('main h1')?.innerText === 'Not out yet'", "the team to read it");
+      same("bold stays bold", await team.evaluate("document.querySelector('main article strong')?.innerText"), "it");
+      // The API says 404 to the server and to the buyer. That is the point of the step.
+      const wrong = [...page.problems(), ...team.problems()].filter((p) => !expected.test(p) && !p.includes(`/posts/${draft.slug}`));
+      same("problems in the browser", wrong, []);
+    } finally {
+      await page.close();
+      await team.close();
+      await call("DELETE", `/posts/${draft.id}`, { token: seller });
+    }
+  }, { id: "F27" });
+
+  await step("the seller logs in, a new message arrives without a reload, and the answer reaches the buyer", async () => {
+    const page = await openAs(CHECK, null, { width: 1440 });
+    try {
+      await page.go(`${CHECK.web}/login?next=/inbox/${ids.conversation}`);
+      await page.type("input[type=email]", PEOPLE.seller[0]);
+      await page.type("input[type=password]", PASSWORD);
+      await page.evaluate("document.querySelector('form [type=submit]').click()");
+      await page.until(`location.pathname === "/inbox/${ids.conversation}"`, "the conversation to open after login");
+      await page.settle();
+      const text = "Half past four at the hall gate?";
+      await call("POST", `/conversations/${ids.conversation}/messages`, { token: buyer, body: { content: text } });
+      await page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, "the buyer's message to appear");
+      const unread = async () => (await call("GET", "/conversations", { token: seller })).find((c) => c.id === ids.conversation).unread_count;
+      for (let i = 0; i < 40 && (await unread()); i++) await new Promise((done) => setTimeout(done, 100));
+      same("unread after it was seen", await unread(), 0);
+      const answer = "Yes, half past four is fine.";
+      await page.type("main textarea", answer);
+      await page.evaluate("document.querySelector('main form [type=submit]').click()");
+      await page.until(`document.querySelector('[role=log]').innerText.includes(${JSON.stringify(answer)})`, "the answer to appear");
+      const [last] = (await call("GET", `/conversations/${ids.conversation}/messages`, { token: buyer })).slice(-1);
+      same("the last message for the buyer", last.content, answer);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F28" });
+
+  await step("Redis stops and comes back: sending never fails, and everybody gets every message live", async () => {
+    const path = `/conversations/${ids.conversation}/messages`;
+    const send = async (content) => {
+      const begin = Date.now();
+      await call("POST", path, { token: buyer, body: { content } });
+      const took = Date.now() - begin;
+      if (took > 5000) throw new Error(`sending "${content}" took ${took} ms`);
+    };
+    // One page to see it, and enough connections to reach all four server processes.
+    const page = await openAs(CHECK, people.seller, { width: 390 });
+    const sockets = Array.from({ length: 16 }, () => {
+      const ws = new WebSocket(`${CHECK.api.replace("http", "ws")}/ws`, { headers: { Authorization: `Bearer ${seller}` } });
+      const got = [];
+      ws.onmessage = ({ data }) => {
+        const event = JSON.parse(data);
+        if (event.type === "message") got.push(event.message.content);
+      };
+      return { ws, got };
+    });
+    const all = async (texts, seconds) => {
+      for (let i = 0; i < seconds * 10; i++) {
+        if (sockets.every(({ got }) => got.length >= texts.length)) break;
+        await new Promise((done) => setTimeout(done, 100));
+      }
+      // Each message once. After an outage they can come in another order, because each process passes on its own.
+      same("what each connection got", [...new Set(sockets.map(({ got }) => [...got].sort().join(" | ")))], [[...texts].sort().join(" | ")]);
+    };
+    try {
+      await page.go(`${CHECK.web}/inbox/${ids.conversation}`);
+      await page.until("!!document.querySelector('[role=log]')", "the chat");
+      for (let i = 0; i < 50 && !sockets.every(({ ws }) => ws.readyState === 1); i++) await new Promise((done) => setTimeout(done, 100));
+      await send("Before");
+      await all(["Before"], 5);
+      await compose("--profile e2e stop --timeout 2 redis");
+      await send("While it is away");
+      await send("Still away");
+      await compose("--profile e2e start redis");
+      await all(["Before", "While it is away", "Still away"], 20);
+      await send("After");
+      await all(["Before", "While it is away", "Still away", "After"], 10);
+      await page.until("['Before', 'While it is away', 'Still away', 'After'].every((text) => document.querySelector('[role=log]').innerText.includes(text))", "all four on the page");
+      const log = await page.evaluate("document.querySelector('[role=log]').innerText");
+      const shown = ["Before", "While it is away", "Still away", "After"].map((text) => log.lastIndexOf(text));
+      same("the order on the page", shown, [...shown].sort((a, b) => a - b));
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await compose("--profile e2e start redis");
+      sockets.forEach(({ ws }) => ws.close());
+      await page.close();
+    }
+  }, { id: "F12" });
+
+  await step("who is online gets no email about a message, who left does", async () => {
+    const emails = async (word) => (await CHECK.logs()).text.split("=== DEV EMAIL").filter((mail) => mail.includes("New message from") && mail.includes(word)).length;
+    const send = (content) => call("POST", `/conversations/${ids.conversation}/messages`, { token: buyer, body: { content } });
+    const ws = new WebSocket(`${CHECK.api.replace("http", "ws")}/ws`, { headers: { Authorization: `Bearer ${seller}` } });
+    try {
+      await new Promise((done, failed) => ((ws.onopen = done), (ws.onerror = () => failed(new Error("the connection did not open")))));
+      await new Promise((done) => setTimeout(done, 300));
+      // At once, so that all four processes get some. Only one of them holds the connection.
+      await Promise.all(Array.from({ length: 12 }, (_, i) => send(`While online ${i}`)));
+      await new Promise((done) => setTimeout(done, 1000));
+      same("emails while online", await emails("While online"), 0);
+    } finally {
+      ws.close();
+    }
+    await new Promise((done) => setTimeout(done, 500));
+    await send("While offline");
+    for (let i = 0; i < 20 && !(await emails("While offline")); i++) await new Promise((done) => setTimeout(done, 100));
+    same("emails while offline", await emails("While offline"), 1);
+  }, { id: "F34" });
+
+  await step("a shop is opened, a teammate accepts, writes a post with an item, and leaves again", async () => {
+    const owner = await openAs(CHECK, people.seller, { width: 390 });
+    const mate = await openAs(CHECK, people.admin, { width: 1440 });
+    const press = (page, text) => page.evaluate(`[...document.querySelectorAll("main button, [role=alertdialog] button")].filter((b) => b.innerText.trim() === ${JSON.stringify(text)}).at(-1).click()`);
+    let shop;
+    try {
+      await owner.go(`${CHECK.web}/shops/dashboard/new`);
+      await owner.until("!!document.querySelector('#shop_name')", "the form for a new shop");
+      await owner.type("#shop_name", "Corner Books");
+      await press(owner, "Open a shop");
+      await owner.until("location.pathname === '/shops/dashboard' && document.body.innerText.includes('Corner Books')", "the new shop in the list");
+      shop = (await call("GET", "/shops/mine", { token: seller })).find((s) => s.shop_name === "Corner Books");
+
+      await owner.go(`${CHECK.web}/shops/dashboard/${shop.id}`);
+      await owner.until("!!document.querySelector('#invite_email')", "the team");
+      await owner.type("#invite_email", PEOPLE.admin[0]);
+      await press(owner, "Send invite");
+      await owner.until("document.querySelector('#team').innerText.includes('Pending')", "the invite to be listed");
+
+      await mate.go(`${CHECK.web}/shops/invites`);
+      await mate.until("document.body.innerText.includes('Corner Books')", "the invite to arrive");
+      await press(mate, "Accept");
+      await mate.until("!document.querySelector('main article')", "the invite to be answered");
+
+      const item = await call("POST", "/listings", { token: seller, body: { title: "Corner atlas", description: "Maps", price: "50", condition: "new", shop_id: shop.id, fulfillment_type: "pickup", pickup_address: "The corner" } });
+      await mate.go(`${CHECK.web}/shops/dashboard/posts?shop_id=${shop.id}`);
+      await mate.until("[...document.querySelectorAll('main button')].some((b) => b.innerText.trim() === 'Write a post')", "the button to write");
+      await press(mate, "Write a post");
+      await mate.until("!!document.querySelector('.post-editor')", "the editor");
+      await mate.type("main form input", "The corner is open");
+      await mate.type(".post-editor", "Come and look.");
+      await press(mate, "Add items");
+      await mate.until("[...document.querySelectorAll('[data-slot=popover-content] li button')].some((b) => b.innerText.includes('Corner atlas'))", "the item to choose");
+      await mate.evaluate("document.querySelector('[data-slot=popover-content] li button').click()");
+      await mate.press({ key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await press(mate, "Send for approval");
+      await mate.until("!document.querySelector('.post-editor') && document.querySelector('main').innerText.includes('The corner is open')", "the post in the list");
+      const [post] = await call("GET", `/posts/mine?shop_id=${shop.id}`, { token: seller });
+      same("the post", [post.status, post.description_html, post.listings.map((l) => l.id).join()].join(), ["pending", "<p>Come and look.</p>", item.id].join());
+
+      await mate.go(`${CHECK.web}/shops/dashboard`);
+      await mate.until("document.body.innerText.includes('Corner Books')", "the shop they help to run");
+      await press(mate, "Leave this shop");
+      await mate.until("!!document.querySelector('[role=alertdialog]')", "the question before leaving");
+      await press(mate, "Leave this shop");
+      await mate.until("!document.querySelector('main').innerText.includes('Corner Books')", "the shop to be gone from their list");
+      same("problems in the browser", [...owner.problems(), ...mate.problems()].filter((p) => !expected.test(p)), []);
+      await call("DELETE", `/listings/${item.id}`, { token: seller });
+    } finally {
+      await owner.close();
+      await mate.close();
+      if (shop) await call("DELETE", `/shops/${shop.id}`, { token: seller });
+    }
+  }, { id: "F29" });
+
+  await step("an account: a chat waits, an item goes off sale and back, a setting is kept, a bookmark comes back", async () => {
+    const page = await openAs(CHECK, people.seller, { width: 1440 });
+    const other = await openAs(CHECK, people.buyer, { width: 390 });
+    const press = (who, text) => who.evaluate(`[...document.querySelectorAll("main button, [data-sonner-toast] button")].find((b) => b.innerText.trim() === ${JSON.stringify(text)}).click()`);
+    try {
+      await call("POST", `/conversations/${ids.conversation}/messages`, { token: buyer, body: { content: "On my way" } });
+      await page.go(`${CHECK.web}/dashboard`);
+      await page.until("document.querySelector('[aria-labelledby=waiting]')?.innerText.includes('On my way')", "the message to wait on the overview");
+
+      const { id } = await call("POST", "/listings", { token: seller, body: { title: "Umbrella", description: "Blue", price: "90", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate" } });
+      const row = "[...document.querySelectorAll('main li')].find((li) => li.innerText.includes('Umbrella'))";
+      await page.go(`${CHECK.web}/dashboard/listings`);
+      await page.until(`!!${row}`, "the new item in the list");
+      for (const [button, status] of [["Mark as sold", "sold"], ["Sell again", "active"]]) {
+        await page.evaluate(`[...${row}.querySelectorAll("button")].find((b) => b.innerText.trim() === "${button}").click()`);
+        await page.until(`${row}.innerText.includes("${status === "sold" ? "Sold" : "Active"}")`, `the item to be ${status}`);
+        same("status", (await call("GET", `/listings/${id}`, { token: seller })).status, status);
+      }
+
+      await page.go(`${CHECK.web}/dashboard/settings`);
+      await page.type("#bio", "I sell umbrellas.");
+      await press(page, "Save");
+      await page.until("document.body.innerText.includes('Settings saved')", "the settings to be saved");
+      same("about", (await call("GET", "/auth/me", { token: seller })).bio, "I sell umbrellas.");
+
+      const saved = async () => (await call("GET", "/dashboard/saved/ids", { token: buyer })).includes(id);
+      if (!(await saved())) await call("POST", `/dashboard/saved/${id}`, { token: buyer });
+      await other.go(`${CHECK.web}/dashboard/saved`);
+      await other.until("document.querySelector('main article')?.innerText.includes('Umbrella') && !!document.querySelector('main article button[aria-pressed=true]')", "the bookmark");
+      await other.evaluate("document.querySelector('main article button[aria-pressed=true]').click()");
+      await other.until("!document.querySelector('main').innerText.includes('Umbrella')", "the card to go");
+      // Until the server has the removal, it still says "saved", which is not yet the answer to "Undo".
+      const until = async (wanted) => {
+        for (let i = 0; i < 50 && (await saved()) !== wanted; i++) await new Promise((done) => setTimeout(done, 100));
+        return saved();
+      };
+      same("saved after taking it out", await until(false), false);
+      await press(other, "Undo");
+      await other.until("document.querySelector('main').innerText.includes('Umbrella')", "the card to come back");
+      same("saved after undo", await until(true), true);
+
+      // Fast fingers: the last press wins, also while the first one is still on its way.
+      await other.go(`${CHECK.web}/listings/${id}`);
+      const mark = "[...document.querySelectorAll('main button[aria-pressed]')].find((b) => /^Saved?$/.test(b.innerText.trim()))";
+      await other.until(`${mark}?.ariaPressed === "true"`, "the bookmark on the page of the item");
+      for (const presses of [2, 3, 4, 5]) {
+        const shown = await other.evaluate(`(async () => { for (let i = 0; i < ${presses}; i++) { ${mark}.click(); await new Promise((done) => setTimeout(done, 15)); } return ${mark}.ariaPressed === "true"; })()`);
+        await new Promise((done) => setTimeout(done, 700));
+        same(`the server after ${presses} fast presses`, await saved(), shown);
+      }
+      same("problems in the browser", [...page.problems(), ...other.problems()].filter((p) => !expected.test(p)), []);
+      await call("DELETE", `/listings/${id}`, { token: seller });
+    } finally {
+      await page.close();
+      await other.close();
+    }
+  }, { id: "F30" });
+
+  await step("staff: a post is approved, an item promoted and removed, a moderator made, and it is on record; a report is dismissed", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    const press = (text, inside = "main") => `[...document.querySelectorAll(${JSON.stringify(`${inside} button`)})].find((b) => b.innerText.trim() === ${JSON.stringify(text)})`;
+    const click = async (text, inside) => {
+      await page.until(`!!${press(text, inside)} && !${press(text, inside)}.disabled`, `the button ${text}`);
+      await page.evaluate(`${press(text, inside)}.click()`);
+    };
+    const row = (text) => `[...document.querySelectorAll("tbody tr")].find((r) => r.innerText.includes(${JSON.stringify(text)}))`;
+    let moderator;
+    try {
+      const post = await call("POST", "/posts", { token: seller, body: { shop_id: ids.shopId, title: "Exam week", description_html: "<p>Open until ten.</p>", listing_ids: [] } });
+      const item = await call("POST", "/listings", { token: seller, body: { title: "Desk lamp", description: "White", price: "300", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate" } });
+      await call("POST", "/reports", { token: buyer, body: { target_type: "listing", target_id: item.id, reason_code: "spam", note: "Twice on the list" } });
+
+      await page.go(`${CHECK.web}/admin/posts`);
+      // Posts of other shops may wait too.
+      const waits = `[...document.querySelectorAll("main article")].find((a) => a.innerText.includes("Exam week"))`;
+      await page.until(`!!${waits}`, "the post to wait");
+      await page.evaluate(`[...${waits}.querySelectorAll("button")].find((b) => b.innerText.trim() === "Approve").click()`);
+      await page.until(`!${waits}`, "the post to leave the queue");
+      same("the post", (await call("GET", `/posts/mine?shop_id=${ids.shopId}`, { token: seller })).find((p) => p.id === post.id).status, "published");
+
+      await page.go(`${CHECK.web}/admin/reports`);
+      await page.until("document.querySelector('main').innerText.includes('Twice on the list')", "the report");
+      await page.evaluate(`[...document.querySelectorAll("main button")].find((b) => b.innerText.startsWith("Dismiss\\n")).click()`);
+      await click("Dismiss", "[role=alertdialog]");
+      await page.until("!document.querySelector('main').innerText.includes('Twice on the list')", "the report to leave the list");
+      same("the report", (await call("GET", "/admin/reports?status=resolved_dismissed", { token: admin })).map((r) => r.target_id).includes(item.id), true);
+
+      await page.go(`${CHECK.web}/admin/listings`);
+      await page.until(`!!${row("Desk lamp")}`, "the item in the list");
+      await page.evaluate(`[...${row("Desk lamp")}.querySelectorAll("button")].find((b) => b.innerText.trim() === "Promote").click()`);
+      await page.until("document.querySelectorAll('[role=dialog] [role=switch]').length === 2", "both ways to promote");
+      await page.evaluate("document.querySelector('[role=dialog] [role=switch]').click()");
+      await page.until(`/\\bTop\\b/.test(${row("Desk lamp")}.innerText)`, "the item to be on top");
+      same("top", (await call("GET", `/listings/${item.id}`)).is_top, true);
+      await click("Done", "[role=dialog]");
+      await page.until("!document.querySelector('[role=dialog]')", "the window to close");
+      await page.evaluate(`${row("Desk lamp")}.querySelector("[aria-label^=Remove]").click()`);
+      await click("Remove", "[role=alertdialog]");
+      await page.until(`${row("Desk lamp")}.innerText.includes("Removed")`, "the item to be removed");
+
+      await page.go(`${CHECK.web}/admin/users`);
+      await page.until(`!!${row(PEOPLE.buyer[0])}`, "the people");
+      await page.evaluate(`(() => { const s = ${row(PEOPLE.buyer[0])}.querySelector("select"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "moderator"); s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+      await click("Change role", "[role=alertdialog]");
+      await page.until(`${row(PEOPLE.buyer[0])}.querySelector("select").value === "moderator"`, "the new role");
+
+      moderator = await openAs(CHECK, people.buyer, { width: 390 });
+      await moderator.go(`${CHECK.web}/admin/reports`);
+      await moderator.until("document.querySelector('main').innerText.includes('Only an admin can decide')", "a moderator to read a report without deciding it");
+      await moderator.go(`${CHECK.web}/admin/users`);
+      await moderator.until("document.body.innerText.includes('This part is for the team')", "a moderator to be kept out of the users page");
+
+      await page.go(`${CHECK.web}/admin/audit`);
+      await page.until("['Changed a role', 'Removed a listing', 'Changed top listing', 'Approved a post'].every((a) => document.querySelector('tbody')?.innerText.includes(a))", "all of it in the record");
+      same("problems in the browser", [...page.problems(), ...moderator.problems()].filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await moderator?.close();
+      // The pages after this one expect an ordinary buyer.
+      await call("PATCH", `/admin/users/${people.buyer.user?.id ?? (await call("GET", "/auth/me", { token: buyer })).id}/role`, { token: admin, body: { role: "user" } });
+      await forgetLogins(CHECK);
+      people.buyer = await call("POST", "/auth/login", { body: { email: PEOPLE.buyer[0], password: PASSWORD } });
+    }
+  }, { id: "F31" });
+
+  await step("reports: a warned person is told, a removed item is gone, a banned person is out, and all of it is on record", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    const owner = await openAs(CHECK, people.seller, { width: 390 });
+    const me = async (token) => (await call("GET", "/auth/me", { token })).id;
+    const buyerId = await me(buyer);
+    const decide = async (note, button, sure) => {
+      const row = `[...document.querySelectorAll("main ul button")].find((b) => b.innerText.includes(${JSON.stringify(note)}))`;
+      await page.go(`${CHECK.web}/admin/reports`);
+      await page.until(`!!${row}`, `the report about ${note}`);
+      await page.evaluate(`${row}.click()`);
+      const choice = `[...document.querySelectorAll("main button:not([disabled])")].find((b) => b.innerText.startsWith(${JSON.stringify(button)}))`;
+      await page.until(`[...document.querySelectorAll("main h2")].some((h) => h.innerText.trim() === ${JSON.stringify(note)}) && !!${choice}`, `the choice ${button}`);
+      await page.evaluate(`${choice}.click()`);
+      const answer = `[...document.querySelectorAll("[role=alertdialog] button")].find((b) => b.innerText.trim() === ${JSON.stringify(sure)})`;
+      await page.until(`!!${answer}`, "the question");
+      await page.evaluate(`${answer}.click()`);
+      await page.until("!document.querySelector('[role=alertdialog]')", "the window to close");
+    };
+    try {
+      const sell = (title) => call("POST", "/listings", { token: seller, body: { title, description: "Sample", price: "300", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate" } });
+      const [warned, removed] = [await sell("Odd lamp"), await sell("Fake watch")];
+      const report = (token, target_type, target_id) => call("POST", "/reports", { token, body: { target_type, target_id, reason_code: "scam_fraud" } });
+      await report(buyer, "listing", warned.id);
+      await report(buyer, "listing", removed.id);
+      await report(seller, "user", buyerId);
+      await report(seller, "user", await me(admin));
+
+      await decide("Odd lamp", "Warn ", "Warn");
+      const [newest] = (await call("GET", "/notifications", { token: seller })).items;
+      same("the newest notification", [newest.type, newest.link_url], ["warning", `/listings/${warned.id}`]);
+      await owner.go(CHECK.web);
+      await owner.until("!!document.querySelector('header button[aria-label^=Notifications]')", "the bell");
+      await owner.evaluate("document.querySelector('header button[aria-label^=Notifications]').click()");
+      await owner.until("document.body.innerText.includes('You got a warning') && document.body.innerText.includes('Odd lamp')", "the seller to read the warning");
+
+      await decide("Fake watch", "Remove it", "Remove");
+      await call("GET", `/listings/${removed.id}`, { status: 404 });
+
+      await decide(PEOPLE.buyer[1], "Ban ", "Ban");
+      await call("GET", "/auth/me", { token: buyer, status: 401 });
+
+      const own = `[...document.querySelectorAll("main ul button")].find((b) => b.innerText.includes(${JSON.stringify(PEOPLE.admin[1])}))`;
+      await page.go(`${CHECK.web}/admin/reports`);
+      await page.until(`!!${own}`, "the report about the admin");
+      await page.evaluate(`${own}.click()`);
+      await page.until("[...document.querySelectorAll('main button:not([disabled])')].some((b) => b.innerText.startsWith('Warn Site'))", "the choices");
+      same("a ban of yourself is offered", await page.evaluate("[...document.querySelectorAll('main button')].some((b) => b.innerText.startsWith('Ban '))"), false);
+
+      await page.go(`${CHECK.web}/admin/audit`);
+      await page.until("['Decided a report', 'Removed a listing', 'Deactivated a user'].every((a) => document.querySelector('tbody')?.innerText.includes(a)) && document.querySelector('tbody').innerText.includes('Warned · Report: ')", "all three in the record");
+      same("problems in the browser", [...page.problems(), ...owner.problems()].filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await owner.close();
+      // The steps after this one need the buyer.
+      await call("PATCH", `/admin/users/${buyerId}/active?is_active=true`, { token: admin });
+      await forgetLogins(CHECK);
+      people.buyer = await call("POST", "/auth/login", { body: { email: PEOPLE.buyer[0], password: PASSWORD } });
+    }
+  }, { id: "F13" });
+
+  await step("the admin changes the site: a category, a headline, the order of the home page and a link, and visitors see it", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    const guest = await openAs(CHECK, null, { width: 1440 });
+    const button = (label) => `document.querySelector(${JSON.stringify(`main button[aria-label="${label}"]`)})`;
+    const click = async (label) => {
+      await page.until(`!!${button(label)} && !${button(label)}.disabled`, `the button ${label}`);
+      await page.evaluate(`${button(label)}.click()`);
+    };
+    const press = (text) => page.evaluate(`[...document.querySelectorAll("main button, [role=dialog] button")].find((b) => b.innerText.trim() === ${JSON.stringify(text)}).click()`);
+    try {
+      await page.go(`${CHECK.web}/admin/categories`);
+      await click("Hide Jewellery");
+      await page.until("document.body.innerText.includes('Jewellery is hidden')", "the category to be hidden");
+      same("categories", (await call("GET", "/categories")).some((c) => c.name === "Jewellery"), false);
+      await click("Show Jewellery");
+      await page.until("document.body.innerText.includes('Jewellery is visible again')", "the category to come back");
+      await press("Add a category");
+      await page.type("#category-name", "Plants");
+      await page.evaluate("document.querySelector('[role=dialog] button[type=submit]').click()");
+      await page.until(`!!${button("Delete Plants")}`, "the new category");
+      await click("Delete Plants");
+      await page.until("[...document.querySelectorAll('[role=dialog] button')].some((b) => b.innerText.trim() === 'Delete')", "the question");
+      await press("Delete");
+      await page.until(`!${button("Delete Plants")}`, "it to be gone");
+
+      const before = (await call("GET", "/page-sections")).map((s) => s.section_type);
+      await page.go(`${CHECK.web}/admin/sections`);
+      await page.until("!!document.querySelector('#title-en')", "the editor of the first section");
+      await page.type("#title-en", "Everything on campus");
+      await press("Save");
+      await page.until("document.body.innerText.includes('The home page shows it now')", "the headline to be saved");
+      await click("Move Top products up");
+      for (let i = 0; i < 30 && (await call("GET", "/page-sections")).map((s) => s.section_type).join() === before.join(); i++) await new Promise((done) => setTimeout(done, 100));
+      const after = (await call("GET", "/page-sections")).map((s) => s.section_type);
+      same("top products moved up by one", after.indexOf("top_products"), before.indexOf("top_products") - 1);
+
+      await page.go(`${CHECK.web}/admin/navigation`);
+      await page.until("[...document.querySelectorAll('main button')].some((b) => b.innerText.trim() === 'Add a link')", "the menus");
+      await press("Add a link");
+      await page.until("!!document.querySelector('#label-en')", "the form");
+      await page.type("#label-en", "Lost and found");
+      await page.type("#link-href", "/posts?q=lost");
+      await page.evaluate("document.querySelector('[role=dialog] button[type=submit]').click()");
+      await page.until(`!!${button("Delete Lost and found")}`, "the new link");
+
+      await guest.go(CHECK.web);
+      await guest.until("document.querySelector('h1').innerText.includes('Everything on campus')", "a visitor to read the new headline");
+      same("the link is in the header", await guest.evaluate("document.querySelector('header').innerText.includes('Lost and found')"), true);
+      same("problems in the browser", [...page.problems(), ...guest.problems()].filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await guest.close();
+    }
+  }, { id: "F32" });
+
+  await step("a wrong link shows the empty place on the line, in both languages, with a way back", async () => {
+    for (const locale of ["en", "bn"]) {
+      const page = await openAs(CHECK, null, { width: 390, locale });
+      try {
+        for (const path of ["/nothing-here", "/listings/00000000-0000-0000-0000-000000000000", "/shops/nothing-here"]) {
+          same(`${path} answers`, (await fetch(CHECK.web + path)).status, 404);
+          await page.go(CHECK.web + path).catch(() => {});
+          await page.until(`document.querySelector("h1")?.innerText.trim() === ${JSON.stringify(locale === "en" ? "Page not found" : "পেজটি পাওয়া যায়নি")}`, `${path} to say so in ${locale}`);
+          same("the way back", await page.evaluate("!!document.querySelector('main a[href=\"/listings\"]') && !!document.querySelector('main a[href=\"/\"]')"), true);
+        }
+      } finally {
+        await page.close();
+      }
+    }
+  }, { id: "F33" });
+
+  await step("search engines get the site's own address", async () => {
+    const sitemap = await (await fetch(`${CHECK.web}/sitemap.xml`)).text();
+    same("the listing is in the sitemap", sitemap.includes(`<loc>${CHECK.web}/listings/${ids.listing}</loc>`), true);
+    const page = await (await fetch(`${CHECK.web}/listings/${ids.listing}`)).text();
+    same("the shared title is the item's", /<title>[^<]*Study table with two drawers/.test(page), true);
+    same("the price is there before any JavaScript", page.includes("1,800"), true);
+    const gone = await fetch(`${CHECK.web}/listings/00000000-0000-0000-0000-000000000000`);
+    same("an item that does not exist answers", gone.status, 404);
+  });
+
+  await step("no page tells how to reach a person, or their student number, to someone who is not logged in", async () => {
+    const pages = PAGES.visitor.map((route) => route.replace(/:(\w+)/g, (_, name) => ids[name]));
+    const html = await Promise.all(pages.map(async (route) => (await fetch(CHECK.web + route)).text()));
+    same("pages with such a detail", pages.filter((_, i) => /017123456|seller@example\.com|sample-\d/.test(html[i])).join(), "");
+  });
+
+  await step(`${ROUTES.length} pages on a phone and on a desktop, without an error or sideways scroll`, async () => {
+    const jobs = ROUTES.map((route) => ({ route, width: 390, who: visitorOf(route) }));
+    // Signed-in people see the public pages differently: other buttons, their own items.
+    for (const route of PAGES.visitor.slice(0, 8)) jobs.push({ route, width: 390, who: "seller" });
+    const failed = await visit(CHECK, world, jobs, async (page) => {
+      const found = [];
+      for (const width of [1440, 390]) {
+        await page.resize(width);
+        const wide = await page.evaluate("new Promise((r) => requestAnimationFrame(() => r(document.documentElement.scrollWidth - innerWidth)))");
+        if (wide > 1) found.push(`${wide} px of sideways scroll at ${width} px`);
+      }
+      if ((await page.evaluate("document.body.innerText.trim().length")) < 40) found.push("the page is empty");
+      return [...found, ...page.problems().filter((p) => !expected.test(p))];
+    });
+    if (failed.length) throw new Error(failed.map(({ job, found }) => `${job.route} as ${job.who}\n  ${found.join("\n  ")}`).join("\n"));
+  });
+
+  // Seconds until the largest text or picture is visible on slow 4G and a cheap phone. Measured once, side by side.
+  let paints;
+  const measure = async (route) => {
+    const page = await openAs(CHECK, null, { width: 390, slow: true });
+    try {
+      await page.go(CHECK.web + route.replace(/:(\w+)/g, (_, name) => ids[name]));
+      return [route, (await page.largestPaint()) / 1000];
+    } finally {
+      await page.close();
+    }
+  };
+  const quick = (routes) => async () => {
+    paints ??= Promise.all(["/", "/listings", "/listings/:listing"].map(measure));
+    const mine = (await paints).filter(([route]) => routes.includes(route));
+    console.log(`      ${mine.map(([route, seconds]) => `${route} ${seconds.toFixed(1)} s`).join(", ")}`);
+    const late = mine.filter(([, seconds]) => seconds > 2.5);
+    if (late.length) throw new Error(late.map(([route, seconds]) => `${route} took ${seconds.toFixed(1)} s`).join("\n"));
+  };
+  await step("the home page shows within 2.5 s on a slow phone", quick(["/"]));
+  await step("browse and listing pages do too", quick(["/listings", "/listings/:listing"]), { id: "F19" });
+
+  await step("photos come over the internal network", async () => {
+    // The public address does not answer inside the check site's frontend, so this photo has only one way.
+    const { images } = await call("GET", `/listings/${ids.listing}`);
+    const photo = await fetch(`${CHECK.web}/_next/image?w=1080&q=75&url=${encodeURIComponent(images[0].image_url)}`);
+    same("a photo without the public address", [photo.status, photo.headers.get("content-type").split("/")[0]], [200, "image"]);
+  }, { id: "F18" });
+}
+
+const missing = world ? only.filter((id) => !ran.has(id)) : [];
+if (keep) console.log(`Still running: ${CHECK.web}   sign in as ${PEOPLE.seller[0]}, ${PEOPLE.buyer[0]} or ${PEOPLE.admin[0]}, password ${PASSWORD}\nStop it with: docker compose -p kenabecha-check -f compose.check.yml --profile e2e down --volumes`);
+else await finish();
+console.log(`      ${((Date.now() - began) / 1000).toFixed(1)} s in all`);
+if (missing.length) stop(`no step for ${missing.join(", ")} yet`, "a feature needs a check that fails before it is built", 'add it first: step("what must hold", async () => { ... }, { id: "' + missing[0] + '" }) in scripts/e2e.mjs');
+process.exit(failures.length ? 1 : 0);

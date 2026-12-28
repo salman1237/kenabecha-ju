@@ -3,8 +3,8 @@ import type { Rating, Shop, ShopCollaborator, ShopInvite, ShopStats } from "@/ty
 
 export interface ShopPayload {
   shop_name: string;
-  description?: string;
-  shop_type?: string;
+  description?: string | null;
+  shop_type?: string | null;
 }
 
 export function createShop(payload: ShopPayload) {
@@ -68,6 +68,11 @@ export function inviteCollaborator(shopId: string, email: string) {
 
 export function removeCollaborator(shopId: string, collaboratorId: string) {
   return apiFetch<void>(`/shops/${shopId}/collaborators/${collaboratorId}`, { method: "DELETE" });
+}
+
+/** For somebody who helps to run the shop. The owner can only delete it. */
+export function leaveShop(shopId: string) {
+  return apiFetch<void>(`/shops/${shopId}/collaborators/me`, { method: "DELETE" });
 }
 
 export function getMyShopInvites() {

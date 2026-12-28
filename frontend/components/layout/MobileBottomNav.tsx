@@ -1,94 +1,86 @@
 "use client";
 
-import { Home, Megaphone, MessageSquare, PlusCircle, Search, User } from "lucide-react";
+import { CircleUser, House, MessageCircle, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
-import { useAuth } from "@/context/AuthContext";
+import { SiteMenu } from "@/components/layout/SiteMenu";
+import { Count } from "@/components/ui/count";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useLanguage } from "@/context/LanguageContext";
-import { useUnreadMessageCount } from "@/hooks/useUnreadMessageCount";
-import { cn } from "@/lib/utils";
-import type { Translations } from "@/messages/en";
+import { useUnreadMessageCount } from "@/hooks/useConversations";
+import { isAdmin, isAuth, isListing, isOpenChat, isWorkspace } from "@/lib/shell";
 
-const ITEMS = [
-  { href: "/", icon: Home, label: (t: Translations) => t.nav.home, exact: true },
-  { href: "/listings", icon: Search, label: (t: Translations) => t.common.search, exact: false },
-  { href: "/listings/new", icon: PlusCircle, label: (t: Translations) => t.nav.sell, exact: true },
-  { href: "/posts", icon: Megaphone, label: (t: Translations) => t.nav.posts, exact: false },
-  { href: "/inbox", icon: MessageSquare, label: (t: Translations) => t.nav.inbox, exact: false },
-] as const;
+const itemClass =
+  "relative flex min-h-[54px] w-full flex-col items-center gap-[3px] rounded-[12px] pt-1.5 text-xs leading-[1.1] font-[580] text-ink2 -outline-offset-2 aria-[current=page]:text-flower-ink [&_svg]:size-[23px]";
 
-/**
- * Thumb-reachable navigation for phones, where the top navbar's links are
- * buried behind a hamburger. Hidden from `md` up, where the navbar already
- * shows everything.
- */
+/** The bar at the bottom of a phone, where the thumb is. Not over an open chat, which has its own line to write in. */
 export function MobileBottomNav() {
-  const pathname = usePathname();
-  const { t } = useLanguage();
-  const { user } = useAuth();
-  const unreadMessages = useUnreadMessageCount();
+  const path = usePathname();
+  const { t, fmt } = useLanguage();
+  const unread = useUnreadMessageCount();
+  const [open, setOpen] = useState(false);
 
-  // The bar is chrome for browsing, not for the chat thread or admin — both
-  // want the full height, and the thread has its own composer pinned to the
-  // bottom that this would sit on top of.
-  if (pathname.startsWith("/admin") || /^\/inbox\/[^/]+$/.test(pathname)) return null;
+  if (isAdmin(path) || isAuth(path) || isOpenChat(path)) return null;
 
-  const profileHref = user ? `/profile/${user.id}` : "/login";
-  const isProfileActive = pathname.startsWith("/profile") || pathname.startsWith("/dashboard");
+  const selling = path === "/listings/new";
+  const here = {
+    home: path === "/",
+    browse: /^\/(listings|shops|posts)(\/|$)/.test(path) && !selling && !isWorkspace(path),
+    inbox: path === "/inbox",
+    account: /^\/(dashboard|profile|shops\/(dashboard|invites))(\/|$)/.test(path),
+  };
+
+  const space = (
+    <div className="h-[calc(4.375rem+env(safe-area-inset-bottom,0px))] shrink-0 md:hidden" aria-hidden="true" />
+  );
+  if (isListing(path)) return space;
 
   return (
-    <nav
-      aria-label={t.nav.menu}
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-50 md:hidden",
-        "border-t border-border/70 bg-background/95 backdrop-blur-md",
-        // Keeps the row clear of the iOS home indicator.
-        "pb-[env(safe-area-inset-bottom)]"
-      )}
-    >
-      <ul className="flex items-stretch">
-        {ITEMS.map(({ href, icon: Icon, label, exact }) => {
-          const active = exact ? pathname === href : pathname.startsWith(href);
-          return (
-            <li key={href} className="flex-1">
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors",
-                  active ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
-                )}
-              >
-                <span className="relative">
-                  <Icon className="size-5" />
-                  {href === "/inbox" && unreadMessages > 0 && (
-                    <span className="absolute -right-1.5 -top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-medium text-white">
-                      {unreadMessages > 9 ? "9+" : unreadMessages}
-                    </span>
-                  )}
-                </span>
-                <span className="max-w-full truncate px-1">{label(t)}</span>
-              </Link>
-            </li>
-          );
-        })}
-        <li className="flex-1">
-          <Link
-            href={profileHref}
-            aria-current={isProfileActive ? "page" : undefined}
-            className={cn(
-              "flex h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors",
-              isProfileActive ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
-            )}
-          >
-            <User className="size-5" />
-            <span className="max-w-full truncate px-1">
-              {user ? t.nav.profile : t.nav.login}
-            </span>
-          </Link>
-        </li>
-      </ul>
-    </nav>
+    <>
+      {/* Keeps the last lines of a page clear of the bar. */}
+      {space}
+      <nav
+        id="phone-bar"
+        aria-label={t.nav.quickLinks}
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface px-1.5 pt-1.5 pb-[calc(9px+env(safe-area-inset-bottom,0px))] md:hidden"
+      >
+        <Link href="/" aria-current={here.home ? "page" : undefined} className={itemClass}>
+          <House aria-hidden="true" />
+          {t.nav.home}
+        </Link>
+        <Link href="/listings" aria-current={here.browse ? "page" : undefined} className={itemClass}>
+          <Search aria-hidden="true" />
+          {t.nav.browseShort}
+        </Link>
+        <Link href="/listings/new" aria-current={selling ? "page" : undefined} className={itemClass}>
+          <span className="-mt-1 grid h-[34px] w-[42px] place-items-center rounded-[13px] bg-flower text-on-flower [&_svg]:size-5">
+            <Plus aria-hidden="true" />
+          </span>
+          {t.nav.sellShort}
+        </Link>
+        <Link
+          href="/inbox"
+          aria-current={here.inbox ? "page" : undefined}
+          aria-label={unread > 0 ? `${t.nav.inbox}, ${fmt.number(unread)} ${t.nav.unread}` : undefined}
+          className={itemClass}
+        >
+          <MessageCircle aria-hidden="true" />
+          {t.nav.inbox}
+          <Count value={unread} className="absolute top-0 left-1/2 ml-1 ring-2 ring-surface" />
+        </Link>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger aria-current={here.account ? "page" : undefined} className={itemClass}>
+            <CircleUser aria-hidden="true" />
+            {t.nav.account}
+          </SheetTrigger>
+          <SheetContent side="bottom" className="pb-[env(safe-area-inset-bottom,0px)]">
+            <SheetTitle className="t-h3 flex min-h-[74px] items-center pr-16 pl-5">{t.nav.menu}</SheetTitle>
+            <SiteMenu close={() => setOpen(false)} />
+          </SheetContent>
+        </Sheet>
+      </nav>
+    </>
   );
 }

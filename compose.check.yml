@@ -1,0 +1,110 @@
+# Checks only. Used by `npm run test`, `npm run e2e` and `npm run verify`, never by hand.
+#
+# Kept apart from docker-compose.yml on purpose: its own project name and ports, no secrets,
+# and the database lives in memory. A check can never read or damage local development data.
+name: kenabecha-check
+
+services:
+  db:
+    # Same major version as production. SQLite would accept things Postgres refuses.
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kenabecha
+      POSTGRES_PASSWORD: kenabecha
+      POSTGRES_DB: kenabecha
+    # Nothing here has to survive a crash, so skip the waits that only protect data on disk.
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: during first start Postgres already answers on its socket, then restarts.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U kenabecha -d kenabecha"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  # The backend job of .github/workflows/ci.yml: same steps, same variables.
+  test:
+    profiles: [test]
+    # The tag is a hash of pyproject.toml and the Dockerfile (scripts/lib/docker.mjs),
+    # so the image is rebuilt when a dependency changes and never otherwise.
+    image: kenabecha-check-test:${BACKEND_DEPS:-local}
+    build:
+      context: ./backend
+      target: dev
+    environment:
+      DATABASE_URL: postgresql+asyncpg://kenabecha:kenabecha@db:5432/kenabecha
+      JWT_SECRET_KEY: check-only-secret-not-used-anywhere-else
+      ENV: test
+      MEDIA_ROOT: /tmp/kenabecha-media
+      PYTHONPATH: /harness
+    volumes:
+      # Read-only: a test run cannot change the source.
+      - ./backend:/app:ro
+      - ./scripts/lib/pytest_cheap_hash.py:/harness/pytest_cheap_hash.py:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The production images, started the way docker-compose.prod.yml starts them.
+  redis:
+    profiles: [e2e]
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    profiles: [e2e]
+    build:
+      context: ./backend
+      target: prod
+    environment:
+      DATABASE_URL: postgresql+asyncpg://kenabecha:kenabecha@db:5432/kenabecha
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET_KEY: check-only-secret-not-used-anywhere-else
+      ENV: production
+      ADMIN_EMAILS: admin@example.com
+      CORS_ORIGINS: '["http://localhost:3130"]'
+      FRONTEND_URL: http://localhost:3130
+      # Empty on purpose: emails are written to the log, where the end-to-end check reads the code.
+      SMTP_HOST: ""
+    ports:
+      - "127.0.0.1:8130:8000"
+    tmpfs:
+      - /app/media
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    profiles: [e2e]
+    build:
+      context: ./frontend
+      target: prod
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8130
+        NEXT_PUBLIC_SITE_URL: http://localhost:3130
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8130
+      NEXT_PUBLIC_SITE_URL: http://localhost:3130
+      INTERNAL_API_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:3130:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      backend:
+        condition: service_healthy

@@ -1,33 +1,19 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
-import { pageTransition } from "@/lib/motion";
-
-/**
- * Route-level enter/exit animation. Keyed on pathname so AnimatePresence
- * sees a new child per navigation.
- *
- * `mode="wait"` is deliberately NOT used — it would hold the outgoing page
- * on screen for the full exit duration before the new one mounts, which
- * makes every navigation feel slower than it is. Overlapping is fine here
- * because both pages are absolutely in normal flow only briefly.
- */
+/** A new page fades in, in CSS. The first page does not: it is in the HTML and has to be readable at once. */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-
+  // One page with two addresses: opening a chat leaves the list beside it where it was.
+  const path = pathname.startsWith("/inbox/") ? "/inbox" : pathname;
+  const [first] = useState(path);
+  const [moved, setMoved] = useState(false);
+  if (!moved && path !== first) setMoved(true);
   return (
-    <AnimatePresence initial={false}>
-      <motion.div
-        key={pathname}
-        variants={pageTransition}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <div key={path} className={moved ? "animate-dim" : undefined}>
+      {children}
+    </div>
   );
 }

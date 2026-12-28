@@ -1,21 +1,32 @@
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.models.conversation import Conversation, Message
 from app.models.listing import Listing
 from app.models.user import User
 from app.services import shop_service
 
 
+def _own_listing() -> AppError:
+    return AppError(
+        status.HTTP_400_BAD_REQUEST,
+        ErrorCode.CANNOT_MESSAGE_SELF,
+        "You can't message yourself about your own listing",
+    )
+
+
 async def get_or_create_conversation(db: AsyncSession, listing: Listing, buyer: User) -> Conversation:
     if listing.seller_id == buyer.id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "You can't message yourself about your own listing")
+        raise _own_listing()
     if not listing.is_active or listing.deleted_at is not None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This listing is no longer available")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.LISTING_UNAVAILABLE, "This listing is no longer available"
+        )
 
     result = await db.execute(
         select(Conversation).where(
@@ -31,6 +42,9 @@ async def get_or_create_conversation(db: AsyncSession, listing: Listing, buyer: 
     # centralized seller_id (see also the notification fan-out in
     # routers/chat.py, which reaches the rest of the team from there).
     seller_id = listing.shop.owner_id if listing.shop is not None else listing.seller_id
+    if seller_id == buyer.id:
+        # The shop's owner, on a teammate's listing: they would write to themselves.
+        raise _own_listing()
 
     conversation = Conversation(
         listing_id=listing.id,
@@ -47,7 +61,7 @@ async def get_or_create_conversation(db: AsyncSession, listing: Listing, buyer: 
 async def get_conversation_for_user(db: AsyncSession, conversation_id: uuid.UUID, user: User) -> Conversation:
     conversation = await db.get(Conversation, conversation_id)
     if conversation is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Conversation not found")
     if user.id in (conversation.buyer_id, conversation.seller_id):
         return conversation
     # Any other collaborator on the shop this conversation belongs to can
@@ -56,7 +70,7 @@ async def get_conversation_for_user(db: AsyncSession, conversation_id: uuid.UUID
     # listing management (shop_service.has_shop_access).
     if conversation.shop_id is not None and await shop_service.has_shop_access(db, conversation.shop_id, user.id):
         return conversation
-    raise HTTPException(status.HTTP_403_FORBIDDEN, "You're not part of this conversation")
+    raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "You're not part of this conversation")
 
 
 async def list_conversations(

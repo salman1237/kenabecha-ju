@@ -1,33 +1,94 @@
+"use client";
+
+import { CircleAlert } from "lucide-react";
+import { createContext, useContext } from "react";
+
+import { useLanguage } from "@/context/LanguageContext";
+import { cn } from "@/lib/utils";
+
+type FieldState = { "aria-describedby"?: string; "aria-invalid"?: true };
+
+const FieldContext = createContext<FieldState>({});
+
+/** Lets the input inside a FormField point at its hint and its error, so a screen reader reads them out. */
+export const useField = () => useContext(FieldContext);
+
 export function FormField({
   label,
   htmlFor,
   error,
-  children,
   hint,
+  optional,
+  hideLabel,
+  aside,
+  className,
+  children,
 }: {
-  label: string;
+  label: React.ReactNode;
   htmlFor: string;
   error?: string;
-  hint?: string;
+  hint?: React.ReactNode;
+  /** Says "(optional)" behind the label. Everything else is required. */
+  optional?: boolean;
+  hideLabel?: boolean;
+  /** Something small on the right of the label, such as a letter counter. */
+  aside?: React.ReactNode;
+  className?: string;
   children: React.ReactNode;
 }) {
+  const { t } = useLanguage();
+  const describedBy = error ? `${htmlFor}-error` : hint ? `${htmlFor}-hint` : undefined;
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-        {label}
-      </label>
-      {children}
-      {hint && !error && <p className="text-xs text-zinc-500">{hint}</p>}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+    <div className={cn("grid min-w-0 content-start gap-[7px]", className)}>
+      <div className={cn("flex items-baseline justify-between gap-3", hideLabel && "sr-only")}>
+        <label htmlFor={htmlFor} className="leading-[1.3] font-semibold">
+          {label}
+          {optional && <span className="font-normal text-ink2"> ({t.common.optional})</span>}
+        </label>
+        {aside && <span className="t-num text-sm text-ink2">{aside}</span>}
+      </div>
+      <FieldContext value={{ "aria-describedby": describedBy, "aria-invalid": error ? true : undefined }}>
+        {children}
+      </FieldContext>
+      {hint && !error && (
+        <p id={`${htmlFor}-hint`} className="text-sm text-ink2">
+          {hint}
+        </p>
+      )}
+      <FieldError id={`${htmlFor}-error`}>{error}</FieldError>
     </div>
   );
 }
 
-export const inputClass =
-  "rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:bg-zinc-100 disabled:text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
+/** Several choices under one question. */
+export function FieldGroup({
+  label,
+  error,
+  hint,
+  optional,
+  className,
+  children,
+}: Pick<React.ComponentProps<typeof FormField>, "label" | "error" | "hint" | "optional" | "className" | "children">) {
+  const { t } = useLanguage();
+  return (
+    <fieldset className={cn("min-w-0", className)}>
+      <legend className="mb-2.5 leading-[1.3] font-semibold">
+        {label}
+        {optional && <span className="font-normal text-ink2"> ({t.common.optional})</span>}
+      </legend>
+      {children}
+      {hint && !error && <p className="mt-[7px] text-sm text-ink2">{hint}</p>}
+      <FieldError className="mt-[7px]">{error}</FieldError>
+    </fieldset>
+  );
+}
 
-// Design-token-based select styling matching components/ui/input.tsx, for native
-// <select> elements used with react-hook-form's register() (the shadcn Select
-// primitive is trigger/content composed and needs a Controller, not worth it here).
-export const selectClass =
-  "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30";
+export function FieldError({ id, className, children }: { id?: string; className?: string; children?: React.ReactNode }) {
+  if (!children) return null;
+  return (
+    <p id={id} role="alert" className={cn("flex items-start gap-[7px] text-sm font-medium text-brick", className)}>
+      <CircleAlert className="mt-px size-[18px] shrink-0" aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}

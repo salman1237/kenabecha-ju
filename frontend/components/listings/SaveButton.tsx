@@ -2,106 +2,56 @@
 
 import { Bookmark } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { getSavedIds, toggleSaved } from "@/lib/api/dashboard";
-import { springSnappy } from "@/lib/motion";
+import { useLanguage } from "@/context/LanguageContext";
+import { useSavedListings } from "@/hooks/useSavedListings";
 import { cn } from "@/lib/utils";
 
-/**
- * Module-level cache of the current user's saved ids. Without it, every
- * card in a grid would fire its own /dashboard/saved/ids request on mount.
- * Cleared on logout via the effect below.
- */
-let savedIdsCache: Set<string> | null = null;
-let inFlight: Promise<Set<string>> | null = null;
-
-function loadSavedIds(): Promise<Set<string>> {
-  if (savedIdsCache) return Promise.resolve(savedIdsCache);
-  if (!inFlight) {
-    inFlight = getSavedIds()
-      .then((ids) => {
-        savedIdsCache = new Set(ids);
-        return savedIdsCache;
-      })
-      .catch(() => new Set<string>())
-      .finally(() => {
-        inFlight = null;
-      });
-  }
-  return inFlight;
-}
-
-export function invalidateSavedIds() {
-  savedIdsCache = null;
-}
-
-export function SaveButton({ listingId, className }: { listingId: string; className?: string }) {
+/** The bookmark on a photo. A ring runs outwards when something is saved. */
+export function SaveButton({ listingId, title, className }: { listingId: string; title: string; className?: string }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!user) {
-      invalidateSavedIds();
-      setSaved(false);
-      return;
-    }
-    let active = true;
-    loadSavedIds().then((ids) => active && setSaved(ids.has(listingId)));
-    return () => {
-      active = false;
-    };
-  }, [user, listingId]);
-
-  const onClick = async (e: React.MouseEvent) => {
-    // Cards are wrapped in a <Link>; without this the click navigates.
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!user) {
-      router.push(`/login?next=/listings/${listingId}`);
-      return;
-    }
-
-    const next = !saved;
-    setSaved(next); // optimistic
-    setBusy(true);
-    try {
-      const res = await toggleSaved(listingId);
-      setSaved(res.saved);
-      if (savedIdsCache) {
-        if (res.saved) savedIdsCache.add(listingId);
-        else savedIdsCache.delete(listingId);
-      }
-    } catch {
-      setSaved(!next); // roll back
-      toast.error("Couldn't update your saved listings.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { saved, toggle } = useSavedListings();
+  const on = saved.has(listingId);
 
   return (
-    <motion.button
+    <button
       type="button"
-      onClick={onClick}
-      disabled={busy}
-      aria-pressed={saved}
-      aria-label={saved ? "Remove from saved" : "Save listing"}
-      whileTap={{ scale: 0.85 }}
-      transition={springSnappy}
+      aria-pressed={on}
+      aria-label={`${t.listing.save}: ${title}`}
+      onClick={() => (user ? toggle(listingId) : router.push(`/login?next=/listings/${listingId}`))}
       className={cn(
-        "flex size-8 items-center justify-center rounded-full bg-background/85 text-muted-foreground shadow-[var(--shadow-soft-sm)] backdrop-blur-sm transition-colors hover:text-emerald-600 dark:hover:text-emerald-400",
-        saved && "text-emerald-600 dark:text-emerald-400",
-        className
+        "absolute z-2 grid size-11 place-items-center rounded-full bg-surface text-ink transition-transform duration-200 ease-snap hover:scale-108 active:scale-95",
+        "after:absolute after:inset-0 after:rounded-full after:border-3 after:border-flower after:opacity-0",
+        "aria-pressed:text-flower aria-pressed:after:animate-ripple",
+        className,
       )}
     >
-      <Bookmark className={cn("size-4", saved && "fill-current")} />
-    </motion.button>
+      <Bookmark className={cn("size-[21px]", on && "fill-current")} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** The same as a button with a word, for the page of one item. */
+export function SaveAction({ listingId }: { listingId: string }) {
+  const { user } = useAuth();
+  const { t } = useLanguage();
+  const router = useRouter();
+  const { saved, toggle } = useSavedListings();
+  const on = saved.has(listingId);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-pressed={on}
+      onClick={() => (user ? toggle(listingId) : router.push(`/login?next=/listings/${listingId}`))}
+      className="aria-pressed:text-flower-ink"
+    >
+      <Bookmark className={cn(on && "fill-current")} aria-hidden="true" />
+      {on ? t.listing.saved : t.listing.save}
+    </Button>
   );
 }

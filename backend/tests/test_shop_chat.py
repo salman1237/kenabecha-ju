@@ -143,3 +143,39 @@ async def test_collaborator_reading_the_thread_marks_it_read_for_the_team(client
     await login(client, owner)
     owner_view_after = (await client.get(f"/conversations/{conv['id']}")).json()
     assert owner_view_after["unread_count"] == 0
+
+
+async def test_a_reply_from_the_team_is_mine_for_the_team_and_not_for_the_buyer(client, db):
+    owner = await make_user(db)
+    collaborator = await make_user(db)
+    buyer = await make_user(db)
+    shop = await _shop(db, owner)
+    await _accept_collaborator(db, shop, collaborator)
+    listing = await make_listing(db, collaborator, shop_id=shop.id)
+
+    await login(client, buyer)
+    conv = (await client.post(f"/listings/{listing.id}/contact")).json()
+    assert conv["last_message_is_mine"] is None
+
+    await login(client, collaborator)
+    await client.post(f"/conversations/{conv['id']}/messages", json={"content": "Yes, come by."})
+
+    for person, mine in ((collaborator, True), (owner, True), (buyer, False)):
+        await login(client, person)
+        [row] = (await client.get("/conversations")).json()
+        assert row["last_message_is_mine"] is mine
+
+
+async def test_the_owner_contacting_a_teammates_listing_gets_an_answer(client, db):
+    owner = await make_user(db)
+    collaborator = await make_user(db)
+    shop = await _shop(db, owner)
+    await _accept_collaborator(db, shop, collaborator)
+    listing = await make_listing(db, collaborator, shop_id=shop.id)
+
+    await login(client, owner)
+    res = await client.post(f"/listings/{listing.id}/contact")
+
+    assert res.status_code == 400, res.text
+    assert res.json()["code"] == "cannot_message_self"
+    assert (await client.get("/conversations")).json() == []

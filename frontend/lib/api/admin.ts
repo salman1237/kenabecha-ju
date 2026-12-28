@@ -1,13 +1,16 @@
 import { apiFetch } from "@/lib/api/client";
-import type { AdminStats, AdminUser, AuditLogEntry, Listing, Page, Post, PostStatus, Report, ReportStatus, Shop, UserRole } from "@/types/api";
+import type { AdminUser, AuditLogEntry, Listing, Page, Post, PostStatus, Report, ReportStatus, Shop, UserRole } from "@/types/api";
 
-export function getAdminStats() {
-  return apiFetch<AdminStats>("/admin/stats");
-}
+/** How many rows a list in the admin panel asks for at a time. */
+const ROWS = 100;
+const rows = (offset: number, extra: Record<string, string | undefined> = {}) => {
+  const query = new URLSearchParams({ limit: String(ROWS), offset: String(offset) });
+  for (const [key, value] of Object.entries(extra)) if (value) query.set(key, value);
+  return query;
+};
 
-export function listAdminUsers(q?: string) {
-  const qs = q ? `?q=${encodeURIComponent(q)}` : "";
-  return apiFetch<Page<AdminUser>>(`/admin/users${qs}`);
+export function listAdminUsers(q: string, offset = 0) {
+  return apiFetch<Page<AdminUser>>(`/admin/users?${rows(offset, { q })}`);
 }
 
 export function setUserActive(userId: string, isActive: boolean) {
@@ -23,16 +26,16 @@ export function setUserRole(userId: string, role: UserRole) {
   });
 }
 
-export function listAdminListings() {
-  return apiFetch<Page<Listing>>("/admin/listings");
+export function listAdminListings(offset = 0) {
+  return apiFetch<Page<Listing>>(`/admin/listings?${rows(offset)}`);
 }
 
 export function removeAdminListing(listingId: string) {
   return apiFetch<Listing>(`/admin/listings/${listingId}`, { method: "DELETE" });
 }
 
-export function listAdminShops() {
-  return apiFetch<Page<Shop>>("/admin/shops");
+export function listAdminShops(offset = 0) {
+  return apiFetch<Page<Shop>>(`/admin/shops?${rows(offset)}`);
 }
 
 export function removeAdminShop(shopId: string) {
@@ -51,23 +54,17 @@ export function resolveReport(reportId: string, action: "dismiss" | "remove" | "
   });
 }
 
-
-/** Read-only by design — there is no create, update or delete counterpart. */
-export function listAuditLog(params: { actorId?: string; action?: string; limit?: number } = {}) {
-  const q = new URLSearchParams();
-  if (params.actorId) q.set("actor_id", params.actorId);
-  if (params.action) q.set("action", params.action);
-  q.set("limit", String(params.limit ?? 100));
-  return apiFetch<Page<AuditLogEntry>>(`/admin/audit?${q}`);
+/** Read-only by design: there is no create, update or delete counterpart. */
+export function listAuditLog(action: string, offset = 0) {
+  return apiFetch<Page<AuditLogEntry>>(`/admin/audit?${rows(offset, { action })}`);
 }
 
 export function listAuditActions() {
   return apiFetch<string[]>("/admin/audit/actions");
 }
 
-export function listAdminPosts(status?: PostStatus) {
-  const qs = status ? `?status=${status}` : "";
-  return apiFetch<Page<Post>>(`/admin/posts${qs}`);
+export function listAdminPosts(offset = 0, status?: PostStatus) {
+  return apiFetch<Page<Post>>(`/admin/posts?${rows(offset, { status })}`);
 }
 
 export function approvePost(postId: string) {

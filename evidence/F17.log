@@ -1,0 +1,4 @@
+$ node scripts/check-rules.mjs --strict
+2026-12-28T05:19:56.925Z  commit 7725215 + uncommitted changes
+
+411 files, 12 line rules, 13 shared lists, 35 migrations

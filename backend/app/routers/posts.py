@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_user, get_optional_user
+from app.core.errors import AppError
+from app.core.rate_limit import LIMIT_UPLOADS
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.common import Page
@@ -78,7 +80,12 @@ async def delete_post(
     await post_service.delete_post(db, post)
 
 
-@router.post("/{post_id}/images", response_model=PostImageOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{post_id}/images",
+    response_model=PostImageOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[LIMIT_UPLOADS],
+)
 async def add_image(
     post_id: uuid.UUID,
     file: UploadFile,
@@ -87,7 +94,11 @@ async def add_image(
 ) -> PostImageOut:
     post = await post_service.get_owned_post(db, post_id, user)
     url = await media_service.save_image(file, subdir="posts")
-    image = await post_service.add_image(db, post, url)
+    try:
+        image = await post_service.add_image(db, post, url)
+    except AppError:
+        media_service.delete_media(url)
+        raise
     return PostImageOut.model_validate(image)
 
 

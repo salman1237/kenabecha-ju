@@ -1,9 +1,10 @@
 import uuid
 
-from fastapi import BackgroundTasks, HTTPException, status
+from fastapi import BackgroundTasks, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.models.device_token import DeviceToken
 from app.models.notification import Notification, NotificationType
 from app.models.user import User
@@ -77,7 +78,7 @@ async def notify(
         related_post_id,
     )
 
-    is_online = manager.is_online(user_id)
+    is_online = await manager.is_online(user_id)
     await manager.send_to_user(
         user_id,
         {"type": "notification", "notification": NotificationOut.model_validate(notification).model_dump(mode="json")},
@@ -137,7 +138,7 @@ async def list_notifications(db: AsyncSession, user: User, limit: int = 30) -> t
 async def mark_read(db: AsyncSession, notification_id: uuid.UUID, user: User) -> Notification:
     notification = await db.get(Notification, notification_id)
     if notification is None or notification.user_id != user.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Notification not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Notification not found")
     notification.is_read = True
     await db.commit()
     await db.refresh(notification)

@@ -1,96 +1,105 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { chipClass } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/context/LanguageContext";
 import { autocompleteTags } from "@/lib/api/tags";
+import { cn } from "@/lib/utils";
 
+/** Words that help people find something. Enter, a comma or the button adds one. */
 export function TagInput({
+  id,
   value,
   onChange,
   max = 10,
 }: {
+  id: string;
   value: string[];
   onChange: (tags: string[]) => void;
   max?: number;
 }) {
+  const { t } = useLanguage();
   const [text, setText] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [found, setFound] = useState<string[]>([]);
+  const typed = text.trim();
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!text.trim()) return;
-    debounceRef.current = setTimeout(() => {
-      autocompleteTags(text.trim())
-        .then((tags) => setSuggestions(tags.map((t) => t.name).filter((n) => !value.includes(n))))
-        .catch(() => setSuggestions([]));
+    if (!typed) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      autocompleteTags(typed)
+        .then((tags) => current && setFound(tags.map((tag) => tag.name)))
+        .catch(() => {});
     }, 200);
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      current = false;
+      clearTimeout(timer);
     };
-  }, [text, value]);
+  }, [typed]);
 
-  const handleTextChange = (val: string) => {
-    setText(val);
-    if (!val.trim()) {
-      setSuggestions([]);
-    }
-  };
-
-  const addTag = (tag: string) => {
-    const trimmed = tag.trim();
-    if (!trimmed || value.includes(trimmed) || value.length >= max) return;
-    onChange([...value, trimmed]);
+  const add = (tags: string) => {
+    const next = [...value];
+    for (const tag of tags.split(",").map((s) => s.trim())) if (tag && !next.includes(tag) && next.length < max) next.push(tag);
+    onChange(next);
     setText("");
-    setSuggestions([]);
   };
-
-  const removeTag = (tag: string) => onChange(value.filter((t) => t !== tag));
+  const suggestions = typed ? found.filter((name) => !value.includes(name) && name !== typed).slice(0, 6) : [];
 
   return (
-    <div className="flex flex-col gap-2">
-      {value.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {value.map((tag) => (
-            <Badge key={tag} variant="secondary" className="gap-1 pr-1">
-              {tag}
-              <button
-                type="button"
-                onClick={() => removeTag(tag)}
-                className="rounded-full p-0.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-                aria-label={`Remove ${tag}`}
-              >
-                <X className="size-3" />
-              </button>
-            </Badge>
-          ))}
-        </div>
-      )}
-      <Input
-        value={text}
-        onChange={(e) => handleTextChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === ",") {
+    <div className="grid gap-2.5">
+      <div className="flex gap-2">
+        <Input
+          id={id}
+          value={text}
+          maxLength={50}
+          autoComplete="off"
+          disabled={value.length >= max}
+          onChange={(e) => (e.target.value.includes(",") ? add(e.target.value) : setText(e.target.value))}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
             e.preventDefault();
-            addTag(text);
-          }
-        }}
-        placeholder={value.length >= max ? `Max ${max} tags` : "Type a tag and press Enter"}
-        disabled={value.length >= max}
-      />
+            add(text);
+          }}
+          // A word that is typed but not confirmed is meant to count too.
+          onBlur={() => typed && !suggestions.length && add(text)}
+        />
+        {typed && (
+          <Button type="button" variant="outline" onClick={() => add(text)}>
+            <Plus aria-hidden="true" />
+            {t.listingForm.tagAdd}
+          </Button>
+        )}
+      </div>
       {suggestions.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {suggestions.slice(0, 6).map((s) => (
-            <button type="button" key={s} onClick={() => addTag(s)}>
-              <Badge variant="outline" className="cursor-pointer hover:bg-muted">
-                {s}
-              </Badge>
+        <div role="group" aria-label={t.listingForm.tagSuggestions} className="flex flex-wrap gap-2">
+          {suggestions.map((name) => (
+            <button key={name} type="button" className={chipClass} onClick={() => add(name)}>
+              <Plus aria-hidden="true" />
+              {name}
             </button>
           ))}
         </div>
+      )}
+      {value.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {value.map((tag) => (
+            <li key={tag}>
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((v) => v !== tag))}
+                aria-label={t.listingForm.tagRemove.replace("{tag}", tag)}
+                className={cn(chipClass, "animate-popin bg-sunk shadow-none")}
+              >
+                {tag}
+                <X aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

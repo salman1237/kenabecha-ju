@@ -2,9 +2,10 @@ import logging
 import uuid
 from pathlib import Path
 
-from fastapi import HTTPException, UploadFile, status
+from fastapi import UploadFile, status
 
 from app.core.config import get_settings
+from app.core.errors import AppError, ErrorCode
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -41,20 +42,23 @@ def _sniff_image_type(data: bytes) -> str | None:
 
 async def save_image(file: UploadFile, subdir: str) -> str:
     if file.content_type not in ALLOWED_CONTENT_TYPES:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Only JPEG, PNG, or WEBP images are allowed"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.UNSUPPORTED_IMAGE,
+            "Only JPEG, PNG, or WEBP images are allowed",
         )
 
     contents = await file.read()
     if len(contents) > MAX_FILE_SIZE_BYTES:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Image must be under 5MB")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.FILE_TOO_LARGE, "Image must be under 5MB")
     if not contents:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The uploaded file is empty")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.EMPTY_FILE, "The uploaded file is empty")
 
     sniffed = _sniff_image_type(contents)
     if sniffed is None:
-        raise HTTPException(
+        raise AppError(
             status.HTTP_400_BAD_REQUEST,
+            ErrorCode.UNSUPPORTED_IMAGE,
             "That file isn't a valid JPEG, PNG, or WEBP image",
         )
 

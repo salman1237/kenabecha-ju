@@ -2,10 +2,11 @@ import re
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.models.follow import ShopFollow
 from app.models.listing import Listing
 from app.models.post import PostStatus, ShopPost, ShopPostImage
@@ -48,11 +49,17 @@ async def _validate_linked_listings(
     found = {listing.id: listing for listing in result.scalars().all()}
     missing = [str(i) for i in listing_ids if i not in found]
     if missing:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Listing(s) not found: {', '.join(missing)}")
+        raise AppError(
+            status.HTTP_404_NOT_FOUND,
+            ErrorCode.LISTING_NOT_FOUND,
+            f"Listing(s) not found: {', '.join(missing)}",
+        )
     not_owned = [str(l.id) for l in found.values() if l.shop_id != shop_id]
     if not_owned:
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, f"These listings don't belong to your shop: {', '.join(not_owned)}"
+        raise AppError(
+            status.HTTP_403_FORBIDDEN,
+            ErrorCode.POST_FOREIGN_LISTING,
+            f"These listings don't belong to your shop: {', '.join(not_owned)}",
         )
     # Preserve the caller's own ordering rather than the id-set's arbitrary one.
     return [found[i] for i in listing_ids]
@@ -78,7 +85,7 @@ async def create_post(db: AsyncSession, shop: Shop, payload: PostCreate) -> Shop
 async def get_post(db: AsyncSession, post_id: uuid.UUID) -> ShopPost:
     post = await db.get(ShopPost, post_id)
     if post is None or post.deleted_at is not None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Post not found")
     return post
 
 
@@ -91,7 +98,7 @@ async def _check_visible(db: AsyncSession, post: ShopPost, viewer: User | None) 
         has_access = viewer is not None and await shop_service.has_shop_access(db, post.shop_id, viewer.id)
         is_staff = viewer is not None and viewer.role in ("moderator", "admin")
         if not (has_access or is_staff):
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
+            raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Post not found")
 
 
 async def get_visible_post(db: AsyncSession, post_id: uuid.UUID, viewer: User | None) -> ShopPost:
@@ -108,7 +115,7 @@ async def get_visible_post_by_slug(db: AsyncSession, slug: str, viewer: User | N
     )
     post = result.scalar_one_or_none()
     if post is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Post not found")
     await _check_visible(db, post, viewer)
     return post
 
@@ -116,7 +123,7 @@ async def get_visible_post_by_slug(db: AsyncSession, slug: str, viewer: User | N
 async def get_owned_post(db: AsyncSession, post_id: uuid.UUID, owner: User) -> ShopPost:
     post = await get_post(db, post_id)
     if not await shop_service.has_shop_access(db, post.shop_id, owner.id):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "You don't own this post")
+        raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "You don't own this post")
     return post
 
 
@@ -135,7 +142,7 @@ async def get_shop_posts(db: AsyncSession, shop_id: uuid.UUID, viewer: User | No
     the owning shop's owner or staff, who see the full moderation queue."""
     shop = await db.get(Shop, shop_id)
     if shop is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
     has_access = viewer is not None and await shop_service.has_shop_access(db, shop_id, viewer.id)
     is_staff = viewer is not None and viewer.role in ("moderator", "admin")
     return await list_shop_posts(db, shop_id, published_only=not (has_access or is_staff))
@@ -171,7 +178,12 @@ async def delete_post(db: AsyncSession, post: ShopPost) -> None:
 
 async def add_image(db: AsyncSession, post: ShopPost, image_url: str) -> ShopPostImage:
     if len(post.images) >= MAX_IMAGES_PER_POST:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"A post can have at most {MAX_IMAGES_PER_POST} images")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.TOO_MANY_IMAGES,
+            f"A post can have at most {MAX_IMAGES_PER_POST} images",
+            params={"max": MAX_IMAGES_PER_POST},
+        )
     image = ShopPostImage(post_id=post.id, image_url=image_url, sort_order=len(post.images))
     db.add(image)
     await db.commit()
@@ -182,7 +194,7 @@ async def add_image(db: AsyncSession, post: ShopPost, image_url: str) -> ShopPos
 async def delete_image(db: AsyncSession, post: ShopPost, image_id: uuid.UUID) -> None:
     image = next((img for img in post.images if img.id == image_id), None)
     if image is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Image not found")
     await db.delete(image)
 
     remaining = sorted((img for img in post.images if img.id != image_id), key=lambda img: img.sort_order)

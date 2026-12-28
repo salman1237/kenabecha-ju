@@ -1,0 +1,15 @@
+$ npm run e2e
+2026-12-27T22:59:03.222Z  commit 7725215 + uncommitted changes
+
+building and starting the production images...
+      started in 34.0 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+ok    what each of them finds afterwards  0.1 s
+ok    doors stay shut  0.0 s
+ok    the seller logs in, and a new message arrives without a reload  2.4 s
+ok    search engines get the site's own address  0.1 s
+ok    37 pages on a phone and on a desktop, without an error or sideways scroll  15.5 s
+ok    the home page shows within 2.5 s on a slow phone  6.0 s
+wait  F19 browse and listing pages do too  0.0 s
+wait  F18 photos come over the internal network  0.2 s
+      61.8 s in all

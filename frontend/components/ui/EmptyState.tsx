@@ -1,59 +1,43 @@
-"use client";
-
-import { motion } from "motion/react";
-import type { LucideIcon } from "lucide-react";
-import { Inbox } from "lucide-react";
+import { Inbox, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { scaleIn, slideUp, staggerContainer } from "@/lib/motion";
 
-/**
- * Replaces the bare `<p className="text-muted-foreground">No X yet.</p>`
- * pattern that was scattered across the app. An empty state is a real
- * moment in the UI — it should say what's missing and offer the next action.
- */
+/** An empty line with a free peg: something could hang here. Says what is missing and offers the first step. */
 export function EmptyState({
   icon: Icon = Inbox,
   title,
   description,
   action,
+  plain = false,
   className,
 }: {
   icon?: LucideIcon;
   title: string;
   description?: string;
   action?: React.ReactNode;
+  /** Without its own card, for use inside one. */
+  plain?: boolean;
   className?: string;
 }) {
   return (
-    <motion.div
-      variants={staggerContainer(0.07)}
-      initial="hidden"
-      animate="visible"
+    <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border/70 bg-muted/20 px-6 py-14 text-center",
-        className
+        "flex flex-col items-center gap-1.5 px-5 pt-6 pb-7 text-center",
+        !plain && "rounded-3xl bg-surface",
+        className,
       )}
     >
-      <motion.div
-        variants={scaleIn}
-        className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
-      >
-        <Icon className="size-6" strokeWidth={1.75} />
-      </motion.div>
-      <motion.p variants={slideUp} className="text-base font-semibold">
-        {title}
-      </motion.p>
-      {description && (
-        <motion.p variants={slideUp} className="max-w-sm text-sm text-muted-foreground">
-          {description}
-        </motion.p>
-      )}
-      {action && (
-        <motion.div variants={slideUp} className="mt-2">
-          {action}
-        </motion.div>
-      )}
-    </motion.div>
+      <span className="relative grid h-32 w-[200px] place-items-center text-ctl" aria-hidden="true">
+        <svg width="200" height="128" viewBox="0 0 200 128" fill="none" className="absolute inset-0">
+          <path d="M2 8 Q100 46 198 8" stroke="currentColor" strokeWidth="2.5" />
+          <rect x="62" y="36" width="76" height="84" rx="14" stroke="currentColor" strokeWidth="2.5" strokeDasharray="7 6" />
+          <rect x="95" y="16" width="10" height="28" rx="3" className="fill-peg" />
+        </svg>
+        <Icon className="mt-8 size-8 stroke-[1.6] text-ink2" />
+      </span>
+      <h2 className="t-h3 mt-2">{title}</h2>
+      {description && <p className="max-w-[34ch] text-pretty text-ink2">{description}</p>}
+      {action && <div className="mt-3.5 flex flex-wrap justify-center gap-2.5">{action}</div>}
+    </div>
   );
 }

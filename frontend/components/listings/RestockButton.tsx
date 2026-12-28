@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
 import { requestRestock, withdrawRestockRequest } from "@/lib/api/listings";
-import { cn } from "@/lib/utils";
 
 /**
  * "Notify me when back in stock" — only ever rendered for a shop listing
@@ -60,9 +59,9 @@ export function RestockButton({
       disabled={busy}
       aria-pressed={requested}
       onClick={onClick}
-      className={cn("h-10 w-full", className)}
+      className={className}
     >
-      {requested ? <BellRing className="fill-current" /> : <Bell />}
+      {requested ? <BellRing className="fill-current" aria-hidden="true" /> : <Bell aria-hidden="true" />}
       {requested ? t.listing.restockRequested : t.listing.notifyRestock}
     </Button>
   );

@@ -15,6 +15,9 @@ CMD ["npm", "run", "dev"]
 FROM deps AS builder
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+# Where the server fetches photos, fixed by the build. `backend` is the service name in the compose files.
+ARG MEDIA_API_URL=http://backend:8000
+ENV MEDIA_API_URL=$MEDIA_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
 COPY . .

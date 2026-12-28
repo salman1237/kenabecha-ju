@@ -13,7 +13,8 @@ export function sectionDefaults(type: SectionType, t: Translations): Record<stri
   switch (type) {
     case "hero":
       return {
-        badge: t.hero.badge,
+        // Shown only when the admin writes something.
+        badge: "",
         title: t.hero.title,
         subtitle: t.hero.subtitle,
         searchPlaceholder: t.hero.searchPlaceholder,
@@ -33,7 +34,7 @@ export function sectionDefaults(type: SectionType, t: Translations): Record<stri
     case "how_it_works":
       return {
         title: t.sections.howItWorks,
-        subtitle: t.cta.tagline,
+        subtitle: "",
         step1Title: t.howItWorks.step1Title,
         step1Body: t.howItWorks.step1Body,
         step2Title: t.howItWorks.step2Title,

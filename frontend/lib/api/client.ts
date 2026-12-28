@@ -7,12 +7,15 @@ export class ApiError extends Error {
    *  translates this; `message` stays as the server's English text so there
    *  is always something to fall back on. */
   code?: string;
+  /** The numbers of the message, for the translation. */
+  params?: Record<string, number>;
 
-  constructor(status: number, detail: unknown, code?: string) {
+  constructor(status: number, detail: unknown, code?: string, params?: Record<string, number>) {
     super(typeof detail === "string" ? detail : "Request failed");
     this.status = status;
     this.detail = detail;
     this.code = code;
+    this.params = params;
   }
 }
 
@@ -76,14 +79,16 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   if (!res.ok) {
     let detail: unknown = res.statusText;
     let code: string | undefined;
+    let params: Record<string, number> | undefined;
     try {
       const body = await res.json();
       detail = body.detail ?? detail;
       if (typeof body.code === "string") code = body.code;
+      params = body.params;
     } catch {
       // no JSON body
     }
-    throw new ApiError(res.status, extractMessage(detail), code);
+    throw new ApiError(res.status, extractMessage(detail), code, params);
   }
 
   if (res.status === 204) return undefined as T;

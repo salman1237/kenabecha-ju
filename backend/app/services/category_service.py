@@ -1,7 +1,7 @@
 import re
 import uuid
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -93,7 +93,7 @@ async def get_by_slug(db: AsyncSession, slug: str) -> Category:
     result = await db.execute(select(Category).where(Category.slug == slug))
     category = result.scalar_one_or_none()
     if category is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Category not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Category not found")
     return category
 
 
@@ -158,7 +158,7 @@ async def descendant_ids(db: AsyncSession, category: Category) -> list[uuid.UUID
 async def get(db: AsyncSession, category_id: uuid.UUID) -> Category:
     category = await db.get(Category, category_id)
     if category is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Category not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Category not found")
     return category
 
 
@@ -235,15 +235,20 @@ async def _validate_parent(
     if parent_id is None:
         return
     if moving is not None and parent_id == moving.id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "A category cannot be its own parent")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.CATEGORY_OWN_PARENT, "A category cannot be its own parent"
+        )
     parent = await db.get(Category, parent_id)
     if parent is None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown parent category")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.CATEGORY_OWN_PARENT, "Unknown parent category")
     if parent.parent_id is not None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Categories only nest one level deep")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.CATEGORY_TOO_DEEP, "Categories only nest one level deep"
+        )
     if moving is not None and await _has_children(db, moving.id):
-        raise HTTPException(
+        raise AppError(
             status.HTTP_400_BAD_REQUEST,
+            ErrorCode.CATEGORY_HAS_CHILDREN,
             "Move or remove its subcategories before nesting this one",
         )
 
@@ -407,8 +412,9 @@ async def reorder_categories(
     )
     current = {c.id: c for c in siblings}
     if set(category_ids) != set(current) or len(category_ids) != len(current):
-        raise HTTPException(
+        raise AppError(
             status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LIST_CHANGED,
             "The order must list every category at this level exactly once",
         )
 
@@ -445,19 +451,26 @@ async def delete_category(
     category = await get(db, category_id)
 
     if await _has_children(db, category.id):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Move or delete its subcategories first")
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            ErrorCode.CATEGORY_HAS_CHILDREN,
+            "Move or delete its subcategories first",
+        )
 
     held = (await listing_counts(db, [category.id])).get(category.id, 0)
     moved_to = None
     if held:
         if move_to_id is None:
-            raise HTTPException(
+            raise AppError(
                 status.HTTP_409_CONFLICT,
+                ErrorCode.CATEGORY_IN_USE,
                 f"{held} listing(s) are in this category - choose where to move them",
+                params={"n": held},
             )
         if move_to_id == category.id:
-            raise HTTPException(
+            raise AppError(
                 status.HTTP_400_BAD_REQUEST,
+                ErrorCode.CATEGORY_MOVE_TARGET,
                 "Listings cannot be moved into the category being deleted",
             )
         moved_to = await get(db, move_to_id)

@@ -2,11 +2,12 @@ import uuid
 from datetime import UTC, datetime
 from typing import TypedDict
 
-from fastapi import BackgroundTasks, HTTPException, status
+from fastapi import BackgroundTasks, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.errors import AppError, ErrorCode
 from app.models.conversation import Message
 from app.core.search import LIKE_ESCAPE, like_contains
 from app.models.follow import ShopFollow
@@ -66,21 +67,24 @@ async def _guard_last_admin(db: AsyncSession, target: User) -> None:
     if target.role != UserRole.admin or not target.is_active:
         return
     if await _count_other_active_admins(db, target.id) == 0:
-        raise HTTPException(
+        raise AppError(
             status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LAST_ADMIN,
             "This is the last active admin. Promote another admin first.",
         )
 
 
 async def set_user_active(
-    db: AsyncSession, user_id: uuid.UUID, is_active: bool, *, actor: User
+    db: AsyncSession, user_id: uuid.UUID, is_active: bool, *, actor: User, detail: dict | None = None
 ) -> User:
     user = await db.get(User, user_id)
     if user is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.USER_NOT_FOUND, "User not found")
 
     if user.id == actor.id and not is_active:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "You cannot deactivate your own account")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.OWN_ACCOUNT, "You cannot deactivate your own account"
+        )
     if not is_active:
         await _guard_last_admin(db, user)
 
@@ -95,6 +99,7 @@ async def set_user_active(
         target_type="user",
         target_id=user.id,
         target_label=user.email,
+        detail=detail,
     )
     await db.commit()
     await db.refresh(user)
@@ -120,11 +125,12 @@ async def set_user_role(
     """
     user = await db.get(User, user_id)
     if user is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.USER_NOT_FOUND, "User not found")
 
     if user.id == actor.id:
-        raise HTTPException(
+        raise AppError(
             status.HTTP_400_BAD_REQUEST,
+            ErrorCode.OWN_ACCOUNT,
             "You cannot change your own role. Ask another admin.",
         )
 
@@ -164,15 +170,30 @@ async def list_all_listings(db: AsyncSession, limit: int = 50, offset: int = 0) 
 
 
 async def admin_remove_listing(
-    db: AsyncSession, listing_id: uuid.UUID, background_tasks: BackgroundTasks, *, actor: User
+    db: AsyncSession,
+    listing_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    *,
+    actor: User,
+    detail: dict | None = None,
 ) -> Listing:
     listing = await db.get(Listing, listing_id)
     if listing is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Listing not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     if listing.deleted_at is None:
         listing.deleted_at = datetime.now(UTC)
         listing.is_active = False
         listing.status = ListingStatus.removed
+        # Recorded before notify(), which commits: the removal, its record and the message land together.
+        audit_service.record(
+            db,
+            actor=actor,
+            action=AuditAction.LISTING_REMOVED,
+            target_type="listing",
+            target_id=listing.id,
+            target_label=listing.title,
+            detail={"seller_id": str(listing.seller_id), **(detail or {})},
+        )
         # Positional db/background_tasks/user_id/ntype to match notify()'s
         # signature — this previously passed `type=` and `user_id=` as
         # keywords and omitted the required email_subject/email_body, so
@@ -193,16 +214,6 @@ async def admin_remove_listing(
             ),
             related_listing_id=listing.id,
         )
-        audit_service.record(
-            db,
-            actor=actor,
-            action=AuditAction.LISTING_REMOVED,
-            target_type="listing",
-            target_id=listing.id,
-            target_label=listing.title,
-            detail={"seller_id": str(listing.seller_id)},
-        )
-        await db.commit()
         await db.refresh(listing)
     return listing
 
@@ -212,7 +223,7 @@ async def toggle_listing_top(
 ) -> Listing:
     listing = await db.get(Listing, listing_id)
     if listing is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Listing not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     listing.is_top = is_top
     audit_service.record(
         db,
@@ -238,11 +249,16 @@ async def list_all_shops(db: AsyncSession, limit: int = 50, offset: int = 0) -> 
 
 
 async def admin_remove_shop(
-    db: AsyncSession, shop_id: uuid.UUID, background_tasks: BackgroundTasks, *, actor: User
+    db: AsyncSession,
+    shop_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    *,
+    actor: User,
+    detail: dict | None = None,
 ) -> Shop:
     shop = await db.get(Shop, shop_id)
     if shop is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
     shop.is_active = False
     shop.deleted_at = datetime.now(UTC)
     audit_service.record(
@@ -252,11 +268,10 @@ async def admin_remove_shop(
         target_type="shop",
         target_id=shop.id,
         target_label=shop.shop_name,
-        detail={"owner_id": str(shop.owner_id)},
+        detail={"owner_id": str(shop.owner_id), **(detail or {})},
     )
-    await db.commit()
-    await db.refresh(shop)
 
+    # Commits: the removal, its record and the message land together.
     link_url = f"/shops/{shop.slug}"
     await notification_service.notify(
         db,
@@ -273,6 +288,7 @@ async def admin_remove_shop(
         ),
         related_shop_id=shop.id,
     )
+    await db.refresh(shop)
     return shop
 
 
@@ -325,10 +341,13 @@ class BulkResult(TypedDict):
 
 def _check_size(ids: list[uuid.UUID]) -> None:
     if not ids:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "No items selected")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.NOTHING_SELECTED, "No items selected")
     if len(ids) > MAX_BULK:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, f"Select at most {MAX_BULK} items at a time"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.TOO_MANY_SELECTED,
+            f"Select at most {MAX_BULK} items at a time",
+            params={"max": MAX_BULK},
         )
 
 
@@ -341,8 +360,8 @@ async def _run_each(ids: list[uuid.UUID], action) -> BulkResult:
         try:
             await action(item_id)
             succeeded.append(str(item_id))
-        except HTTPException as exc:
-            failed.append({"id": str(item_id), "reason": exc.detail})
+        except AppError as exc:
+            failed.append({"id": str(item_id), "reason": exc.detail, "code": exc.code})
     return {"succeeded": succeeded, "failed": failed}
 
 
@@ -402,7 +421,7 @@ async def admin_approve_post(
 ) -> ShopPost:
     post = await db.get(ShopPost, post_id)
     if post is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Post not found")
     if post.status != PostStatus.published:
         post.status = PostStatus.published
         post.published_at = datetime.now(UTC)
@@ -448,7 +467,7 @@ async def admin_reject_post(
 ) -> ShopPost:
     post = await db.get(ShopPost, post_id)
     if post is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Post not found")
     post.status = PostStatus.rejected
     post.rejection_reason = reason
     audit_service.record(
@@ -482,7 +501,7 @@ async def admin_reject_post(
 async def admin_unpublish_post(db: AsyncSession, post_id: uuid.UUID, *, actor: User) -> ShopPost:
     post = await db.get(ShopPost, post_id)
     if post is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Post not found")
     post.status = PostStatus.pending
     audit_service.record(
         db,
@@ -500,7 +519,7 @@ async def admin_unpublish_post(db: AsyncSession, post_id: uuid.UUID, *, actor: U
 async def admin_delete_post(db: AsyncSession, post_id: uuid.UUID, *, actor: User) -> ShopPost:
     post = await db.get(ShopPost, post_id)
     if post is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Post not found")
     if post.deleted_at is None:
         post.deleted_at = datetime.now(UTC)
         post.is_active = False

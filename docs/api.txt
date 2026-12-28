@@ -1,0 +1,1020 @@
+ActivityPoint.count integer required
+ActivityPoint.date string required
+AdminCategoryOut.icon null or string required
+AdminCategoryOut.id uuid required
+AdminCategoryOut.is_active boolean required
+AdminCategoryOut.listing_count integer
+AdminCategoryOut.name string required
+AdminCategoryOut.parent_id null or uuid required
+AdminCategoryOut.slug string required
+AdminCategoryOut.sort_order integer required
+AdminStatsOut.pending_reports integer required
+AdminStatsOut.total_active_listings integer required
+AdminStatsOut.total_messages integer required
+AdminStatsOut.total_shops integer required
+AdminStatsOut.total_users integer required
+AdminUserOut.created_at date-time required
+AdminUserOut.email string required
+AdminUserOut.full_name string required
+AdminUserOut.id uuid required
+AdminUserOut.is_active boolean required
+AdminUserOut.is_verified boolean required
+AdminUserOut.role UserRole required
+AdminUserOut.student_id null or string required
+AnnouncementAdminOut.dismissible boolean required
+AnnouncementAdminOut.ends_at null or string required
+AnnouncementAdminOut.is_active boolean required
+AnnouncementAdminOut.message object required
+AnnouncementAdminOut.starts_at null or string required
+AnnouncementAdminOut.variant string required
+AnnouncementAdminOut.version integer required
+AnnouncementIn.dismissible boolean or null
+AnnouncementIn.ends_at null or string
+AnnouncementIn.is_active boolean or null
+AnnouncementIn.message null or object
+AnnouncementIn.starts_at null or string
+AnnouncementIn.variant null or string
+AssistantChatIn.history list of AssistantTurnIn
+AssistantChatIn.locale string
+AssistantChatIn.message string required
+AssistantSettingsIn.enabled boolean or null
+AssistantSettingsIn.system_prompt null or string
+AssistantSettingsOut.enabled boolean required
+AssistantSettingsOut.system_prompt string required
+AssistantTurnIn.content string required
+AssistantTurnIn.role string required
+AuditLogOut.action string required
+AuditLogOut.actor_email string required
+AuditLogOut.actor_role string required
+AuditLogOut.created_at date-time required
+AuditLogOut.detail null or object required
+AuditLogOut.id uuid required
+AuditLogOut.target_id null or uuid required
+AuditLogOut.target_label null or string required
+AuditLogOut.target_type null or string required
+AuthProvider = google
+AuthProvider = local
+Body_add_image_posts__post_id__images_post.file binary required
+Body_send_attachment_conversations__conversation_id__attachments_post.caption string
+Body_send_attachment_conversations__conversation_id__attachments_post.file binary required
+Body_update_avatar_auth_avatar_post.file binary required
+Body_upload_listing_image_listings__listing_id__images_post.file binary required
+Body_upload_shop_cover_shops__shop_id__cover_post.file binary required
+Body_upload_shop_logo_shops__shop_id__logo_post.file binary required
+Body_upload_site_logo_admin_navigation_site_info_logo_post.file binary required
+BulkIdsIn.ids list of uuid required
+BulkRejectIn.ids list of uuid required
+BulkRejectIn.reason string required
+BulkResultOut.failed list of object required
+BulkResultOut.succeeded list of string required
+BulkTopIn.ids list of uuid required
+BulkTopIn.is_top boolean required
+CategoryChildOut.icon null or string required
+CategoryChildOut.id uuid required
+CategoryChildOut.is_active boolean
+CategoryChildOut.listing_count integer required
+CategoryChildOut.name string required
+CategoryChildOut.slug string required
+CategoryCreate.icon null or string
+CategoryCreate.name string required
+CategoryCreate.parent_id null or uuid
+CategoryOrderIn.category_ids list of uuid required
+CategoryOrderIn.parent_id null or uuid
+CategoryOut.children list of CategoryChildOut
+CategoryOut.icon null or string required
+CategoryOut.id uuid required
+CategoryOut.is_active boolean
+CategoryOut.listing_count integer required
+CategoryOut.name string required
+CategoryOut.slug string required
+CategoryRef.icon null or string required
+CategoryRef.id uuid required
+CategoryRef.name string required
+CategoryRef.slug string required
+CategoryUpdate.icon null or string
+CategoryUpdate.is_active boolean or null
+CategoryUpdate.name null or string
+CategoryUpdate.parent_id null or uuid
+CategoryUpdate.slug null or string
+CompleteProfileRequest.department_id uuid required
+CompleteProfileRequest.hall_id uuid required
+CompleteProfileRequest.phone string required
+CompleteProfileRequest.registration_no string required
+CompleteProfileRequest.session string required
+CompleteProfileRequest.student_id string required
+Condition = new
+Condition = used_fair
+Condition = used_good
+Condition = used_like_new
+ConversationListingOut.id uuid required
+ConversationListingOut.image_url null or string required
+ConversationListingOut.price null or string required
+ConversationListingOut.price_type PriceType required
+ConversationListingOut.status ListingStatus required
+ConversationListingOut.title string required
+ConversationListingOut.unit null or string required
+ConversationOut.counterparty ListingSellerOut required
+ConversationOut.created_at date-time required
+ConversationOut.id uuid required
+ConversationOut.is_seller boolean required
+ConversationOut.last_message_at date-time or null required
+ConversationOut.last_message_is_mine boolean or null
+ConversationOut.last_message_preview null or string required
+ConversationOut.listing ConversationListingOut required
+ConversationOut.shop ListingShopOut or null required
+ConversationOut.unread_count integer required
+DELETE /admin/categories/{category_id}
+DELETE /admin/categories/{category_id} ?move_to null or uuid
+DELETE /admin/categories/{category_id} answers 204
+DELETE /admin/listings/{listing_id}
+DELETE /admin/listings/{listing_id} answers 200 ListingOut
+DELETE /admin/navigation/links/{link_id}
+DELETE /admin/navigation/links/{link_id} answers 204
+DELETE /admin/navigation/menus/{menu_id}
+DELETE /admin/navigation/menus/{menu_id} answers 204
+DELETE /admin/posts/{post_id}
+DELETE /admin/posts/{post_id} answers 200 PostOut
+DELETE /admin/sections/{section_id}
+DELETE /admin/sections/{section_id} answers 204
+DELETE /admin/shops/{shop_id}
+DELETE /admin/shops/{shop_id} answers 200 ShopOut
+DELETE /listings/{listing_id}
+DELETE /listings/{listing_id} answers 204
+DELETE /listings/{listing_id}/images/{image_id}
+DELETE /listings/{listing_id}/images/{image_id} answers 204
+DELETE /listings/{listing_id}/restock-request
+DELETE /listings/{listing_id}/restock-request answers 204
+DELETE /notifications/device-token
+DELETE /notifications/device-token ?token string required
+DELETE /notifications/device-token answers 204
+DELETE /posts/{post_id}
+DELETE /posts/{post_id} answers 204
+DELETE /posts/{post_id}/images/{image_id}
+DELETE /posts/{post_id}/images/{image_id} answers 204
+DELETE /shops/{shop_id}
+DELETE /shops/{shop_id} answers 204
+DELETE /shops/{shop_id}/collaborators/me
+DELETE /shops/{shop_id}/collaborators/me answers 204
+DELETE /shops/{shop_id}/collaborators/{collaborator_id}
+DELETE /shops/{shop_id}/collaborators/{collaborator_id} answers 204
+DailyPoint.date date required
+DailyPoint.listings integer required
+DailyPoint.messages integer required
+DailyPoint.signups integer required
+DashboardOut.days integer required
+DashboardOut.series list of DailyPoint required
+DashboardOut.top_listings list of TopListingOut required
+DashboardOut.totals DashboardTotals required
+DashboardStatsOut.active_listings integer required
+DashboardStatsOut.average_rating null or number required
+DashboardStatsOut.conversations integer required
+DashboardStatsOut.rating_count integer required
+DashboardStatsOut.saved_count integer required
+DashboardStatsOut.shops integer required
+DashboardStatsOut.sold_listings integer required
+DashboardStatsOut.unread_messages integer required
+DashboardTotals.new_listings integer required
+DashboardTotals.new_messages integer required
+DashboardTotals.new_shops integer required
+DashboardTotals.new_users integer required
+DashboardTotals.pending_reports integer required
+DashboardTotals.total_active_listings integer required
+DashboardTotals.total_messages integer required
+DashboardTotals.total_shops integer required
+DashboardTotals.total_users integer required
+DepartmentOut.faculty string required
+DepartmentOut.id uuid required
+DepartmentOut.name string required
+DeviceTokenIn.fcm_token string required
+DeviceTokenIn.platform string
+ForgotPasswordRequest.email email required
+FulfillmentType = both
+FulfillmentType = delivery
+FulfillmentType = pickup
+GET /admin/announcement
+GET /admin/announcement answers 200 AnnouncementAdminOut
+GET /admin/assistant
+GET /admin/assistant answers 200 AssistantSettingsOut
+GET /admin/audit
+GET /admin/audit ?action null or string
+GET /admin/audit ?actor_id null or uuid
+GET /admin/audit ?limit integer
+GET /admin/audit ?offset integer
+GET /admin/audit answers 200 Page_AuditLogOut_
+GET /admin/audit/actions
+GET /admin/audit/actions answers 200 list of string
+GET /admin/categories
+GET /admin/categories answers 200 list of AdminCategoryOut
+GET /admin/dashboard
+GET /admin/dashboard ?days integer
+GET /admin/dashboard answers 200 DashboardOut
+GET /admin/listings
+GET /admin/listings ?limit integer
+GET /admin/listings ?offset integer
+GET /admin/listings answers 200 Page_ListingOut_
+GET /admin/navigation
+GET /admin/navigation answers 200 NavigationOut
+GET /admin/posts
+GET /admin/posts ?limit integer
+GET /admin/posts ?offset integer
+GET /admin/posts ?status PostStatus or null
+GET /admin/posts answers 200 Page_PostOut_
+GET /admin/reports
+GET /admin/reports ?status ReportStatus or null
+GET /admin/reports answers 200 list of ReportOut
+GET /admin/sections
+GET /admin/sections answers 200 list of PageSectionOut
+GET /admin/shops
+GET /admin/shops ?limit integer
+GET /admin/shops ?offset integer
+GET /admin/shops answers 200 Page_ShopOut_
+GET /admin/stats
+GET /admin/stats answers 200 AdminStatsOut
+GET /admin/users
+GET /admin/users ?limit integer
+GET /admin/users ?offset integer
+GET /admin/users ?q null or string
+GET /admin/users answers 200 Page_AdminUserOut_
+GET /auth/me
+GET /auth/me answers 200 UserPublic
+GET /categories
+GET /categories answers 200 list of CategoryOut
+GET /categories/{slug}
+GET /categories/{slug} answers 200 CategoryRef
+GET /conversations
+GET /conversations ?personal_only boolean
+GET /conversations ?shop_id null or uuid
+GET /conversations answers 200 list of ConversationOut
+GET /conversations/{conversation_id}
+GET /conversations/{conversation_id} answers 200 ConversationOut
+GET /conversations/{conversation_id}/messages
+GET /conversations/{conversation_id}/messages ?before date-time or null
+GET /conversations/{conversation_id}/messages ?limit integer
+GET /conversations/{conversation_id}/messages answers 200 list of MessageOut
+GET /dashboard/activity
+GET /dashboard/activity ?days integer
+GET /dashboard/activity answers 200 list of ActivityPoint
+GET /dashboard/saved
+GET /dashboard/saved answers 200 list of ListingOut
+GET /dashboard/saved/ids
+GET /dashboard/saved/ids answers 200 list of uuid
+GET /dashboard/stats
+GET /dashboard/stats answers 200 DashboardStatsOut
+GET /health
+GET /health answers 200 object
+GET /listings
+GET /listings ?category null or string
+GET /listings ?category_id null or uuid
+GET /listings ?condition Condition or null
+GET /listings ?is_top boolean or null
+GET /listings ?limit integer
+GET /listings ?max_price null or number or string
+GET /listings ?min_price null or number or string
+GET /listings ?offset integer
+GET /listings ?personal_only boolean
+GET /listings ?q null or string
+GET /listings ?seller_id null or uuid
+GET /listings ?shop_id null or uuid
+GET /listings ?sort string
+GET /listings ?tags list of string
+GET /listings answers 200 Page_ListingOut_
+GET /listings/mine
+GET /listings/mine ?shop_id null or uuid
+GET /listings/mine answers 200 list of ListingOut
+GET /listings/suggestions
+GET /listings/suggestions ?limit integer
+GET /listings/suggestions ?q string required
+GET /listings/suggestions answers 200 list of string
+GET /listings/{listing_id}
+GET /listings/{listing_id} answers 200 ListingOut
+GET /listings/{listing_id}/rating-eligibility
+GET /listings/{listing_id}/rating-eligibility answers 200 RatingEligibility
+GET /listings/{listing_id}/related
+GET /listings/{listing_id}/related ?limit integer
+GET /listings/{listing_id}/related answers 200 list of ListingOut
+GET /listings/{listing_id}/seller-reviews
+GET /listings/{listing_id}/seller-reviews answers 200 SellerReviewsOut
+GET /navigation
+GET /navigation answers 200 NavigationOut
+GET /notifications
+GET /notifications answers 200 NotificationList
+GET /page-sections
+GET /page-sections answers 200 list of PageSectionOut
+GET /posts/feed
+GET /posts/feed ?limit integer
+GET /posts/feed ?offset integer
+GET /posts/feed answers 200 Page_PostOut_
+GET /posts/mine
+GET /posts/mine ?shop_id uuid required
+GET /posts/mine answers 200 list of PostOut
+GET /posts/shop/{shop_id}
+GET /posts/shop/{shop_id} answers 200 list of PostOut
+GET /posts/{slug}
+GET /posts/{slug} answers 200 PostOut
+GET /public/reviews
+GET /public/reviews ?limit integer
+GET /public/reviews answers 200 list of PublicReviewOut
+GET /public/stats
+GET /public/stats answers 200 PublicStatsOut
+GET /reference/departments
+GET /reference/departments answers 200 list of DepartmentOut
+GET /reference/halls
+GET /reference/halls answers 200 list of HallOut
+GET /reference/sessions
+GET /reference/sessions answers 200 list of SessionOption
+GET /shop-invites
+GET /shop-invites answers 200 list of ShopInviteOut
+GET /shops
+GET /shops ?limit integer
+GET /shops ?q null or string
+GET /shops ?skip integer
+GET /shops answers 200 list of ShopOut
+GET /shops/mine
+GET /shops/mine answers 200 list of ShopOut
+GET /shops/{shop_id}/collaborators
+GET /shops/{shop_id}/collaborators answers 200 list of ShopCollaboratorOut
+GET /shops/{slug}
+GET /shops/{slug} answers 200 ShopOut
+GET /shops/{slug}/reviews
+GET /shops/{slug}/reviews answers 200 list of RatingOut
+GET /shops/{slug}/stats
+GET /shops/{slug}/stats answers 200 ShopStatsOut
+GET /tags/autocomplete
+GET /tags/autocomplete ?q string required
+GET /tags/autocomplete answers 200 list of TagOut
+GET /tags/trending
+GET /tags/trending answers 200 list of TagOut
+GET /users/{user_id}
+GET /users/{user_id} answers 200 UserProfileOut
+GoogleLoginRequest.credential string required
+HTTPValidationError.detail list of ValidationError
+HallOut.id uuid required
+HallOut.name string required
+ListingCreate.category_id null or uuid
+ListingCreate.condition Condition or null
+ListingCreate.custom_category null or string
+ListingCreate.description string required
+ListingCreate.fulfillment_type FulfillmentType
+ListingCreate.pickup_address null or string
+ListingCreate.price null or number or string
+ListingCreate.price_type PriceType
+ListingCreate.shop_id null or uuid
+ListingCreate.tags list of string
+ListingCreate.title string required
+ListingCreate.unit null or string
+ListingCreate.variants list of ListingVariantIn or null
+ListingFeatureIn.days integer or null
+ListingImageOrderIn.image_ids list of uuid required
+ListingImageOut.id uuid required
+ListingImageOut.image_url string required
+ListingImageOut.sort_order integer required
+ListingOrderIn.listing_ids list of uuid required
+ListingOrderIn.shop_id uuid required
+ListingOut.can_manage boolean
+ListingOut.category CategoryRef or null
+ListingOut.condition Condition required
+ListingOut.created_at date-time required
+ListingOut.custom_category null or string
+ListingOut.description string required
+ListingOut.expires_at date-time or null
+ListingOut.featured_until date-time or null
+ListingOut.fulfillment_type FulfillmentType required
+ListingOut.has_pending_restock_request boolean or null
+ListingOut.id uuid required
+ListingOut.images list of ListingImageOut required
+ListingOut.is_featured boolean required
+ListingOut.is_top boolean required
+ListingOut.pickup_address null or string required
+ListingOut.price null or string required
+ListingOut.price_type PriceType required
+ListingOut.restock_request_count integer
+ListingOut.seller ListingSellerOut required
+ListingOut.shop ListingShopOut or null required
+ListingOut.sort_order integer
+ListingOut.status ListingStatus required
+ListingOut.tags list of TagOut required
+ListingOut.title string required
+ListingOut.unit null or string required
+ListingOut.variants list of ListingVariantOut
+ListingOut.view_count integer
+ListingSellerOut.avatar_url null or string required
+ListingSellerOut.full_name string required
+ListingSellerOut.id uuid required
+ListingSellerOut.phone null or string required
+ListingSellerOut.whatsapp_number null or string required
+ListingShopOut.id uuid required
+ListingShopOut.logo_url null or string required
+ListingShopOut.shop_name string required
+ListingShopOut.slug string required
+ListingStatus = active
+ListingStatus = expired
+ListingStatus = out_of_stock
+ListingStatus = paused
+ListingStatus = removed
+ListingStatus = sold
+ListingUpdate.category_id null or uuid
+ListingUpdate.condition Condition or null
+ListingUpdate.custom_category null or string
+ListingUpdate.description null or string
+ListingUpdate.fulfillment_type FulfillmentType or null
+ListingUpdate.is_top boolean or null
+ListingUpdate.pickup_address null or string
+ListingUpdate.price null or number or string
+ListingUpdate.price_type PriceType or null
+ListingUpdate.tags list of string or null
+ListingUpdate.title null or string
+ListingUpdate.unit null or string
+ListingUpdate.variants list of ListingVariantIn or null
+ListingVariantIn.is_available boolean
+ListingVariantIn.name string required
+ListingVariantIn.price number or string required
+ListingVariantIn.unit null or string
+ListingVariantOut.id uuid required
+ListingVariantOut.is_available boolean required
+ListingVariantOut.name string required
+ListingVariantOut.price string required
+ListingVariantOut.sort_order integer required
+ListingVariantOut.unit null or string required
+LoginRequest.email email required
+LoginRequest.password string required
+MessageOut.content string required
+MessageOut.conversation_id uuid required
+MessageOut.created_at date-time required
+MessageOut.id uuid required
+MessageOut.image_url null or string required
+MessageOut.read_at date-time or null required
+MessageOut.receiver_id uuid required
+MessageOut.sender_id uuid required
+NavLinkCreate.href string required
+NavLinkCreate.icon null or string
+NavLinkCreate.label object
+NavLinkCreate.visibility NavVisibility
+NavLinkOrderIn.link_ids list of uuid required
+NavLinkOut.href string required
+NavLinkOut.icon null or string required
+NavLinkOut.id uuid required
+NavLinkOut.is_active boolean required
+NavLinkOut.label object required
+NavLinkOut.sort_order integer required
+NavLinkOut.translation_key null or string required
+NavLinkOut.visibility NavVisibility required
+NavLinkUpdate.href null or string
+NavLinkUpdate.icon null or string
+NavLinkUpdate.is_active boolean or null
+NavLinkUpdate.label null or object
+NavLinkUpdate.visibility NavVisibility or null
+NavLocation = footer
+NavLocation = navbar
+NavMenuCreate.label object
+NavMenuCreate.location NavLocation required
+NavMenuOrderIn.location NavLocation required
+NavMenuOrderIn.menu_ids list of uuid required
+NavMenuOut.id uuid required
+NavMenuOut.is_active boolean required
+NavMenuOut.key string required
+NavMenuOut.label object required
+NavMenuOut.links list of NavLinkOut
+NavMenuOut.location NavLocation required
+NavMenuOut.sort_order integer required
+NavMenuOut.translation_key null or string required
+NavMenuUpdate.is_active boolean or null
+NavMenuUpdate.label null or object
+NavVisibility = always
+NavVisibility = signed_in
+NavVisibility = signed_out
+NavbarControlsIn.controls object required
+NavigationOut.announcement null or object
+NavigationOut.menus list of NavMenuOut required
+NavigationOut.navbar_controls object required
+NavigationOut.site_info SiteInfoOut required
+NewsletterSubscribeRequest.email email required
+NotificationList.items list of NotificationOut required
+NotificationList.unread_count integer required
+NotificationOut.body null or string required
+NotificationOut.created_at date-time required
+NotificationOut.id uuid required
+NotificationOut.is_read boolean required
+NotificationOut.link_url null or string required
+NotificationOut.title string required
+NotificationOut.type NotificationType required
+NotificationType = listing_removed
+NotificationType = listing_reported
+NotificationType = new_message
+NotificationType = new_rating
+NotificationType = post_rejected
+NotificationType = restock_available
+NotificationType = shop_collaborator_invite
+NotificationType = shop_collaborator_responded
+NotificationType = shop_new_post
+NotificationType = shop_removed
+NotificationType = shop_reported
+NotificationType = warning
+PATCH /admin/categories/{category_id}
+PATCH /admin/categories/{category_id} answers 200 AdminCategoryOut
+PATCH /admin/categories/{category_id} takes CategoryUpdate
+PATCH /admin/listings/{listing_id}/top
+PATCH /admin/listings/{listing_id}/top ?is_top boolean required
+PATCH /admin/listings/{listing_id}/top answers 200 ListingOut
+PATCH /admin/navigation/links/{link_id}
+PATCH /admin/navigation/links/{link_id} answers 200 NavLinkOut
+PATCH /admin/navigation/links/{link_id} takes NavLinkUpdate
+PATCH /admin/navigation/menus/{menu_id}
+PATCH /admin/navigation/menus/{menu_id} answers 200 NavMenuOut
+PATCH /admin/navigation/menus/{menu_id} takes NavMenuUpdate
+PATCH /admin/sections/{section_id}
+PATCH /admin/sections/{section_id} answers 200 PageSectionOut
+PATCH /admin/sections/{section_id} takes PageSectionUpdate
+PATCH /admin/users/{user_id}/active
+PATCH /admin/users/{user_id}/active ?is_active boolean required
+PATCH /admin/users/{user_id}/active answers 200 AdminUserOut
+PATCH /admin/users/{user_id}/role
+PATCH /admin/users/{user_id}/role answers 200 AdminUserOut
+PATCH /admin/users/{user_id}/role takes SetUserRoleIn
+PATCH /auth/complete-profile
+PATCH /auth/complete-profile answers 200 UserPublic
+PATCH /auth/complete-profile takes CompleteProfileRequest
+PATCH /auth/profile
+PATCH /auth/profile answers 200 UserPublic
+PATCH /auth/profile takes UpdateProfileRequest
+PATCH /auth/whatsapp
+PATCH /auth/whatsapp answers 200 UserPublic
+PATCH /auth/whatsapp takes UpdateWhatsAppRequest
+PATCH /listings/{listing_id}
+PATCH /listings/{listing_id} answers 200 ListingOut
+PATCH /listings/{listing_id} takes ListingUpdate
+PATCH /posts/{post_id}
+PATCH /posts/{post_id} answers 200 PostOut
+PATCH /posts/{post_id} takes PostUpdate
+PATCH /shops/{shop_id}
+PATCH /shops/{shop_id} answers 200 ShopOut
+PATCH /shops/{shop_id} takes ShopUpdate
+POST /admin/categories
+POST /admin/categories answers 201 AdminCategoryOut
+POST /admin/categories takes CategoryCreate
+POST /admin/categories/reorder
+POST /admin/categories/reorder answers 200 list of AdminCategoryOut
+POST /admin/categories/reorder takes CategoryOrderIn
+POST /admin/listings/bulk-remove
+POST /admin/listings/bulk-remove answers 200 BulkResultOut
+POST /admin/listings/bulk-remove takes BulkIdsIn
+POST /admin/listings/bulk-top
+POST /admin/listings/bulk-top answers 200 BulkResultOut
+POST /admin/listings/bulk-top takes BulkTopIn
+POST /admin/navigation/menus
+POST /admin/navigation/menus answers 201 NavMenuOut
+POST /admin/navigation/menus takes NavMenuCreate
+POST /admin/navigation/menus/reorder
+POST /admin/navigation/menus/reorder answers 200 list of NavMenuOut
+POST /admin/navigation/menus/reorder takes NavMenuOrderIn
+POST /admin/navigation/menus/{menu_id}/links
+POST /admin/navigation/menus/{menu_id}/links answers 201 NavLinkOut
+POST /admin/navigation/menus/{menu_id}/links takes NavLinkCreate
+POST /admin/navigation/menus/{menu_id}/links/reorder
+POST /admin/navigation/menus/{menu_id}/links/reorder answers 200 list of NavLinkOut
+POST /admin/navigation/menus/{menu_id}/links/reorder takes NavLinkOrderIn
+POST /admin/navigation/site-info/logo
+POST /admin/navigation/site-info/logo answers 200 SiteInfoOut
+POST /admin/navigation/site-info/logo takes Body_upload_site_logo_admin_navigation_site_info_logo_post
+POST /admin/posts/bulk-approve
+POST /admin/posts/bulk-approve answers 200 BulkResultOut
+POST /admin/posts/bulk-approve takes BulkIdsIn
+POST /admin/posts/bulk-delete
+POST /admin/posts/bulk-delete answers 200 BulkResultOut
+POST /admin/posts/bulk-delete takes BulkIdsIn
+POST /admin/posts/bulk-reject
+POST /admin/posts/bulk-reject answers 200 BulkResultOut
+POST /admin/posts/bulk-reject takes BulkRejectIn
+POST /admin/posts/bulk-unpublish
+POST /admin/posts/bulk-unpublish answers 200 BulkResultOut
+POST /admin/posts/bulk-unpublish takes BulkIdsIn
+POST /admin/posts/{post_id}/approve
+POST /admin/posts/{post_id}/approve answers 200 PostOut
+POST /admin/posts/{post_id}/reject
+POST /admin/posts/{post_id}/reject answers 200 PostOut
+POST /admin/posts/{post_id}/reject takes PostRejectIn
+POST /admin/posts/{post_id}/unpublish
+POST /admin/posts/{post_id}/unpublish answers 200 PostOut
+POST /admin/reports/{report_id}/resolve
+POST /admin/reports/{report_id}/resolve answers 200 ReportOut
+POST /admin/reports/{report_id}/resolve takes ResolveReportRequest
+POST /admin/sections
+POST /admin/sections answers 201 PageSectionOut
+POST /admin/sections takes PageSectionCreate
+POST /admin/sections/reorder
+POST /admin/sections/reorder answers 200 list of PageSectionOut
+POST /admin/sections/reorder takes PageSectionOrderIn
+POST /admin/shops/bulk-remove
+POST /admin/shops/bulk-remove answers 200 BulkResultOut
+POST /admin/shops/bulk-remove takes BulkIdsIn
+POST /assistant/chat
+POST /assistant/chat answers 200 any
+POST /assistant/chat takes AssistantChatIn
+POST /auth/avatar
+POST /auth/avatar answers 200 UserPublic
+POST /auth/avatar takes Body_update_avatar_auth_avatar_post
+POST /auth/forgot-password
+POST /auth/forgot-password answers 204
+POST /auth/forgot-password takes ForgotPasswordRequest
+POST /auth/google
+POST /auth/google answers 200 TokenResponse
+POST /auth/google takes GoogleLoginRequest
+POST /auth/login
+POST /auth/login answers 200 TokenResponse
+POST /auth/login takes LoginRequest
+POST /auth/logout
+POST /auth/logout answers 204
+POST /auth/refresh
+POST /auth/refresh answers 200 TokenResponse
+POST /auth/resend-otp
+POST /auth/resend-otp answers 204
+POST /auth/resend-otp takes ResendOtpRequest
+POST /auth/reset-password
+POST /auth/reset-password answers 204
+POST /auth/reset-password takes ResetPasswordRequest
+POST /auth/signup
+POST /auth/signup answers 201 UserPublic
+POST /auth/signup takes SignupRequest
+POST /auth/verify-email
+POST /auth/verify-email answers 200 UserPublic
+POST /auth/verify-email takes VerifyOtpRequest
+POST /conversations/{conversation_id}/attachments
+POST /conversations/{conversation_id}/attachments answers 201 MessageOut
+POST /conversations/{conversation_id}/attachments takes Body_send_attachment_conversations__conversation_id__attachments_post
+POST /conversations/{conversation_id}/messages
+POST /conversations/{conversation_id}/messages answers 201 MessageOut
+POST /conversations/{conversation_id}/messages takes SendMessageRequest
+POST /conversations/{conversation_id}/read
+POST /conversations/{conversation_id}/read answers 204
+POST /dashboard/saved/{listing_id}
+POST /dashboard/saved/{listing_id} answers 200 SavedToggleOut
+POST /listings
+POST /listings answers 201 ListingOut
+POST /listings takes ListingCreate
+POST /listings/reorder
+POST /listings/reorder answers 200 list of ListingOut
+POST /listings/reorder takes ListingOrderIn
+POST /listings/{listing_id}/contact
+POST /listings/{listing_id}/contact answers 201 ConversationOut
+POST /listings/{listing_id}/feature
+POST /listings/{listing_id}/feature answers 200 ListingOut
+POST /listings/{listing_id}/feature takes ListingFeatureIn
+POST /listings/{listing_id}/images
+POST /listings/{listing_id}/images answers 201 ListingImageOut
+POST /listings/{listing_id}/images takes Body_upload_listing_image_listings__listing_id__images_post
+POST /listings/{listing_id}/images/reorder
+POST /listings/{listing_id}/images/reorder answers 200 ListingOut
+POST /listings/{listing_id}/images/reorder takes ListingImageOrderIn
+POST /listings/{listing_id}/mark-available
+POST /listings/{listing_id}/mark-available answers 200 ListingOut
+POST /listings/{listing_id}/mark-out-of-stock
+POST /listings/{listing_id}/mark-out-of-stock answers 200 ListingOut
+POST /listings/{listing_id}/mark-sold
+POST /listings/{listing_id}/mark-sold answers 200 ListingOut
+POST /listings/{listing_id}/pause
+POST /listings/{listing_id}/pause answers 200 ListingOut
+POST /listings/{listing_id}/ratings
+POST /listings/{listing_id}/ratings answers 201 RatingOut
+POST /listings/{listing_id}/ratings takes RatingCreate
+POST /listings/{listing_id}/relist
+POST /listings/{listing_id}/relist answers 200 ListingOut
+POST /listings/{listing_id}/renew
+POST /listings/{listing_id}/renew answers 200 ListingOut
+POST /listings/{listing_id}/restock-request
+POST /listings/{listing_id}/restock-request answers 200 ListingOut
+POST /notifications/device-token
+POST /notifications/device-token answers 204
+POST /notifications/device-token takes DeviceTokenIn
+POST /notifications/read-all
+POST /notifications/read-all answers 204
+POST /notifications/{notification_id}/read
+POST /notifications/{notification_id}/read answers 200 NotificationOut
+POST /posts
+POST /posts answers 201 PostOut
+POST /posts takes PostCreate
+POST /posts/{post_id}/images
+POST /posts/{post_id}/images answers 201 PostImageOut
+POST /posts/{post_id}/images takes Body_add_image_posts__post_id__images_post
+POST /public/newsletter
+POST /public/newsletter answers 204
+POST /public/newsletter takes NewsletterSubscribeRequest
+POST /reports
+POST /reports answers 201 object
+POST /reports takes ReportCreate
+POST /shop-invites/{invite_id}/respond
+POST /shop-invites/{invite_id}/respond answers 204
+POST /shop-invites/{invite_id}/respond takes ShopCollaboratorRespondIn
+POST /shops
+POST /shops answers 201 ShopOut
+POST /shops takes ShopCreate
+POST /shops/{shop_id}/collaborators
+POST /shops/{shop_id}/collaborators answers 201 ShopCollaboratorOut
+POST /shops/{shop_id}/collaborators takes ShopCollaboratorInviteIn
+POST /shops/{shop_id}/cover
+POST /shops/{shop_id}/cover answers 200 ShopOut
+POST /shops/{shop_id}/cover takes Body_upload_shop_cover_shops__shop_id__cover_post
+POST /shops/{shop_id}/follow
+POST /shops/{shop_id}/follow answers 200 object
+POST /shops/{shop_id}/logo
+POST /shops/{shop_id}/logo answers 200 ShopOut
+POST /shops/{shop_id}/logo takes Body_upload_shop_logo_shops__shop_id__logo_post
+PUT /admin/announcement
+PUT /admin/announcement answers 200 AnnouncementAdminOut
+PUT /admin/announcement takes AnnouncementIn
+PUT /admin/assistant
+PUT /admin/assistant answers 200 AssistantSettingsOut
+PUT /admin/assistant takes AssistantSettingsIn
+PUT /admin/navigation/controls
+PUT /admin/navigation/controls answers 200 object
+PUT /admin/navigation/controls takes NavbarControlsIn
+PUT /admin/navigation/site-info
+PUT /admin/navigation/site-info answers 200 SiteInfoOut
+PUT /admin/navigation/site-info takes SiteInfoIn
+PageSectionCreate.section_type SectionType required
+PageSectionOrderIn.section_ids list of uuid required
+PageSectionOut.id uuid required
+PageSectionOut.is_active boolean required
+PageSectionOut.key string required
+PageSectionOut.section_type SectionType required
+PageSectionOut.settings object required
+PageSectionOut.sort_order integer required
+PageSectionOut.updated_at date-time required
+PageSectionUpdate.is_active boolean or null
+PageSectionUpdate.settings null or object
+Page_AdminUserOut_.items list of AdminUserOut required
+Page_AdminUserOut_.limit integer required
+Page_AdminUserOut_.offset integer required
+Page_AdminUserOut_.total integer required
+Page_AuditLogOut_.items list of AuditLogOut required
+Page_AuditLogOut_.limit integer required
+Page_AuditLogOut_.offset integer required
+Page_AuditLogOut_.total integer required
+Page_ListingOut_.items list of ListingOut required
+Page_ListingOut_.limit integer required
+Page_ListingOut_.offset integer required
+Page_ListingOut_.total integer required
+Page_PostOut_.items list of PostOut required
+Page_PostOut_.limit integer required
+Page_PostOut_.offset integer required
+Page_PostOut_.total integer required
+Page_ShopOut_.items list of ShopOut required
+Page_ShopOut_.limit integer required
+Page_ShopOut_.offset integer required
+Page_ShopOut_.total integer required
+PostCreate.description_html string required
+PostCreate.listing_ids list of uuid
+PostCreate.shop_id uuid required
+PostCreate.title string required
+PostImageOut.id uuid required
+PostImageOut.image_url string required
+PostImageOut.sort_order integer required
+PostOut.created_at date-time required
+PostOut.description_html string required
+PostOut.id uuid required
+PostOut.images list of PostImageOut required
+PostOut.listings list of ListingOut required
+PostOut.published_at date-time or null required
+PostOut.rejection_reason null or string required
+PostOut.shop PostShopOut required
+PostOut.slug string required
+PostOut.status PostStatus required
+PostOut.title string required
+PostOut.updated_at date-time required
+PostRejectIn.reason string required
+PostShopOut.id uuid required
+PostShopOut.logo_url null or string required
+PostShopOut.shop_name string required
+PostShopOut.slug string required
+PostStatus = pending
+PostStatus = published
+PostStatus = rejected
+PostUpdate.description_html null or string
+PostUpdate.listing_ids list of uuid or null
+PostUpdate.title null or string
+PriceType = fixed
+PriceType = free
+PriceType = negotiable
+PublicRaterOut.avatar_url null or string required
+PublicRaterOut.full_name string required
+PublicRaterOut.id uuid required
+PublicReviewOut.created_at date-time required
+PublicReviewOut.id uuid required
+PublicReviewOut.listing_title string required
+PublicReviewOut.rater PublicRaterOut required
+PublicReviewOut.review_text string required
+PublicReviewOut.stars integer required
+PublicReviewOut.target_name string required
+PublicReviewOut.target_url string required
+PublicStatsOut.total_active_listings integer required
+PublicStatsOut.total_ratings integer required
+PublicStatsOut.total_shops integer required
+PublicStatsOut.total_users integer required
+RateableListingOut.id uuid required
+RateableListingOut.title string required
+RatingCreate.review_text null or string
+RatingCreate.stars integer required
+RatingEligibility.can_rate boolean required
+RatingEligibility.reason null or string required
+RatingOut.created_at date-time required
+RatingOut.id uuid required
+RatingOut.listing_id uuid required
+RatingOut.rater ListingSellerOut required
+RatingOut.review_text null or string required
+RatingOut.stars integer required
+ReportCreate.note null or string
+ReportCreate.reason_code ReportReason required
+ReportCreate.target_id uuid required
+ReportCreate.target_type ReportTargetType required
+ReportOut.created_at date-time required
+ReportOut.id uuid required
+ReportOut.note null or string required
+ReportOut.reason_code ReportReason required
+ReportOut.reporter ListingSellerOut required
+ReportOut.resolution_note null or string required
+ReportOut.resolved_at date-time or null required
+ReportOut.resolved_by ListingSellerOut or null required
+ReportOut.status ReportStatus required
+ReportOut.target_id uuid required
+ReportOut.target_label string required
+ReportOut.target_type ReportTargetType required
+ReportReason = counterfeit
+ReportReason = harassment
+ReportReason = inappropriate_content
+ReportReason = other
+ReportReason = scam_fraud
+ReportReason = spam
+ReportStatus = pending
+ReportStatus = resolved_banned
+ReportStatus = resolved_dismissed
+ReportStatus = resolved_removed
+ReportStatus = resolved_warned
+ReportTargetType = listing
+ReportTargetType = shop
+ReportTargetType = user
+ResendOtpRequest.email email required
+ResetPasswordRequest.new_password string required
+ResetPasswordRequest.token string required
+ResolveReportRequest.action string required
+ResolveReportRequest.resolution_note null or string
+SavedToggleOut.saved boolean required
+SectionType = categories
+SectionType = cta
+SectionType = featured_shops
+SectionType = hero
+SectionType = how_it_works
+SectionType = latest_listings
+SectionType = newsletter
+SectionType = reviews
+SectionType = stats
+SectionType = top_products
+SellerReviewsOut.average_rating null or number required
+SellerReviewsOut.breakdown object required
+SellerReviewsOut.rating_count integer required
+SellerReviewsOut.reviews list of RatingOut required
+SellerReviewsOut.target_name string required
+SellerReviewsOut.target_type string required
+SellerReviewsOut.target_url string required
+SendMessageRequest.content string required
+SessionOption.batch integer required
+SessionOption.session string required
+SetUserRoleIn.role UserRole required
+ShopCollaboratorInviteIn.email email required
+ShopCollaboratorOut.created_at date-time required
+ShopCollaboratorOut.id uuid required
+ShopCollaboratorOut.responded_at date-time or null required
+ShopCollaboratorOut.shop_id uuid required
+ShopCollaboratorOut.status string required
+ShopCollaboratorOut.user_avatar_url null or string required
+ShopCollaboratorOut.user_email string required
+ShopCollaboratorOut.user_full_name string required
+ShopCollaboratorOut.user_id uuid required
+ShopCollaboratorRespondIn.accept boolean required
+ShopCreate.description null or string
+ShopCreate.shop_name string required
+ShopCreate.shop_type null or string
+ShopInviteOut.created_at date-time required
+ShopInviteOut.id uuid required
+ShopInviteOut.invited_by_name string required
+ShopInviteOut.shop_id uuid required
+ShopInviteOut.shop_logo_url null or string required
+ShopInviteOut.shop_name string required
+ShopInviteOut.shop_slug string required
+ShopOut.average_rating null or number
+ShopOut.cover_url null or string required
+ShopOut.created_at date-time required
+ShopOut.description null or string required
+ShopOut.follower_count integer
+ShopOut.id uuid required
+ShopOut.is_active boolean
+ShopOut.is_following boolean or null
+ShopOut.listing_count integer
+ShopOut.logo_url null or string required
+ShopOut.owner_id uuid required
+ShopOut.preview_images list of string
+ShopOut.rating_count integer
+ShopOut.shop_name string required
+ShopOut.shop_type null or string required
+ShopOut.slug string required
+ShopStatsOut.active_listings integer required
+ShopStatsOut.average_rating null or number required
+ShopStatsOut.followers integer required
+ShopStatsOut.is_following boolean or null
+ShopStatsOut.rateable_listing RateableListingOut or null
+ShopStatsOut.review_count integer required
+ShopStatsOut.sold_count integer required
+ShopUpdate.cover_url null or string
+ShopUpdate.description null or string
+ShopUpdate.logo_url null or string
+ShopUpdate.shop_name null or string
+ShopUpdate.shop_type null or string
+SignupRequest.department_id uuid required
+SignupRequest.email email required
+SignupRequest.full_name string required
+SignupRequest.hall_id uuid required
+SignupRequest.password string required
+SignupRequest.phone string required
+SignupRequest.registration_no string required
+SignupRequest.session string required
+SignupRequest.student_id string required
+SiteInfoIn.contact_email null or string
+SiteInfoIn.social_links null or object
+SiteInfoIn.whatsapp_number null or string
+SiteInfoOut.contact_email null or string
+SiteInfoOut.logo_url null or string
+SiteInfoOut.social_links object
+SiteInfoOut.whatsapp_number null or string
+TagOut.id uuid required
+TagOut.name string required
+TagOut.usage_count integer required
+TokenResponse.access_token string required
+TokenResponse.auth_provider AuthProvider required
+TokenResponse.avatar_url null or string required
+TokenResponse.batch integer or null required
+TokenResponse.bio null or string required
+TokenResponse.created_at date-time required
+TokenResponse.department DepartmentOut or null required
+TokenResponse.email string required
+TokenResponse.full_name string required
+TokenResponse.hall HallOut or null required
+TokenResponse.id uuid required
+TokenResponse.is_verified boolean required
+TokenResponse.phone null or string required
+TokenResponse.profile_complete boolean required
+TokenResponse.refresh_token string required
+TokenResponse.registration_no null or string required
+TokenResponse.role UserRole required
+TokenResponse.session null or string required
+TokenResponse.student_id null or string required
+TokenResponse.whatsapp_number null or string required
+TopListingOut.id uuid required
+TopListingOut.title string required
+TopListingOut.view_count integer required
+UpdateProfileRequest.bio null or string
+UpdateProfileRequest.full_name string required
+UpdateWhatsAppRequest.whatsapp_number null or string
+UserProfileOut.avatar_url null or string required
+UserProfileOut.average_rating null or number
+UserProfileOut.batch integer or null required
+UserProfileOut.bio null or string required
+UserProfileOut.created_at date-time required
+UserProfileOut.department DepartmentOut or null required
+UserProfileOut.email string required
+UserProfileOut.full_name string required
+UserProfileOut.hall HallOut or null required
+UserProfileOut.id uuid required
+UserProfileOut.phone null or string required
+UserProfileOut.profile_complete boolean required
+UserProfileOut.rating_count integer
+UserProfileOut.recent_ratings list of RatingOut
+UserProfileOut.registration_no null or string required
+UserProfileOut.session null or string required
+UserProfileOut.shops list of ShopOut
+UserProfileOut.student_id null or string required
+UserProfileOut.whatsapp_number null or string required
+UserPublic.auth_provider AuthProvider required
+UserPublic.avatar_url null or string required
+UserPublic.batch integer or null required
+UserPublic.bio null or string required
+UserPublic.created_at date-time required
+UserPublic.department DepartmentOut or null required
+UserPublic.email string required
+UserPublic.full_name string required
+UserPublic.hall HallOut or null required
+UserPublic.id uuid required
+UserPublic.is_verified boolean required
+UserPublic.phone null or string required
+UserPublic.profile_complete boolean required
+UserPublic.registration_no null or string required
+UserPublic.role UserRole required
+UserPublic.session null or string required
+UserPublic.student_id null or string required
+UserPublic.whatsapp_number null or string required
+UserRole = admin
+UserRole = moderator
+UserRole = user
+ValidationError.ctx object
+ValidationError.input any
+ValidationError.loc list of integer or string required
+ValidationError.msg string required
+ValidationError.type string required
+VerifyOtpRequest.email email required
+VerifyOtpRequest.otp string required

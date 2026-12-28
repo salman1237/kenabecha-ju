@@ -8,13 +8,13 @@ Built incrementally, phase by phase; the full history of what was built and why 
 
 | Layer | Tech |
 |---|---|
-| Frontend | Next.js 16 (App Router, TypeScript, Tailwind v4), shadcn/ui on Base UI, Framer Motion |
+| Frontend | Next.js 16 (App Router, TypeScript, Tailwind v4), shadcn/ui on Base UI, CSS animations |
 | Backend | FastAPI (Python 3.12), async SQLAlchemy, Alembic |
 | Database | PostgreSQL 16 (`pg_trgm` for search) |
 | Realtime | WebSockets (chat, typing indicators, read receipts, live notifications) |
 | Auth | JWT access + rotating refresh tokens in httpOnly cookies, plus Google Identity Services (ID-token flow) |
 | i18n | English + Bangla, cookie-driven locale, ~280 translated keys with compile-time key parity |
-| Deploy | Docker Compose, GitHub Actions CI/CD → Dokploy on a self-hosted VPS |
+| Deploy | Docker Compose; Dokploy on a self-hosted VPS deploys every push to `main`, GitHub Actions reports |
 
 ## Features
 
@@ -34,18 +34,22 @@ frontend/    Next.js app — app/, components/, lib/, context/, types/
 docker-compose.yml        local dev (hot reload, bind mounts)
 docker-compose.prod.yml   production target for Dokploy
 DEPLOYMENT.md              VPS + Dokploy + CI/CD setup, in detail
+CLAUDE.md, docs/           how to work on this repo: rules, requirements, design (for people and coding agents)
+feature_list.json          what works, what is next, and the command that proves it
+scripts/                   the checks behind `npm run check`, `test`, `e2e`, `ui` and `verify`
 PLAN.md                    phase-by-phase build log — what shipped, and why
 ```
 
 ## Local development
 
-Requires Docker.
+Requires Docker and Node 22 or newer.
 
 ```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.local.example frontend/.env.local
-docker compose up --build
+npm run setup   # packages, and both env files from their examples
+npm run up      # starts everything and brings the database up to date
 ```
+
+By hand: copy the two example env files, `docker compose up --build`, then `docker compose exec backend alembic upgrade head`. The development image does not migrate by itself.
 
 - Frontend: http://localhost:3000
 - Backend: http://localhost:8000 — interactive API docs at `/docs`
@@ -60,25 +64,24 @@ The first admin account has to be granted directly — either `UPDATE users SET 
 ## Testing
 
 ```bash
-docker compose exec backend python -m pytest -q
+npm run check    # after every change: types, lint, rules, API, state files (about 10 s)
+npm run test     # backend tests on a real Postgres, split over four databases
+npm run e2e      # production images: people sign up, sell, chat and rate, then every page opens in Chrome
+npm run verify   # all of it, before a push to main
 ```
 
-231 tests, run against a real Postgres database (not SQLite — the schema leans on native enums, trigram indexes, and Postgres-specific constraint syntax that a SQLite stand-in would silently let through). Each test runs inside a savepoint that's rolled back afterward, so the suite doesn't need a reset step between runs.
-
-```bash
-docker compose exec frontend npx tsc --noEmit   # typecheck
-docker compose exec frontend npx eslint .        # lint
-```
+The tests run against a real Postgres database (not SQLite: the schema leans on native enums, trigram indexes and Postgres-specific constraint syntax that a SQLite stand-in would silently let through). Each test runs inside a savepoint that is rolled back afterwards. Nothing touches your development data.
 
 ## Deployment
 
-Production runs on a self-hosted VPS behind [Dokploy](https://dokploy.com), with GitHub Actions gating every deploy on the test suite:
+Production runs on a self-hosted VPS behind [Dokploy](https://dokploy.com). A push to `main` starts two things at once:
 
 ```
-push to main → CI (migrations, drift check, 231 tests, typecheck, build) → Dokploy rebuild → health check
+push to main ─┬─ Dokploy: rebuild → migrate → health check → live
+              └─ GitHub Actions: migrations, drift check, tests, typecheck, build → a report
 ```
 
-A failing check never reaches the server. `entrypoint.sh` runs `alembic upgrade head` before the app starts serving, so a deploy can never ship against an unmigrated schema. See [DEPLOYMENT.md](DEPLOYMENT.md) for the full VPS setup — DNS, Dokploy configuration, environment variables, backups, and the CI/CD pipeline in detail.
+A red report does not stop the deploy, so run `npm run verify` before pushing. `entrypoint.sh` runs `alembic upgrade head` before the app starts serving, so a deploy can never ship against an unmigrated schema. See [DEPLOYMENT.md](DEPLOYMENT.md) for the full VPS setup — DNS, Dokploy configuration, environment variables, backups, and the CI/CD pipeline in detail.
 
 ## More detail
 

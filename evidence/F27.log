@@ -1,0 +1,14 @@
+$ npm run ui -- /shops /shops/:shop /posts /posts/:post /profile/:seller
+2026-12-28T03:29:57.330Z  commit 7725215 + uncommitted changes
+
+> ui
+> node scripts/ui.mjs /shops /shops/:shop /posts /posts/:post /profile/:seller
+
+building and starting the production images...
+ok    /shops
+ok    /shops/:shop
+ok    /posts
+ok    /posts/:post
+ok    /profile/:seller
+
+5 pages follow docs/Design.md. Pictures: runs/ui/ - now compare them with the approved design.

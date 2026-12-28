@@ -1,181 +1,147 @@
 "use client";
 
+import { Award, Handshake, PackageX, Pause, Star, Store, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
+import { ListingPrice } from "@/components/listings/ListingPrice";
 import { SaveButton } from "@/components/listings/SaveButton";
-import { Badge } from "@/components/ui/badge";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
-import type { Listing } from "@/types/api";
+import type { Listing, ListingStatus } from "@/types/api";
 
-function TopBadge() {
+const STATUS_ICONS: Record<Exclude<ListingStatus, "active">, LucideIcon> = {
+  sold: Handshake,
+  out_of_stock: PackageX,
+  paused: Pause,
+  expired: Pause,
+  removed: PackageX,
+};
+
+/** One word in the corner of the photo. What is gone matters most, then a promotion that runs now. */
+function Flag({ listing, className }: { listing: Listing; className?: string }) {
   const { t } = useLanguage();
+  const [Icon, text] =
+    listing.status !== "active"
+      ? [STATUS_ICONS[listing.status], t.statuses[listing.status]]
+      : listing.is_featured
+        ? [Star, t.listing.featured]
+        : listing.is_top
+          ? [Award, t.listing.top]
+          : [];
+  if (!Icon) return null;
   return (
-    <Badge className="absolute left-2 top-2 bg-gradient-to-r from-amber-500 to-emerald-600 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
-      ★ {t.listing.top}
-    </Badge>
-  );
-}
-
-function FeaturedBadge() {
-  const { t } = useLanguage();
-  return (
-    <Badge className="absolute left-2 top-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
-      ✦ {t.listing.featured}
-    </Badge>
-  );
-}
-
-/** Only one corner badge fits, and a live promotion is the more current
- *  signal than the permanent `is_top` flag, so it wins when both are set. */
-function PromoBadge({ listing }: { listing: Listing }) {
-  if (listing.is_featured) return <FeaturedBadge />;
-  if (listing.is_top) return <TopBadge />;
-  return null;
-}
-
-function ViewCount({ count }: { count: number }) {
-  const { fmt, t } = useLanguage();
-  // Hidden at zero: "0 views" on a fresh listing reads as a failure rather
-  // than as an absence of data.
-  if (count < 1) return null;
-  return (
-    <span title={`${fmt.number(count)} ${count === 1 ? t.common.view : t.common.views}`}>
-      👁 {fmt.number(count)}
+    <span
+      className={cn(
+        "absolute z-1 inline-flex h-[30px] items-center gap-[5px] rounded-[9px] bg-ink pt-0.5 pr-[11px] pl-2 text-sm font-[580] text-page",
+        className,
+      )}
+    >
+      <Icon className="-mt-0.5 size-[17px] text-pollen dark:text-[#7a5b00]" aria-hidden="true" />
+      {text}
     </span>
   );
 }
 
-function StatusBadge({ status }: { status: Listing["status"] }) {
-  const { t } = useLanguage();
-  return (
-    <Badge variant="secondary" className="absolute right-2 top-2 text-[10px]">
-      {t.statuses[status]}
-    </Badge>
-  );
-}
+const titleLink =
+  "outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-offset-4 focus-visible:after:outline-sky";
 
-/** listing.price is already synced server-side to the minimum variant
- *  price whenever a listing has options — this just adds the "From" cue. */
-function displayPrice(
-  listing: Listing,
-  fmt: ReturnType<typeof useLanguage>["fmt"],
-  t: ReturnType<typeof useLanguage>["t"]
-) {
-  const price = fmt.price(listing.price, listing.price_type, listing.unit);
-  return listing.variants.length > 0 ? `${t.listing.fromPricePrefix}${price}` : price;
-}
-
-function OptionsCount({ count }: { count: number }) {
-  const { fmt, t } = useLanguage();
-  if (count < 1) return null;
-  return (
-    <Badge variant="outline" className="text-[10px]">
-      {fmt.number(count)} {t.listing.optionsLabel}
-    </Badge>
-  );
-}
-
+/** A listing in a grid, or as a row in the list view of the browse page. */
 export function ListingCard({
   listing,
-  variant = "grid",
+  view = "grid",
+  sizes,
+  eager,
 }: {
   listing: Listing;
-  /** `list` is the horizontal row used by the browse page's list view. */
-  variant?: "grid" | "list";
+  view?: "grid" | "list";
+  /** How wide the photo is, when the grid is not one of ours. */
+  sizes?: string;
+  /** For the first cards of a page, whose photos are on screen at once. */
+  eager?: boolean;
 }) {
   const { t, fmt } = useLanguage();
-  const image = listing.images[0];
-  const price = displayPrice(listing, fmt, t);
+  const { shop, variants } = listing;
+  const gone = listing.status !== "active";
 
-  if (variant === "list") {
-    return (
-      <Link
-        href={`/listings/${listing.id}`}
-        className="group flex gap-4 rounded-2xl border border-emerald-500/15 bg-card/60 p-3 shadow-[var(--shadow-soft-xs)] backdrop-blur-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-500/40 hover:shadow-[var(--shadow-soft-md)] dark:border-emerald-400/15 dark:hover:border-emerald-400/40"
-      >
-        <div className="relative size-28 shrink-0 overflow-hidden rounded-xl sm:size-32">
-          <SmartImage
-            src={image?.image_url}
-            alt={listing.title}
-            className="transition-transform duration-500 group-hover:scale-105"
-          />
-          <PromoBadge listing={listing} />
-        </div>
+  const facts = [
+    shop
+      ? variants.length > 0 && fmt.count(variants.length, t.counts.options)
+      : t.conditions[listing.condition],
+    listing.pickup_address || t.common[listing.fulfillment_type],
+    listing.price_type === "negotiable" && t.common.negotiable,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-        <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
-          <div className="flex items-start justify-between gap-3">
-            <p className="truncate font-semibold transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
-              {listing.title}
-            </p>
-            {listing.status !== "active" && (
-              <Badge variant="secondary" className="shrink-0 text-[10px]">
-                {t.statuses[listing.status]}
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <p className="font-bold text-emerald-600 dark:text-emerald-400">{price}</p>
-            <OptionsCount count={listing.variants.length} />
-          </div>
-          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-            {listing.description}
-          </p>
-          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-muted-foreground">
-            <span>{listing.shop ? t.conditions.new : t.conditions[listing.condition]}</span>
-            <span>{t.common[listing.fulfillment_type]}</span>
-            {listing.shop && <span className="truncate">🏪 {listing.shop.shop_name}</span>}
-            <ViewCount count={listing.view_count} />
-          </div>
-        </div>
-      </Link>
-    );
-  }
+  const from = shop ? (
+    <>
+      <Store className="size-[17px] shrink-0" aria-hidden="true" />
+      <span className="truncate">{shop.shop_name}</span>
+    </>
+  ) : (
+    // A minute may pass between the server and the browser.
+    <span className="truncate text-ink2" suppressHydrationWarning>
+      {listing.seller.full_name} · {fmt.relativeTime(listing.created_at)}
+    </span>
+  );
 
-  return (
-    <Link
-      href={`/listings/${listing.id}`}
+  const photo = (
+    <SmartImage
+      src={listing.images[0]?.image_url}
+      alt=""
+      eager={eager}
+      sizes={sizes ?? (view === "grid" ? "(max-width: 820px) 50vw, 310px" : "150px")}
       className={cn(
-        "group flex flex-col gap-2 rounded-xl border border-emerald-500/15 bg-card/60 p-2.5 shadow-[var(--shadow-soft-xs)] backdrop-blur-xs transition-all duration-300",
-        "hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-[var(--shadow-soft-lg)]",
-        "dark:border-emerald-400/15 dark:hover:border-emerald-400/40"
+        "transition-transform duration-600 ease-glide group-hover/card:scale-[1.045]",
+        gone && "opacity-55",
       )}
-    >
-      <div className="relative aspect-square w-full overflow-hidden rounded-lg">
-        <SmartImage
-          src={image?.image_url}
-          alt={listing.title}
-          className="transition-transform duration-500 group-hover:scale-108"
+    />
+  );
+
+  if (view === "list")
+    return (
+      <article className="group/card relative grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3.5 rounded-[20px] bg-surface p-2.5 pr-[58px] md:grid-cols-[9.25rem_minmax(0,1fr)_auto] md:gap-x-[22px] md:p-3 md:pr-[76px]">
+        <span className="row-span-2 block aspect-square overflow-hidden rounded-md md:row-span-1">{photo}</span>
+        <Flag listing={listing} className="top-3.5 left-3.5 md:top-5 md:left-5" />
+        <div className="min-w-0 max-md:order-last">
+          <h3 className="line-clamp-2 leading-[1.32] font-semibold md:text-lg">
+            <Link href={`/listings/${listing.id}`} className={titleLink}>
+              {listing.title}
+            </Link>
+          </h3>
+          <p className="mt-[3px] line-clamp-2 text-sm text-ink2">{facts}</p>
+          <p className="mt-[5px] flex min-w-0 items-center gap-1.5 text-sm">{from}</p>
+          <p className="mt-2 line-clamp-1 text-sm text-ink2 max-md:hidden">{listing.description}</p>
+        </div>
+        <ListingPrice
+          listing={listing}
+          className="self-end justify-self-start group-hover/card:animate-swing max-md:mb-1.5 md:self-center"
         />
-        <PromoBadge listing={listing} />
-        {listing.status !== "active" && <StatusBadge status={listing.status} />}
         <SaveButton
           listingId={listing.id}
-          className={cn(
-            "absolute bottom-2 right-2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100",
-            // Always visible on touch devices, where there's no hover to reveal it.
-            "[@media(hover:none)]:opacity-100"
-          )}
+          title={listing.title}
+          className="top-1/2 right-2 -mt-[22px] md:right-4"
         />
-      </div>
-      <div className="flex flex-col gap-1 px-1 pb-1">
-        <p className="truncate text-sm font-semibold transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+      </article>
+    );
+
+  return (
+    <article className="group/card relative flex min-w-0 flex-col">
+      <span className="block aspect-square overflow-hidden rounded-2xl">{photo}</span>
+      <Flag listing={listing} className="top-3.5 left-3" />
+      <ListingPrice
+        listing={listing}
+        className="z-1 -mt-5 ml-2 self-start group-hover/card:animate-swing md:-mt-[22px] md:ml-2.5"
+      />
+      <h3 className="mt-[11px] line-clamp-2 leading-[1.32] font-semibold">
+        <Link href={`/listings/${listing.id}`} className={titleLink}>
           {listing.title}
-        </p>
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{price}</p>
-          <span className="shrink-0 text-[11px] text-muted-foreground">
-            <ViewCount count={listing.view_count} />
-          </span>
-        </div>
-        {listing.variants.length > 0 && (
-          <OptionsCount count={listing.variants.length} />
-        )}
-        {listing.shop && (
-          <p className="truncate text-[11px] text-muted-foreground">🏪 {listing.shop.shop_name}</p>
-        )}
-      </div>
-    </Link>
+        </Link>
+      </h3>
+      <p className="mt-[3px] line-clamp-2 text-sm text-ink2">{facts}</p>
+      <p className="mt-[5px] flex min-w-0 items-center gap-1.5 text-sm">{from}</p>
+      <SaveButton listingId={listing.id} title={listing.title} className="top-2.5 right-2.5" />
+    </article>
   );
 }

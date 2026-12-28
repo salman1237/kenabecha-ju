@@ -1,39 +1,48 @@
-"use client";
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 
-import { ShieldCheck } from "lucide-react";
-import Link from "next/link";
-
-import { AnimatedButton } from "@/components/ui/AnimatedButton";
-import { useAuth } from "@/context/AuthContext";
-import { useLanguage } from "@/context/LanguageContext";
+import { SignedOut } from "@/components/auth/SignedOut";
+import { ButtonLink } from "@/components/ui/button";
+import { getTexts } from "@/lib/i18n/server";
 import { sectionCopy, sectionDefaults } from "@/lib/sectionCopy";
 
-import { SectionShell } from "./SectionShell";
 import type { SectionProps } from "./types";
 
-export function CtaSection({ section }: SectionProps) {
-  const { user, isLoading } = useAuth();
-  const { t, locale } = useLanguage();
+/** The invitation to join. Members do not see it, whatever the admin has switched on. */
+export async function CtaSection({ section }: SectionProps) {
+  const { locale, t } = await getTexts();
   const copy = sectionCopy(section, locale, sectionDefaults("cta", t));
 
-  // Asking a signed-in member to sign up is noise, so this hides itself for
-  // them regardless of whether the admin has the section switched on.
-  if (isLoading || user) return null;
-
   return (
-    <SectionShell width="narrow">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 p-8 text-center text-white shadow-2xl">
-        <div className="relative z-10 flex flex-col items-center gap-4">
-          <ShieldCheck className="size-12 text-emerald-400" />
-          <h2 className="text-3xl font-bold tracking-tight">{copy("title")}</h2>
-          <p className="max-w-md text-sm leading-relaxed text-emerald-100/80">
-            {copy("subtitle")}
-          </p>
-          <AnimatedButton className="mt-2 rounded-xl bg-emerald-500 px-6 py-2.5 font-bold text-slate-950 shadow-lg hover:bg-emerald-400">
-            <Link href="/signup">{copy("button")}</Link>
-          </AnimatedButton>
+    <SignedOut>
+      <section className="wrap">
+        <div className="grid items-center overflow-hidden rounded-3xl bg-flower text-on-flower md:grid-cols-2 md:rounded-[32px]">
+          <div className="p-7 md:p-16">
+            <h2 className="t-display text-[clamp(2.125rem,4vw,3.5rem)]!">{copy("title")}</h2>
+            <p className="mt-3.5 max-w-[460px] text-[1.1875rem]">{copy("subtitle")}</p>
+            <ButtonLink href="/signup" size="lg" className="light mt-7 bg-surface text-ink hover:bg-sunk">
+              {copy("button")}
+              <ArrowRight aria-hidden="true" />
+            </ButtonLink>
+          </div>
+          <div className="relative h-[340px] md:h-full md:min-h-[394px]" aria-hidden="true">
+            <Image
+              src="/drawings/trunk.svg"
+              alt=""
+              width={293}
+              height={293}
+              className="absolute top-[42px] left-[4%] w-[46%] rotate-[-7deg] rounded-[20px]"
+            />
+            <Image
+              src="/drawings/fan.svg"
+              alt=""
+              width={293}
+              height={293}
+              className="absolute top-[92px] left-[48%] w-[46%] rotate-6 rounded-[20px]"
+            />
+          </div>
         </div>
-      </div>
-    </SectionShell>
+      </section>
+    </SignedOut>
   );
 }

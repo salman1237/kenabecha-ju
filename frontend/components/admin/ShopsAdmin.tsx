@@ -1,0 +1,137 @@
+"use client";
+
+import { CircleCheck, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+
+import { BulkButtons } from "@/components/admin/BulkBar";
+import { type Column, DataTable } from "@/components/admin/DataTable";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Status } from "@/components/ui/status";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { useLanguage } from "@/context/LanguageContext";
+import { useAdminList } from "@/hooks/useAdminList";
+import { listAdminShops, removeAdminShop } from "@/lib/api/admin";
+import { bulkRemoveShops } from "@/lib/api/dashboard-admin";
+import type { Shop } from "@/types/api";
+
+export function ShopsAdmin() {
+  const { t, fmt } = useLanguage();
+  const list = useAdminList<Shop>(listAdminShops);
+  const [type, setType] = useState("");
+  const types = [...new Set((list.rows ?? []).flatMap((s) => s.shop_type ?? []))].sort();
+
+  const columns = useMemo<Column<Shop>[]>(
+    () => [
+      {
+        key: "name",
+        header: t.admin.shop,
+        value: (s) => s.shop_name,
+        className: "lg:w-[34%]",
+        cell: (s) => {
+          const name = (
+            <>
+              <UserAvatar shop name={s.shop_name} avatarUrl={s.logo_url} className="size-12" />
+              <span className="min-w-0 font-semibold wrap-break-word underline-offset-4 group-hover/row:underline">
+                {s.shop_name}
+              </span>
+            </>
+          );
+          // The page of a removed shop is gone.
+          return s.is_active ? (
+            <Link href={`/shops/${s.slug}`} className="group/row flex min-w-0 items-center gap-3">
+              {name}
+            </Link>
+          ) : (
+            <span className="flex min-w-0 items-center gap-3">{name}</span>
+          );
+        },
+      },
+      {
+        key: "type",
+        header: t.admin.category,
+        value: (s) => s.shop_type ?? "",
+        cell: (s) => s.shop_type ?? <span className="text-ink2">{t.admin.none}</span>,
+      },
+      { key: "listings", header: t.admin.listings, value: (s) => s.listing_count, right: true, cell: (s) => fmt.number(s.listing_count) },
+      { key: "opened", header: t.admin.opened, value: (s) => s.created_at, cell: (s) => fmt.date(s.created_at) },
+      {
+        key: "status",
+        header: t.dashboard.status,
+        value: (s) => (s.is_active ? t.admin.open : t.statuses.removed),
+        cell: (s) =>
+          s.is_active ? (
+            <Status tone="ok" icon={CircleCheck}>
+              {t.admin.open}
+            </Status>
+          ) : (
+            <Status tone="no" icon={Trash2}>
+              {t.statuses.removed}
+            </Status>
+          ),
+      },
+    ],
+    [t, fmt],
+  );
+
+  return (
+    <DataTable
+      {...list}
+      title={t.admin.shops}
+      onRetry={list.load}
+      onMore={list.more}
+      columns={columns}
+      nameOf={(s) => s.shop_name}
+      searchLabel={t.admin.searchShops}
+      searchIn={(s) => `${s.shop_name} ${s.shop_type ?? ""}`}
+      filter={{
+        on: !!type,
+        keep: type ? (s) => s.shop_type === type : undefined,
+        node: (
+          <NativeSelect
+            aria-label={t.admin.category}
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            wrapperClassName="flex-[0_1_210px]"
+          >
+            <option value="">{t.admin.anyCategory}</option>
+            {types.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </NativeSelect>
+        ),
+      }}
+      exportName="shops"
+      selection={(chosen, clear) => (
+        <BulkButtons
+          ids={chosen.map((s) => s.id)}
+          clear={clear}
+          onDone={list.load}
+          actions={[
+            {
+              label: t.admin.remove,
+              icon: Trash2,
+              run: bulkRemoveShops,
+              confirm: { title: fmt.count(chosen.length, t.admin.removeShops), body: t.admin.removeShopBody },
+            },
+          ]}
+        />
+      )}
+      actions={(s) =>
+        s.is_active && (
+          <ConfirmButton
+            variant="outline"
+            size="sm"
+            title={t.admin.removeQuestion.replace("{title}", s.shop_name)}
+            body={t.admin.removeShopBody}
+            action={t.admin.remove}
+            onConfirm={async () => list.patch(await removeAdminShop(s.id))}
+          >
+            {t.admin.remove}
+          </ConfirmButton>
+        )
+      }
+    />
+  );
+}

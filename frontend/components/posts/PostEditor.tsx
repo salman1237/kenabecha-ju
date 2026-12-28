@@ -4,11 +4,11 @@ import { Color } from "@tiptap/extension-color";
 import { FontFamily } from "@tiptap/extension-font-family";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { TextStyle } from "@tiptap/extension-text-style";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
-import { Baseline, Bold, ChevronDown, Italic, Type, Underline as UnderlineIcon } from "lucide-react";
-import { useEffect } from "react";
+import { Bold, Check, ChevronDown, Italic, Palette, Type, Underline } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,42 +16,47 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Toggle } from "@/components/ui/toggle";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
-/** Kept in lockstep with `ALLOWED_TAGS`/CSS allow-list in the backend's
- *  `sanitize_post_html` — every mark the toolbar can produce has to survive
- *  the server's sanitizer, or the editor would be lying about what sticks. */
-const FONT_OPTIONS: { label: string; value: string | null }[] = [
-  { label: "Default", value: null },
-  { label: "Serif", value: "Georgia, 'Times New Roman', serif" },
-  { label: "Monospace", value: "'Courier New', ui-monospace, monospace" },
-  { label: "Rounded", value: "'Comic Sans MS', 'Comic Sans', cursive" },
-];
+/**
+ * What the toolbar makes has to pass `sanitize_post_html` on the server, or it would be gone after saving. The
+ * colours are also in `lib/postText.tsx` and `globals.css`, where each has a shade for the dark.
+ */
+const FONTS = [
+  ["normal", null],
+  ["serif", "Georgia, 'Times New Roman', serif"],
+  ["mono", "'Courier New', ui-monospace, monospace"],
+  ["rounded", "'Comic Sans MS', 'Comic Sans', cursive"],
+] as const;
+const COLOURS = [
+  ["normal", null, "var(--ink)"],
+  ["green", "#059669", "var(--leaf)"],
+  ["red", "#dc2626", "var(--brick)"],
+  ["blue", "#2563eb", "var(--sky)"],
+  ["amber", "#d97706", "var(--amber)"],
+  ["violet", "#7c3aed", "var(--plum)"],
+] as const;
 
-const COLOR_OPTIONS: { label: string; value: string | null; swatch: string }[] = [
-  { label: "Default", value: null, swatch: "var(--foreground)" },
-  { label: "Emerald", value: "#059669", swatch: "#059669" },
-  { label: "Red", value: "#dc2626", swatch: "#dc2626" },
-  { label: "Blue", value: "#2563eb", swatch: "#2563eb" },
-  { label: "Amber", value: "#d97706", swatch: "#d97706" },
-  { label: "Violet", value: "#7c3aed", swatch: "#7c3aed" },
-];
-
+/** Where the text of a post is written. It gives back HTML with only these few styles in it. */
 export function PostEditor({
   value,
   onChange,
-  placeholder = "Write something that'll make people stop scrolling…",
+  label,
+  error,
 }: {
+  /** The text to start with. Later changes come from here, not from outside. */
   value: string;
   onChange: (html: string) => void;
-  placeholder?: string;
+  label: string;
+  /** The id of the error below, when there is one. */
+  error?: string;
 }) {
+  const { t } = useLanguage();
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
       StarterKit.configure({
-        // Everything below renders a tag the sanitizer strips on save — off,
-        // so the editor never lets a seller build formatting that vanishes.
         heading: false,
         bulletList: false,
         orderedList: false,
@@ -67,137 +72,99 @@ export function PostEditor({
       TextStyle,
       Color,
       FontFamily,
-      Placeholder.configure({ placeholder }),
+      Placeholder.configure({ placeholder: t.posts.textExample }),
     ],
     content: value,
     editorProps: {
       attributes: {
-        class:
-          "min-h-32 rounded-b-xl px-3 py-2.5 text-sm leading-relaxed focus:outline-none [&_p]:my-1.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0",
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": label,
+        class: "post-editor min-h-36 px-4 pt-3.5 pb-3 leading-relaxed outline-none [&_p+p]:mt-3",
       },
     },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   });
+  const now = useEditorState({
+    editor,
+    selector: ({ editor }) =>
+      editor && {
+        bold: editor.isActive("bold"),
+        italic: editor.isActive("italic"),
+        underline: editor.isActive("underline"),
+        font: FONTS.find(([, css]) => css && editor.isActive("textStyle", { fontFamily: css }))?.[0] ?? "normal",
+        colour: COLOURS.find(([, hex]) => hex && editor.isActive("textStyle", { color: hex }))?.[0] ?? "normal",
+      },
+  });
 
-  // Only pushed back into the editor when it actually diverges (e.g. a form
-  // reset loading a different post) — syncing on every render would fight
-  // the user's own typing and reset the cursor to the start.
-  useEffect(() => {
-    if (editor && value !== editor.getHTML()) {
-      editor.commands.setContent(value, { emitUpdate: false });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, editor]);
+  // Nothing is reported before the first change, so until then the text is plain.
+  const state = now ?? { bold: false, italic: false, underline: false, font: "normal" as const, colour: "normal" as const };
 
-  if (!editor) {
-    return <div className="h-40 animate-pulse rounded-xl border border-border bg-muted/40" />;
-  }
+  if (!editor) return <div className="shimmer h-[204px] rounded-lg" aria-busy="true" />;
 
-  const activeFont = FONT_OPTIONS.find(
-    (f) => f.value && editor.isActive("textStyle", { fontFamily: f.value })
+  const run = () => editor.chain().focus();
+  const words = t.posts.editor;
+  const menu = (icon: React.ReactNode, text: string, items: React.ReactNode) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="sm" className="px-3" />}>
+        {icon}
+        <span className="max-md:sr-only">{text}</span>
+        <ChevronDown className="size-4" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">{items}</DropdownMenuContent>
+    </DropdownMenu>
   );
-  const activeColor = COLOR_OPTIONS.find(
-    (c) => c.value && editor.isActive("textStyle", { color: c.value })
-  );
+  const chosen = <Check className="ml-auto text-leaf" aria-hidden="true" />;
 
   return (
-    <div className="rounded-xl border border-border bg-card/60 shadow-[var(--shadow-soft-xs)]">
-      <div className="flex flex-wrap items-center gap-1 border-b border-border/70 p-1.5">
-        <Toggle
-          size="sm"
-          pressed={editor.isActive("bold")}
-          onPressedChange={() => editor.chain().focus().toggleBold().run()}
-          aria-label="Bold"
-        >
-          <Bold />
+    <div
+      className={cn(
+        "rounded-lg border-[1.5px] border-ctl bg-surface transition-[border-color] duration-150 focus-within:border-transparent focus-within:outline-3 focus-within:outline-offset-1 focus-within:outline-sky hover:border-ink",
+        error && "border-2 border-brick",
+      )}
+    >
+      <div role="group" aria-label={words.tools} className="flex flex-wrap items-center gap-0.5 border-b border-line p-1.5">
+        <Toggle pressed={state.bold} onPressedChange={() => run().toggleBold().run()} aria-label={words.bold}>
+          <Bold aria-hidden="true" />
+        </Toggle>
+        <Toggle pressed={state.italic} onPressedChange={() => run().toggleItalic().run()} aria-label={words.italic}>
+          <Italic aria-hidden="true" />
         </Toggle>
         <Toggle
-          size="sm"
-          pressed={editor.isActive("italic")}
-          onPressedChange={() => editor.chain().focus().toggleItalic().run()}
-          aria-label="Italic"
+          pressed={state.underline}
+          onPressedChange={() => run().toggleUnderline().run()}
+          aria-label={words.underline}
         >
-          <Italic />
+          <Underline aria-hidden="true" />
         </Toggle>
-        <Toggle
-          size="sm"
-          pressed={editor.isActive("underline")}
-          onPressedChange={() => editor.chain().focus().toggleUnderline().run()}
-          aria-label="Underline"
-        >
-          <UnderlineIcon />
-        </Toggle>
-
-        <div className="mx-1 h-5 w-px bg-border" />
-
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-              />
-            }
-          >
-            <Type className="size-3.5" />
-            {activeFont?.label ?? "Font"}
-            <ChevronDown className="size-3" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {FONT_OPTIONS.map((f) => (
-              <DropdownMenuItem
-                key={f.label}
-                style={f.value ? { fontFamily: f.value } : undefined}
-                onClick={() =>
-                  f.value
-                    ? editor.chain().focus().setFontFamily(f.value).run()
-                    : editor.chain().focus().unsetFontFamily().run()
-                }
-              >
-                {f.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-              />
-            }
-          >
-            <Baseline className="size-3.5" style={{ color: activeColor?.swatch }} />
-            {activeColor?.label ?? "Colour"}
-            <ChevronDown className="size-3" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {COLOR_OPTIONS.map((c) => (
-              <DropdownMenuItem
-                key={c.label}
-                onClick={() =>
-                  c.value
-                    ? editor.chain().focus().setColor(c.value).run()
-                    : editor.chain().focus().unsetColor().run()
-                }
-              >
-                <span
-                  className={cn(
-                    "inline-block size-3 rounded-full border border-border/70",
-                    !c.value && "border-dashed"
-                  )}
-                  style={{ background: c.value ?? "transparent" }}
-                />
-                {c.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <span className="mx-1.5 h-7 w-px bg-line" aria-hidden="true" />
+        {menu(
+          <Type aria-hidden="true" />,
+          state.font === "normal" ? words.font : words[state.font],
+          FONTS.map(([key, css]) => (
+            <DropdownMenuItem
+              key={key}
+              style={{ fontFamily: css ?? undefined }}
+              onClick={() => (css ? run().setFontFamily(css) : run().unsetFontFamily()).run()}
+            >
+              {words[key]}
+              {state.font === key && chosen}
+            </DropdownMenuItem>
+          )),
+        )}
+        {menu(
+          <Palette aria-hidden="true" style={{ color: COLOURS.find(([key]) => key === state.colour)?.[2] }} />,
+          state.colour === "normal" ? words.colour : words[state.colour],
+          COLOURS.map(([key, hex, shade]) => (
+            <DropdownMenuItem key={key} onClick={() => (hex ? run().setColor(hex) : run().unsetColor()).run()}>
+              <span className="size-[18px] rounded-full" style={{ background: shade }} aria-hidden="true" />
+              {words[key]}
+              {state.colour === key && chosen}
+            </DropdownMenuItem>
+          )),
+        )}
       </div>
-
-      <EditorContent editor={editor} />
+      <EditorContent editor={editor} aria-describedby={error} />
     </div>
   );
 }

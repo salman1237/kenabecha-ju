@@ -14,18 +14,6 @@ export function mediaUrl(path: string) {
   return path;
 }
 
-export function formatPrice(
-  price: string | null,
-  priceType: "fixed" | "negotiable" | "free",
-  unit?: string | null
-) {
-  if (priceType === "free") return "Free";
-  if (price === null) return "";
-  let amount = `৳${Number(price).toLocaleString()}`;
-  if (unit) amount += `/${unit}`;
-  return priceType === "negotiable" ? `${amount} (negotiable)` : amount;
-}
-
 function toBangladeshDigits(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   if (digits.startsWith("880")) return digits;
@@ -43,10 +31,3 @@ export function toWhatsAppHref(phone: string, text?: string) {
   const query = text ? `?text=${encodeURIComponent(text)}` : "";
   return `https://wa.me/${digits}${query}`;
 }
-
-export const CONDITION_LABELS: Record<string, string> = {
-  new: "New",
-  used_like_new: "Used - Like New",
-  used_good: "Used - Good",
-  used_fair: "Used - Fair",
-};

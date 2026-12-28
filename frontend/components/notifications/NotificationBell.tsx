@@ -1,123 +1,170 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import {
+  Bell,
+  CheckCheck,
+  CircleX,
+  Flag,
+  MessageCircle,
+  Newspaper,
+  Package,
+  Star,
+  Store,
+  TriangleAlert,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { useLanguage } from "@/context/LanguageContext";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Count } from "@/components/ui/count";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { IconTile } from "@/components/ui/icon-tile";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { Tone } from "@/components/ui/status";
+import { useLanguage } from "@/context/LanguageContext";
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from "@/lib/api/notifications";
+import { cn } from "@/lib/utils";
 import { wsClient } from "@/lib/ws/client";
 import type { Notification } from "@/types/api";
+
+/** One that a newer server sends, and this page does not know yet, still shows, with a bell. */
+const LOOKS: Record<Notification["type"], [LucideIcon, Tone]> = {
+  new_message: [MessageCircle, "hot"],
+  new_rating: [Star, "warn"],
+  restock_available: [Package, "ok"],
+  shop_new_post: [Newspaper, "info"],
+  shop_collaborator_invite: [Store, "info"],
+  shop_collaborator_responded: [Users, "ok"],
+  post_rejected: [CircleX, "no"],
+  listing_removed: [CircleX, "no"],
+  shop_removed: [CircleX, "no"],
+  listing_reported: [Flag, "no"],
+  shop_reported: [Flag, "no"],
+  warning: [TriangleAlert, "no"],
+};
+
+const rowClass =
+  "grid w-full grid-cols-[2.75rem_minmax(0,1fr)_0.75rem] items-start gap-3.5 px-5 py-3.5 text-left transition-colors hover:bg-page";
 
 export function NotificationBell() {
   const { t, fmt } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState<Notification[] | null>(null);
+  const [unread, setUnread] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const known = useRef(new Set<string>());
 
-  const load = () => {
-    getNotifications().then((data) => {
-      setNotifications(data.items);
-      setUnreadCount(data.unread_count);
-    });
-  };
-
-  useEffect(load, []);
+  const load = () =>
+    getNotifications()
+      .then((data) => {
+        data.items.forEach((n) => known.current.add(n.id));
+        setItems(data.items);
+        setUnread(data.unread_count);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
 
   useEffect(() => {
+    load();
     return wsClient.on((event) => {
-      if (event.type !== "notification") return;
-      setNotifications((prev) => [event.notification, ...prev].slice(0, 30));
-      setUnreadCount((prev) => prev + 1);
+      // After an outage on the server one can arrive late, when the list has it already.
+      if (event.type !== "notification" || known.current.has(event.notification.id)) return;
+      known.current.add(event.notification.id);
+      setItems((before) => [event.notification, ...(before ?? [])].slice(0, 30));
+      setUnread((n) => n + 1);
     });
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, [open]);
-
-  const onNotificationClick = async (n: Notification) => {
-    if (!n.is_read) {
-      setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-      markNotificationRead(n.id).catch(() => {});
-    }
+  const read = (n: Notification) => {
     setOpen(false);
+    if (n.is_read) return;
+    setItems((before) => before?.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)) ?? null);
+    setUnread((count) => Math.max(0, count - 1));
+    markNotificationRead(n.id).catch(() => {});
   };
 
-  const onMarkAllRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-    setUnreadCount(0);
-    await markAllNotificationsRead().catch(() => {});
+  const readAll = () => {
+    setItems((before) => before?.map((n) => ({ ...n, is_read: true })) ?? null);
+    setUnread(0);
+    markAllNotificationsRead().catch(() => {});
   };
 
   return (
-    <div ref={containerRef} className="relative">
-      <Button variant="ghost" size="icon" className="relative" onClick={() => setOpen((v) => !v)} aria-label={t.nav.notifications}>
-        <Bell className="size-4.5" />
-        {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-medium text-white">
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
-        )}
-      </Button>
-
-      {open && (
-        // Fixed and viewport-clamped below `sm`: `w-80` anchored to the
-        // button's own `right-0` overflows off the left edge of a phone
-        // screen whenever the button itself isn't flush with the viewport's
-        // right edge (it never is — the avatar and menu button sit further
-        // right). `sm:` and up have enough room for the original anchor.
-        <div className="fixed inset-x-3 top-16 z-50 rounded-lg border border-border bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-80">
-          <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <span className="text-sm font-medium">Notifications</span>
-            {unreadCount > 0 && (
-              <button onClick={onMarkAllRead} className="text-xs text-muted-foreground hover:text-foreground">
-                Mark all read
-              </button>
-            )}
-          </div>
-          <div className="max-h-96 overflow-y-auto">
-            {notifications.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-muted-foreground">No notifications yet.</p>
-            ) : (
-              notifications.map((n) => {
-                const content = (
-                  <div
-                    className={`flex flex-col gap-0.5 px-3 py-2 text-sm hover:bg-muted ${!n.is_read ? "bg-muted/50" : ""}`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={!n.is_read ? "font-medium" : ""}>{n.title}</span>
-                      {!n.is_read && <Badge className="h-1.5 w-1.5 shrink-0 rounded-full p-0" />}
-                    </div>
-                    {n.body && <p className="truncate text-xs text-muted-foreground">{n.body}</p>}
-                    <span className="text-[10px] text-muted-foreground/70">{fmt.relativeTime(n.created_at)}</span>
-                  </div>
-                );
-                return n.link_url ? (
-                  <Link key={n.id} href={n.link_url} onClick={() => onNotificationClick(n)}>
-                    {content}
-                  </Link>
-                ) : (
-                  <button key={n.id} onClick={() => onNotificationClick(n)} className="block w-full text-left">
-                    {content}
-                  </button>
-                );
-              })
-            )}
-          </div>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={<Button variant="ghost" size="icon" />}
+        className="relative"
+        aria-label={unread > 0 ? `${t.nav.notifications}, ${fmt.number(unread)} ${t.nav.unread}` : t.nav.notifications}
+      >
+        <Bell className="size-[22px]" aria-hidden="true" />
+        <Count value={unread} className="absolute top-0.5 right-0 ring-2 ring-surface" />
+      </PopoverTrigger>
+      <PopoverContent className="md:w-[27.5rem]">
+        <div className="sticky top-0 z-1 flex min-h-16 items-center justify-between gap-3 bg-surface py-2 pr-2.5 pl-5">
+          <PopoverTitle className="t-h3 pt-0.5">{t.nav.notifications}</PopoverTitle>
+          {unread > 0 && (
+            <Button variant="ghost" size="sm" onClick={readAll}>
+              <CheckCheck aria-hidden="true" />
+              {t.nav.markAllRead}
+            </Button>
+          )}
         </div>
-      )}
-    </div>
+        {items === null ? (
+          failed ? (
+            <ErrorState onRetry={load} />
+          ) : (
+            <div className="grid gap-6 px-5 pt-2 pb-6" aria-busy="true" aria-label={t.common.loading}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex gap-3.5">
+                  <Skeleton className="size-11 rounded-lg" />
+                  <div className="grid flex-1 content-center gap-2">
+                    <Skeleton className="h-4 w-4/5" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : items.length === 0 ? (
+          <EmptyState plain icon={Bell} title={t.nav.noNotifications} description={t.nav.noNotificationsBody} />
+        ) : (
+          <ul className="pb-2.5">
+            {items.map((n) => {
+              const [icon, tone] = LOOKS[n.type] ?? [Bell, "info"];
+              const row = (
+                <>
+                  <IconTile icon={icon} tone={tone} />
+                  <span className="min-w-0">
+                    <span className={cn("block leading-snug", !n.is_read && "font-semibold")}>{n.title}</span>
+                    {n.body && <span className={cn("block text-ink2", n.type === "warning" ? "wrap-break-word" : "truncate")}>{n.body}</span>}
+                    <span className="block text-sm text-ink2">{fmt.relativeTime(n.created_at)}</span>
+                  </span>
+                  {!n.is_read && (
+                    <span role="img" aria-label={t.nav.unread} className="mt-1.5 size-[11px] rounded-full bg-flower" />
+                  )}
+                </>
+              );
+              return (
+                <li key={n.id}>
+                  {n.link_url ? (
+                    <Link href={n.link_url} onClick={() => read(n)} className={rowClass}>
+                      {row}
+                    </Link>
+                  ) : (
+                    <button type="button" onClick={() => read(n)} className={rowClass}>
+                      {row}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

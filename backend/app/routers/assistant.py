@@ -1,9 +1,10 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.db.session import get_db
 from app.schemas.assistant import AssistantChatIn
 from app.services import assistant_service, assistant_settings_service
@@ -18,7 +19,11 @@ async def chat(
 ) -> StreamingResponse:
     settings = await assistant_settings_service.get_assistant_settings(db)
     if not settings["enabled"]:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="The assistant is currently unavailable")
+        raise AppError(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            ErrorCode.UNAVAILABLE,
+            "The assistant is currently unavailable",
+        )
 
     async def event_stream():
         async for event in assistant_service.run_assistant(

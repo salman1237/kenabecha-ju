@@ -1,0 +1,54 @@
+# Functional requirements
+
+Read when: building a feature. Each row is something a person can do. `feature_list.json` names the requirement of every feature, and the command that proves it.
+
+| ID | Requirement |
+| --- | --- |
+| FR-1 | Sign up with email, password and JU details, confirm with a code by email, log in, stay logged in, reset a forgotten password |
+| FR-2 | Sign in with Google without JU details: enough to buy and chat, completed before selling |
+| FR-3 | A public profile with name, photo, bio, active listings and reviews |
+| FR-4 | Sell an item: photos, a price or negotiable or free, condition, category, tags, pickup or delivery or both |
+| FR-5 | Keep a listing current: edit, pause, sold, out of stock, relist, renew. A buyer can ask to be told when it is back |
+| FR-6 | Shop products with options, each with its own price and unit |
+| FR-7 | Find things: search, category, price, condition, tags, sort order, suggestions, related items |
+| FR-8 | Save listings for later |
+| FR-9 | Open a shop with logo, cover and a page of its own. Others follow it |
+| FR-10 | Run a shop as a team: invite by email, everyone manages its listings and answers its buyers |
+| FR-11 | Shop posts with formatted text, photos and linked products, public after a moderator approves them |
+| FR-12 | Chat about a listing, live: text, photos, typing, read marks, unread counts |
+| FR-13 | Notifications in the app, by email when offline, by push in the phone app |
+| FR-14 | Rate a seller or shop after a real deal |
+| FR-15 | Report a listing, shop or person. An admin dismisses, removes, warns or bans |
+| FR-16 | A shopping assistant that answers in chat and shows only real items and shops |
+| FR-17 | Moderate listings, shops and posts, one by one or many at once |
+| FR-18 | Manage people and roles, with an audit log that nobody can edit |
+| FR-19 | Change the landing page, categories, menus, announcement and site info without a deploy |
+| FR-20 | Numbers for the team: growth, activity, what people look at |
+| FR-21 | Everything in English and Bangla, in light and dark |
+| FR-22 | Everything works on a phone and on a desktop, by touch and by keyboard |
+| FR-23 | The phone app uses the same API, with tokens instead of cookies |
+| FR-24 | Listings, shops and posts are found by search engines and look right when shared |
+| FR-25 | Every page follows the redesign in `docs/Design.md` |
+
+## Acceptance details
+
+- **FR-1:** password 8 to 128 characters. The code has 6 digits, lasts 10 minutes, allows 5 tries, and can be sent again after 60 s. A reset link works once, for 60 minutes, and ends every session.
+- **FR-2:** opening a shop and personal listings need complete JU details. Selling for a shop as an invited team member does not.
+- **FR-4:** at most 8 photos (JPEG, PNG or WebP, 5 MB each) and 10 tags. A personal item needs a condition, a shop product never has one. Pickup needs an address.
+- **FR-5:** a listing stays online for 30 days. Renewing or relisting starts the 30 days again. When an item is back, everyone who asked is told.
+- **FR-6:** at most 20 options, only for shops. The listing shows the lowest price. No stock counts.
+- **FR-7:** a search word matches anywhere in a title or tag. Sold, paused, expired and removed items never appear, nor items of deactivated people. Featured items come first. Several tags mean any of them.
+- **FR-10:** an invitation goes to one exact email address of an existing person. Only the owner invites, removes people and deletes the shop.
+- **FR-11:** at most 6 photos and 20 linked products of that shop. Editing a published or rejected post sends it back to the moderators. Followers are told when it is published.
+- **FR-12:** a conversation belongs to one listing and one buyer. For a shop the whole team reads, answers and is notified. Messages have at most 4,000 characters.
+- **FR-14:** possible once per listing, when it is sold or out of stock and the person wrote to the seller about it.
+- **FR-15:** reasons are spam, scam or fraud, inappropriate, counterfeit, harassment, other. Moderators see reports, admins decide.
+- **FR-16:** off until an admin switches it on. It never names an item or shop that a real search did not return.
+- **FR-17:** many at once means at most 100. Each one is handled on its own, and the answer says which ones failed.
+- **FR-18:** nobody changes their own role. The last active admin cannot be removed. Losing a role or being deactivated ends every session.
+- **FR-19:** a new landing page section starts hidden. A category with items or children asks where they should move before it is deleted.
+- **FR-21:** `frontend/messages/en.ts` and `frontend/messages/bn.ts` have the same keys, enforced by the compiler.
+
+## Not part of the product
+
+No cart, orders, payments, delivery tracking or stock counts. The deal happens in person. See `DECISIONS.md`.

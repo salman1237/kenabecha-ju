@@ -1,0 +1,11 @@
+$ npm run ui -- /inbox /inbox/:conversation
+2026-12-28T03:37:36.504Z  commit 7725215 + uncommitted changes
+
+> ui
+> node scripts/ui.mjs /inbox /inbox/:conversation
+
+building and starting the production images...
+ok    /inbox
+ok    /inbox/:conversation
+
+2 pages follow docs/Design.md. Pictures: runs/ui/ - now compare them with the approved design.

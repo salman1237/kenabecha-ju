@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.dependencies import get_current_user
+from app.core.rate_limit import LIMIT_MESSAGES, LIMIT_UPLOADS
 from app.db.session import get_db
 from app.models.conversation import Conversation, Message
 from app.models.notification import NotificationType
@@ -46,6 +47,7 @@ async def _to_conversation_out(
         counterparty=counterparty,
         is_seller=is_seller,
         last_message_preview=last_message.content[:140] if last_message else None,
+        last_message_is_mine=(last_message.sender_id == conversation.buyer_id) != is_seller if last_message else None,
         last_message_at=conversation.last_message_at,
         unread_count=unread_count,
         created_at=conversation.created_at,
@@ -154,6 +156,7 @@ async def _deliver_message(
     "/conversations/{conversation_id}/messages",
     response_model=MessageOut,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[LIMIT_MESSAGES],
 )
 async def post_message(
     conversation_id: uuid.UUID,
@@ -212,6 +215,7 @@ async def mark_conversation_read(
     "/conversations/{conversation_id}/attachments",
     response_model=MessageOut,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[LIMIT_MESSAGES, LIMIT_UPLOADS],
 )
 async def send_attachment(
     conversation_id: uuid.UUID,

@@ -1,8 +1,9 @@
 import uuid
 
-from fastapi import Cookie, Depends, Header, HTTPException, status
+from fastapi import Cookie, Depends, Header, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.user import User, UserRole
@@ -28,9 +29,7 @@ async def get_current_user(
     authorization: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> User:
-    credentials_error = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated"
-    )
+    credentials_error = AppError(status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, "Not authenticated")
     token = resolve_access_token(access_token, authorization)
     if token is None:
         raise credentials_error
@@ -69,9 +68,10 @@ async def get_seller(user: User = Depends(get_current_user)) -> User:
     """Gate for actions that require the full JU-verification profile — opening a
     shop or listing an item. Google-lite buyers hit this until they complete it."""
     if not user.profile_complete:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Complete your JU profile before opening a shop or listing an item",
+        raise AppError(
+            status.HTTP_403_FORBIDDEN,
+            ErrorCode.PROFILE_INCOMPLETE,
+            "Complete your JU profile before opening a shop or listing an item",
         )
     return user
 
@@ -84,9 +84,7 @@ async def get_current_staff(user: User = Depends(get_current_user)) -> User:
     themselves permissions or rewrite the site.
     """
     if not user.role.is_staff:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Moderator access required"
-        )
+        raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "Moderator access required")
     return user
 
 
@@ -96,7 +94,7 @@ async def get_current_admin(user: User = Depends(get_current_user)) -> User:
     Admin only — deliberately narrower than get_current_staff.
     """
     if user.role != UserRole.admin:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
+        raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "Admin access required")
     return user
 
 

@@ -1,0 +1,8 @@
+$ npm run test -- tests/test_reports.py --runxfail
+2026-12-28T05:03:54.947Z  commit 7725215 + uncommitted changes
+
+> test
+> node scripts/test.mjs tests/test_reports.py --runxfail
+
+ok    tests      6.7 s
+21 tests passed

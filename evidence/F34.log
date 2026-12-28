@@ -1,0 +1,8 @@
+$ npm run test -- tests/test_live_delivery.py
+2026-12-28T05:28:44.224Z  commit 7725215 + uncommitted changes
+
+> test
+> node scripts/test.mjs tests/test_live_delivery.py
+
+ok    tests      7.0 s
+8 tests passed

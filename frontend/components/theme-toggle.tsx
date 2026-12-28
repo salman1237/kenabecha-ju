@@ -2,35 +2,30 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/context/LanguageContext";
 
-const emptySubscribe = () => () => {};
-
-export function ThemeToggle() {
+/** One button for both ways. Which icon and label it shows is decided in CSS, so the server can draw it too. */
+export function ThemeToggle({ labelled = false, ...props }: { labelled?: boolean } & React.ComponentProps<typeof Button>) {
+  const { t } = useLanguage();
   const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
-
-  if (!mounted) {
-    return <Button variant="ghost" size="icon" aria-label="Toggle theme" disabled />;
-  }
-
-  const isDark = resolvedTheme === "dark";
-
+  const text = labelled ? "" : "sr-only";
   return (
     <Button
       variant="ghost"
-      size="icon"
-      aria-label="Toggle theme"
-      onClick={() => setTheme(isDark ? "light" : "dark")}
+      size={labelled ? "sm" : "icon"}
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      {...props}
     >
-      <Sun className="size-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-      <Moon className="absolute size-4 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
+      <Moon className="dark:hidden" aria-hidden="true" />
+      <Sun className="hidden dark:block" aria-hidden="true" />
+      <span className="dark:hidden">
+        <span className={text}>{t.nav.toDark}</span>
+      </span>
+      <span className="hidden dark:inline">
+        <span className={text}>{t.nav.toLight}</span>
+      </span>
     </Button>
   );
 }

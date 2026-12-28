@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_admin
+from app.core.rate_limit import LIMIT_UPLOADS
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.navigation import (
@@ -193,7 +194,11 @@ async def set_site_info(
     return SiteInfoOut(**updated)
 
 
-@admin_router.post("/site-info/logo", response_model=SiteInfoOut)
+@admin_router.post(
+    "/site-info/logo",
+    response_model=SiteInfoOut,
+    dependencies=[LIMIT_UPLOADS],
+)
 async def upload_site_logo(
     file: UploadFile,
     actor: User = Depends(get_current_admin),

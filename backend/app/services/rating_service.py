@@ -1,15 +1,24 @@
 import uuid
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.models.conversation import Conversation
 from app.models.listing import Listing, ListingStatus
 from app.models.rating import Rating, RatingTargetType
 from app.models.user import User
 from app.schemas.rating import RatingCreate
+
+#: Why somebody cannot rate, and the code that translates it.
+REFUSALS = {
+    "This listing hasn't been marked sold yet": ErrorCode.NOT_SOLD_YET,
+    "You can't rate your own listing": ErrorCode.OWN_LISTING,
+    "You need to have messaged the seller about this listing first": ErrorCode.MESSAGE_FIRST,
+    "You've already rated this transaction": ErrorCode.ALREADY_RATED,
+}
 
 
 async def check_eligibility(db: AsyncSession, listing: Listing, user: User) -> tuple[bool, str | None]:
@@ -61,7 +70,7 @@ async def find_rateable_listing_for_shop(
 async def create_rating(db: AsyncSession, listing: Listing, user: User, payload: RatingCreate) -> Rating:
     can_rate, reason = await check_eligibility(db, listing, user)
     if not can_rate:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, reason)
+        raise AppError(status.HTTP_400_BAD_REQUEST, REFUSALS[reason], reason)
 
     if listing.shop_id is not None:
         rating = Rating(
@@ -87,7 +96,9 @@ async def create_rating(db: AsyncSession, listing: Listing, user: User, payload:
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "You've already rated this transaction") from exc
+        raise AppError(
+            status.HTTP_409_CONFLICT, ErrorCode.ALREADY_RATED, "You've already rated this transaction"
+        ) from exc
     await db.refresh(rating)
     return rating
 

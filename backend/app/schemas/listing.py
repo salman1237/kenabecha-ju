@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
+from app.core.errors import ErrorCode, InputError
 from app.models.listing import Condition, FulfillmentType, ListingStatus, PriceType
 from app.schemas.category import CategoryRef
 from app.schemas.tag import TagOut
@@ -63,7 +64,7 @@ def _check_unique_variant_names(variants: list[ListingVariantIn] | None) -> None
         return
     names = [v.name.strip().lower() for v in variants]
     if len(names) != len(set(names)):
-        raise ValueError("Variant names must be unique")
+        raise InputError(ErrorCode.OPTION_NAMES_REPEAT, "Variant names must be unique")
 
 
 class ListingCreate(BaseModel):
@@ -92,13 +93,13 @@ class ListingCreate(BaseModel):
     @model_validator(mode="after")
     def check_price_and_condition(self) -> "ListingCreate":
         if self.price_type == PriceType.fixed and self.price is None and not self.variants:
-            raise ValueError("Price is required for fixed-price listings")
+            raise InputError(ErrorCode.PRICE_REQUIRED, "Price is required for fixed-price listings")
         if self.shop_id is None and self.condition is None:
-            raise ValueError("Condition is required for personal listings")
+            raise InputError(ErrorCode.CONDITION_REQUIRED, "Condition is required for personal listings")
         # `both` includes pickup, so it needs an address just as much as
         # `pickup` does — the buyer still has to know where to collect from.
         if self.fulfillment_type in OFFERS_PICKUP and not self.pickup_address:
-            raise ValueError("Pickup address is required when pickup is offered")
+            raise InputError(ErrorCode.PICKUP_ADDRESS_REQUIRED, "Pickup address is required when pickup is offered")
         if self.fulfillment_type == FulfillmentType.delivery:
             self.pickup_address = None
         if self.custom_category is not None:

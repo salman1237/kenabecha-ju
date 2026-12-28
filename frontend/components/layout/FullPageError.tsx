@@ -1,15 +1,11 @@
 "use client";
 
-import { AlertTriangle, Home, RotateCw } from "lucide-react";
-import Link from "next/link";
+import { House, RotateCcw, Search, Unlink } from "lucide-react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
-import { cn } from "@/lib/utils";
 
-/** Shared body for error.tsx and not-found.tsx so both read the same and
- *  neither drifts. Kept separate from the ErrorState used for failed data
- *  fetches inside a page, which is inline rather than full-page. */
+/** A whole page that failed. For a part of a page there is ErrorState. */
 export function FullPageError({
   title,
   description,
@@ -18,40 +14,38 @@ export function FullPageError({
 }: {
   title: string;
   description: string;
-  /** Present only on thrown errors — matches the entry in server logs. */
+  /** Leads to the matching line in the log of the server. */
   digest?: string;
   onRetry?: () => void;
 }) {
   const { t } = useLanguage();
-
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
-        <AlertTriangle className="size-7" />
+    <div className="wrap grid justify-items-center py-16 text-center md:py-28" role="alert">
+      <span className="grid size-16 place-items-center rounded-[20px] bg-brick-soft text-brick" aria-hidden="true">
+        <Unlink className="size-[30px] stroke-[1.6]" />
       </span>
-      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
-
+      <h1 className="t-h1 mt-5">{title}</h1>
+      <p className="t-lead mt-2.5 max-w-[46ch]">{description}</p>
       {digest && (
-        // Surfaced so a user can quote it in a bug report; it's the only
-        // handle that ties their crash to a specific server log line.
-        <code className="rounded-md bg-muted px-2 py-1 font-mono text-[11px] text-muted-foreground">
-          {digest}
-        </code>
+        <p className="mt-3 text-ink2">
+          {t.errorPages.code} <code className="rounded-sm bg-sunk px-2 py-1 font-mono text-sm text-ink">{digest}</code>
+        </p>
       )}
-
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+      <div className="mt-7 flex flex-wrap justify-center gap-2.5">
         {onRetry && (
           <Button onClick={onRetry}>
-            <RotateCw /> {t.common.tryAgain}
+            <RotateCcw aria-hidden="true" />
+            {t.common.tryAgain}
           </Button>
         )}
-        <Link href="/" className={cn(buttonVariants({ variant: onRetry ? "outline" : "default" }))}>
-          <Home /> {t.nav.home}
-        </Link>
-        <Link href="/listings" className={cn(buttonVariants({ variant: "ghost" }))}>
-          {t.nav.browse}
-        </Link>
+        <ButtonLink variant={onRetry ? "outline" : "default"} href="/listings">
+          <Search aria-hidden="true" />
+          {t.errorPages.browse}
+        </ButtonLink>
+        <ButtonLink variant="outline" href="/">
+          <House aria-hidden="true" />
+          {t.errorPages.goHome}
+        </ButtonLink>
       </div>
     </div>
   );

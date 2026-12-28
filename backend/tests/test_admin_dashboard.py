@@ -240,6 +240,16 @@ async def test_bulk_remove_shops(client, db, admin):
         assert shop.deleted_at is not None
 
 
+async def test_the_shop_list_counts_what_is_on_sale(client, db, admin):
+    owner = await make_user(db)
+    busy, empty = [await _shop(db, owner, name) for name in ("Busy", "Empty")]
+    for _ in range(2):
+        await make_listing(db, owner, shop_id=busy.id)
+
+    shops = (await client.get("/admin/shops")).json()["items"]
+    assert {s["shop_name"]: s["listing_count"] for s in shops} == {"Busy": 2, "Empty": 0}
+
+
 async def test_moderators_can_use_bulk_actions(client, db):
     """Bulk is a speed-up of moderation, not a new power — the single-item
     endpoints are already open to moderators."""

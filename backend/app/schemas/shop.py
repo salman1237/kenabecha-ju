@@ -54,6 +54,10 @@ class ShopOut(BaseModel):
     follower_count: int = 0
     average_rating: float | None = None
     rating_count: int = 0
+    # Photos of its first goods, for the card. Only the public list fills it.
+    preview_images: list[str] = []
+    # Whether the viewer follows it. Only the public list fills it, and it is null for a visitor.
+    is_following: bool | None = None
 
 
 class ShopCollaboratorInviteIn(BaseModel):

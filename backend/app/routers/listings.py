@@ -9,7 +9,8 @@ from app.core.dependencies import (
     get_current_user,
     get_optional_user,
 )
-from app.core.rate_limit import client_identifier
+from app.core.errors import AppError
+from app.core.rate_limit import LIMIT_UPLOADS, client_identifier
 from app.db.session import get_db
 from app.models.listing import Condition
 from app.models.shop import Shop
@@ -308,7 +309,12 @@ async def feature_listing(
     return ListingOut.model_validate(listing)
 
 
-@router.post("/{listing_id}/images", response_model=ListingImageOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{listing_id}/images",
+    response_model=ListingImageOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[LIMIT_UPLOADS],
+)
 async def upload_listing_image(
     listing_id: uuid.UUID,
     file: UploadFile,
@@ -317,7 +323,11 @@ async def upload_listing_image(
 ) -> ListingImageOut:
     listing = await listing_service.get_owned_listing(db, listing_id, user)
     image_url = await media_service.save_image(file, "listings")
-    image = await listing_service.add_image(db, listing, image_url)
+    try:
+        image = await listing_service.add_image(db, listing, image_url)
+    except AppError:
+        media_service.delete_media(image_url)
+        raise
     return ListingImageOut.model_validate(image)
 
 

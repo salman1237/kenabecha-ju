@@ -1,0 +1,371 @@
+import type { Locale } from "@/lib/i18n/config";
+
+/** A paragraph, or a list of points. `**` around words makes them bold. */
+type Block = string | string[];
+
+export interface LegalSection {
+  /** The address of the section. "meeting-safely" is linked from the footer, so it must stay. */
+  id: string;
+  title: string;
+  body: Block[];
+}
+
+interface LegalText {
+  updated: string;
+  intro: string;
+  sections: LegalSection[];
+}
+
+/**
+ * The legal texts. Only the pages that show them read this file, so it never travels to a browser with the other texts.
+ * A change in one language is a change in both, and it needs a new date.
+ */
+export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
+  terms: {
+    en: {
+      updated: "6 August 2026",
+      intro:
+        "KenaBecha JU is a marketplace run by and for Jahangirnagar University students. By creating an account you agree to these terms. If you do not agree, please do not use the service.",
+      sections: [
+        {
+          id: "who",
+          title: "Who can use it",
+          body: [
+            "Accounts are for current JU students. You must register with your university email and give accurate details: your name, student ID, registration number, hall and session. Accounts that misrepresent who they belong to may be suspended.",
+          ],
+        },
+        {
+          id: "your-trades",
+          title: "We are not a party to your trades",
+          body: [
+            "**KenaBecha JU does not process payments, hold funds, ship items, or guarantee any listing.** Every trade is a private arrangement between a buyer and a seller. We provide the listing and the chat; the money and the goods change hands directly between you. That means we cannot refund you, reverse a payment, or recover an item on your behalf.",
+          ],
+        },
+        {
+          id: "meeting-safely",
+          title: "Meeting safely",
+          body: [
+            [
+              "Meet in busy, public places on campus during daylight where you can.",
+              "Inspect an item fully before paying for it.",
+              "Be wary of anyone who pressures you to pay in advance or to move off-platform.",
+              "Tell someone where you are going for a handover.",
+            ],
+          ],
+        },
+        {
+          id: "not-allowed",
+          title: "What you may not list",
+          body: [
+            [
+              "Anything illegal under Bangladeshi law, or banned by university regulations.",
+              "Weapons, drugs, alcohol, tobacco, and prescription medicines.",
+              "Counterfeit goods, stolen property, or pirated material.",
+              "Exam papers, assignments, or any other academic-integrity violation.",
+              "Live animals, adult content, and anything requiring a licence you do not hold.",
+              "Listings you do not own or have no right to sell.",
+            ],
+          ],
+        },
+        {
+          id: "your-content",
+          title: "Your content",
+          body: [
+            "You keep ownership of the text and photos you upload. By posting them you give us permission to display them on the site so your listing can be found. You are responsible for making sure you have the right to post what you post.",
+          ],
+        },
+        {
+          id: "conduct",
+          title: "Conduct",
+          body: [
+            "No harassment, threats, spam, scams, or impersonation. Do not scrape the site or attempt to break its security. Report anything that breaks these rules using the Report button on the listing, shop or profile in question.",
+          ],
+        },
+        {
+          id: "moderation",
+          title: "Moderation",
+          body: [
+            "Administrators may remove a listing or shop, or suspend an account, when these terms are broken. Where it is practical we will say why. Listings expire automatically after 30 days and can be renewed by their owner.",
+          ],
+        },
+        {
+          id: "availability",
+          title: "Availability",
+          body: [
+            "The service is provided as-is. It is a student project and may be unavailable, lose data, or change without notice. To the extent the law allows, we are not liable for losses arising from your use of it or from any trade you make through it.",
+          ],
+        },
+        {
+          id: "changes",
+          title: "Changes",
+          body: [
+            "We may update these terms. Continuing to use the service after a change means you accept the updated version.",
+          ],
+        },
+        {
+          id: "contact",
+          title: "Contact",
+          body: [
+            "Questions about these terms, or a report that needs a human: use the Report button, or see the Privacy tab for how we handle your data.",
+          ],
+        },
+      ],
+    },
+    bn: {
+      updated: "৬ আগস্ট ২০২৬",
+      intro:
+        "কেনাবেচা জাবি একটি মার্কেটপ্লেস, যা জাহাঙ্গীরনগর বিশ্ববিদ্যালয়ের শিক্ষার্থীরা চালান, শিক্ষার্থীদের জন্যই। অ্যাকাউন্ট খুললে আপনি এই শর্তগুলো মেনে নিচ্ছেন। রাজি না হলে অনুগ্রহ করে সেবাটি ব্যবহার করবেন না।",
+      sections: [
+        {
+          id: "who",
+          title: "কারা ব্যবহার করতে পারবেন",
+          body: [
+            "অ্যাকাউন্ট শুধু জাবির বর্তমান শিক্ষার্থীদের জন্য। বিশ্ববিদ্যালয়ের ইমেইল দিয়ে নিবন্ধন করতে হবে এবং সঠিক তথ্য দিতে হবে: নাম, স্টুডেন্ট আইডি, রেজিস্ট্রেশন নম্বর, হল ও সেশন। কেউ অন্যের পরিচয়ে অ্যাকাউন্ট খুললে তা স্থগিত করা হতে পারে।",
+          ],
+        },
+        {
+          id: "your-trades",
+          title: "আপনাদের লেনদেনে আমরা কোনো পক্ষ নই",
+          body: [
+            "**কেনাবেচা জাবি পেমেন্ট নেয় না, টাকা জমা রাখে না, পণ্য পাঠায় না এবং কোনো পণ্যের নিশ্চয়তা দেয় না।** প্রতিটি লেনদেন ক্রেতা ও বিক্রেতার নিজেদের মধ্যকার ব্যাপার। আমরা দিই পণ্যের পাতা আর চ্যাট; টাকা ও পণ্য সরাসরি আপনাদের মধ্যে হাতবদল হয়। তাই আমরা টাকা ফেরত দিতে, পেমেন্ট বাতিল করতে বা আপনার হয়ে কোনো জিনিস উদ্ধার করতে পারি না।",
+          ],
+        },
+        {
+          id: "meeting-safely",
+          title: "নিরাপদে দেখা করুন",
+          body: [
+            [
+              "সম্ভব হলে দিনের আলোয়, ক্যাম্পাসের ব্যস্ত ও খোলা জায়গায় দেখা করুন।",
+              "টাকা দেওয়ার আগে জিনিসটি ভালোভাবে দেখে নিন।",
+              "কেউ আগাম টাকা চাইলে বা সাইটের বাইরে কথা বলতে চাপ দিলে সতর্ক থাকুন।",
+              "কোথায় যাচ্ছেন, পরিচিত কাউকে জানিয়ে যান।",
+            ],
+          ],
+        },
+        {
+          id: "not-allowed",
+          title: "যা বিক্রি করা যাবে না",
+          body: [
+            [
+              "বাংলাদেশের আইনে অবৈধ বা বিশ্ববিদ্যালয়ের নিয়মে নিষিদ্ধ যেকোনো কিছু।",
+              "অস্ত্র, মাদক, অ্যালকোহল, তামাক এবং প্রেসক্রিপশনের ওষুধ।",
+              "নকল পণ্য, চুরি করা জিনিস বা পাইরেটেড কনটেন্ট।",
+              "পরীক্ষার প্রশ্ন, অ্যাসাইনমেন্ট বা পড়াশোনায় অসততার যেকোনো উপকরণ।",
+              "জীবন্ত প্রাণী, প্রাপ্তবয়স্কদের কনটেন্ট এবং লাইসেন্স লাগে কিন্তু আপনার নেই এমন যেকোনো কিছু।",
+              "যা আপনার নিজের নয় বা বিক্রি করার অধিকার আপনার নেই।",
+            ],
+          ],
+        },
+        {
+          id: "your-content",
+          title: "আপনার লেখা ও ছবি",
+          body: [
+            "আপনার আপলোড করা লেখা ও ছবির মালিক আপনিই থাকেন। পোস্ট করার মাধ্যমে আপনি আমাদের সেগুলো সাইটে দেখানোর অনুমতি দিচ্ছেন, যাতে অন্যরা আপনার পণ্য খুঁজে পান। যা পোস্ট করছেন তা পোস্ট করার অধিকার আপনার আছে কি না, সেটি নিশ্চিত করার দায়িত্ব আপনার।",
+          ],
+        },
+        {
+          id: "conduct",
+          title: "আচরণ",
+          body: [
+            "হয়রানি, হুমকি, স্প্যাম, প্রতারণা বা অন্যের পরিচয় ব্যবহার করা যাবে না। স্বয়ংক্রিয়ভাবে সাইটের তথ্য সংগ্রহ বা নিরাপত্তা ভাঙার চেষ্টা করবেন না। কেউ নিয়ম ভাঙলে সংশ্লিষ্ট পণ্য, দোকান বা প্রোফাইলের রিপোর্ট বাটন দিয়ে জানান।",
+          ],
+        },
+        {
+          id: "moderation",
+          title: "মডারেশন",
+          body: [
+            "শর্ত ভাঙলে অ্যাডমিনরা পণ্য বা দোকান সরিয়ে দিতে কিংবা অ্যাকাউন্ট স্থগিত করতে পারেন। সম্ভব হলে কারণটি জানানো হবে। পণ্যের মেয়াদ ৩০ দিন পর নিজে থেকেই শেষ হয়, মালিক চাইলে আবার চালু করতে পারেন।",
+          ],
+        },
+        {
+          id: "availability",
+          title: "সেবা চালু থাকা",
+          body: [
+            "সেবাটি যেমন আছে তেমনই দেওয়া হয়। এটি শিক্ষার্থীদের একটি প্রকল্প; আগাম না জানিয়েই এটি বন্ধ থাকতে, তথ্য হারাতে বা বদলে যেতে পারে। আইন যতটুকু অনুমতি দেয়, এই সেবা ব্যবহার বা এর মাধ্যমে করা কোনো লেনদেনের ক্ষতির জন্য আমরা দায়ী নই।",
+          ],
+        },
+        {
+          id: "changes",
+          title: "পরিবর্তন",
+          body: ["আমরা এই শর্তগুলো হালনাগাদ করতে পারি। পরিবর্তনের পরও সেবাটি ব্যবহার করলে ধরে নেওয়া হবে আপনি নতুন শর্ত মেনে নিয়েছেন।"],
+        },
+        {
+          id: "contact",
+          title: "যোগাযোগ",
+          body: [
+            "শর্ত নিয়ে প্রশ্ন থাকলে বা কারও সঙ্গে কথা বলার দরকার হলে রিপোর্ট বাটন ব্যবহার করুন। আপনার তথ্য আমরা কীভাবে রাখি, তা গোপনীয়তা ট্যাবে দেখুন।",
+          ],
+        },
+      ],
+    },
+  },
+
+  privacy: {
+    en: {
+      updated: "6 August 2026",
+      intro:
+        "This explains what KenaBecha JU collects, why, and what you can do about it. It reflects what the software actually does.",
+      sections: [
+        {
+          id: "what-we-collect",
+          title: "What we collect",
+          body: [
+            [
+              "**Account details:** name, university email, password (stored only as a hash, never in readable form), and optionally a photo, bio, phone and WhatsApp number.",
+              "**Student verification:** student ID, registration number, hall, session, department and batch, used to confirm you are a JU student.",
+              "**Your activity:** listings, shops, messages, ratings and reports you create.",
+              "**Listing views:** so sellers can see how a listing is performing. Views are counted once per viewer per day. For signed-out visitors this uses a salted hash of IP address and browser, which cannot be reversed to identify a person or confirm that a given address viewed a given listing.",
+              "**Session data:** login tokens, and the IP and browser attached to a session so you can spot unfamiliar logins.",
+            ],
+          ],
+        },
+        {
+          id: "who-can-see",
+          title: "What other people can see",
+          body: [
+            "Your name, photo, bio, department, hall, session, batch, ratings and active listings are visible on your public profile. **Your phone and WhatsApp numbers are shown** so buyers can contact you. Leave them blank if you would rather only be reached through chat. Your password is never visible to anyone, including administrators.",
+            "Reviews you leave are public. Reports you file are visible only to administrators, not to the person you reported.",
+          ],
+        },
+        {
+          id: "why",
+          title: "Why we use it",
+          body: [
+            "To run your account, show your listings to buyers, deliver messages and notifications, count views for sellers, keep the marketplace free of scams and abuse, and email you about your account (verification, password resets, and messages you missed while offline).",
+          ],
+        },
+        {
+          id: "what-we-do-not-do",
+          title: "What we do not do",
+          body: [
+            [
+              "We do not sell your data.",
+              "We do not run advertising or third-party ad trackers.",
+              "We do not process payments, so we never see your financial details.",
+            ],
+          ],
+        },
+        {
+          id: "cookies",
+          title: "Cookies",
+          body: [
+            "We use cookies only to keep you signed in and to remember your language and theme. There are no analytics or advertising cookies.",
+          ],
+        },
+        {
+          id: "how-long",
+          title: "How long we keep it",
+          body: [
+            "Account data is kept while your account exists. Deleted listings and shops are retained in a deactivated state so that past conversations and ratings still make sense. Login sessions expire, and are revoked immediately when you log out.",
+          ],
+        },
+        {
+          id: "your-choices",
+          title: "Your choices",
+          body: [
+            [
+              "Edit or remove your bio, photo, phone and WhatsApp number at any time from your profile.",
+              "Delete your listings and shops at any time.",
+              "Ask an administrator to remove your account.",
+            ],
+          ],
+        },
+        {
+          id: "security",
+          title: "Security",
+          body: [
+            "Passwords are hashed, sessions use HTTP-only cookies, and uploads are validated by inspecting the actual file contents rather than trusting the filename. No system is perfectly secure, so use a password you do not reuse elsewhere.",
+          ],
+        },
+        {
+          id: "contact",
+          title: "Contact",
+          body: ["For anything about your data, or to request deletion, use the Report button or contact an administrator."],
+        },
+      ],
+    },
+    bn: {
+      updated: "৬ আগস্ট ২০২৬",
+      intro:
+        "কেনাবেচা জাবি কোন তথ্য নেয়, কেন নেয় এবং আপনি এ ব্যাপারে কী করতে পারেন, এখানে তা বলা আছে। সফটওয়্যারটি আসলে যা করে, এখানে ঠিক তা-ই লেখা।",
+      sections: [
+        {
+          id: "what-we-collect",
+          title: "আমরা যা সংগ্রহ করি",
+          body: [
+            [
+              "**অ্যাকাউন্টের তথ্য:** নাম, বিশ্ববিদ্যালয়ের ইমেইল, পাসওয়ার্ড (শুধু হ্যাশ হিসেবে রাখা হয়, কখনো পড়ার মতো করে নয়), আর আপনি চাইলে ছবি, পরিচিতি, ফোন ও হোয়াটসঅ্যাপ নম্বর।",
+              "**শিক্ষার্থী যাচাই:** স্টুডেন্ট আইডি, রেজিস্ট্রেশন নম্বর, হল, সেশন, বিভাগ ও ব্যাচ। আপনি জাবির শিক্ষার্থী কি না, তা নিশ্চিত করতে এগুলো লাগে।",
+              "**আপনার কার্যক্রম:** আপনার তৈরি পণ্য, দোকান, মেসেজ, রেটিং ও রিপোর্ট।",
+              "**পণ্য দেখার সংখ্যা:** যাতে বিক্রেতা বুঝতে পারেন পণ্যটি কতজন দেখছেন। একজন দর্শক দিনে একবারই গোনা হয়। লগইন না করা দর্শকের ক্ষেত্রে আইপি ঠিকানা ও ব্রাউজারের একটি সল্টেড হ্যাশ ব্যবহার করা হয়, যা থেকে কোনো ব্যক্তিকে চেনা যায় না, কোন ঠিকানা থেকে কোন পণ্য দেখা হয়েছে তাও জানা যায় না।",
+              "**সেশনের তথ্য:** লগইন টোকেন এবং সেশনের আইপি ও ব্রাউজার, যাতে অচেনা লগইন আপনার চোখে পড়ে।",
+            ],
+          ],
+        },
+        {
+          id: "who-can-see",
+          title: "অন্যরা যা দেখতে পান",
+          body: [
+            "আপনার নাম, ছবি, পরিচিতি, বিভাগ, হল, সেশন, ব্যাচ, রেটিং ও সক্রিয় পণ্য আপনার পাবলিক প্রোফাইলে দেখা যায়। **আপনার ফোন ও হোয়াটসঅ্যাপ নম্বর দেখানো হয়**, যাতে ক্রেতারা যোগাযোগ করতে পারেন। শুধু চ্যাটে কথা বলতে চাইলে নম্বরের ঘর খালি রাখুন। আপনার পাসওয়ার্ড কেউ কখনো দেখতে পান না, অ্যাডমিনরাও না।",
+            "আপনার দেওয়া রিভিউ সবাই দেখতে পান। আপনার করা রিপোর্ট শুধু অ্যাডমিনরা দেখেন, যার বিরুদ্ধে রিপোর্ট করেছেন তিনি নন।",
+          ],
+        },
+        {
+          id: "why",
+          title: "কেন ব্যবহার করি",
+          body: [
+            "আপনার অ্যাকাউন্ট চালাতে, ক্রেতাদের আপনার পণ্য দেখাতে, মেসেজ ও নোটিফিকেশন পৌঁছে দিতে, বিক্রেতার জন্য দেখার সংখ্যা গুনতে, মার্কেটপ্লেসকে প্রতারণা ও অপব্যবহার থেকে মুক্ত রাখতে এবং অ্যাকাউন্ট সম্পর্কে আপনাকে ইমেইল করতে (যাচাই, পাসওয়ার্ড রিসেট এবং অফলাইনে থাকার সময় আসা মেসেজ)।",
+          ],
+        },
+        {
+          id: "what-we-do-not-do",
+          title: "যা আমরা করি না",
+          body: [
+            [
+              "আমরা আপনার তথ্য বিক্রি করি না।",
+              "আমরা বিজ্ঞাপন বা অন্য কোনো প্রতিষ্ঠানের ট্র্যাকার চালাই না।",
+              "আমরা পেমেন্ট নিই না, তাই আপনার আর্থিক তথ্য কখনো আমাদের কাছে আসে না।",
+            ],
+          ],
+        },
+        {
+          id: "cookies",
+          title: "কুকি",
+          body: [
+            "কুকি শুধু আপনাকে লগইন রাখতে এবং আপনার ভাষা ও থিম মনে রাখতে ব্যবহার করা হয়। বিশ্লেষণ বা বিজ্ঞাপনের কোনো কুকি নেই।",
+          ],
+        },
+        {
+          id: "how-long",
+          title: "কত দিন রাখি",
+          body: [
+            "যত দিন আপনার অ্যাকাউন্ট আছে, তত দিন এর তথ্য রাখা হয়। মুছে ফেলা পণ্য ও দোকান নিষ্ক্রিয় অবস্থায় থেকে যায়, যাতে পুরোনো কথোপকথন ও রেটিং বোঝা যায়। লগইন সেশনের মেয়াদ একসময় শেষ হয়, আর লগআউট করলে তা সঙ্গে সঙ্গে বাতিল হয়।",
+          ],
+        },
+        {
+          id: "your-choices",
+          title: "আপনি যা করতে পারেন",
+          body: [
+            [
+              "প্রোফাইল থেকে যেকোনো সময় আপনার পরিচিতি, ছবি, ফোন ও হোয়াটসঅ্যাপ নম্বর বদলাতে বা মুছতে পারেন।",
+              "যেকোনো সময় আপনার পণ্য ও দোকান মুছে ফেলতে পারেন।",
+              "আপনার অ্যাকাউন্ট মুছে দিতে অ্যাডমিনকে বলতে পারেন।",
+            ],
+          ],
+        },
+        {
+          id: "security",
+          title: "নিরাপত্তা",
+          body: [
+            "পাসওয়ার্ড হ্যাশ করে রাখা হয়, সেশনে HTTP-only কুকি ব্যবহার করা হয় এবং আপলোড করা ফাইলের নাম নয়, ভেতরের তথ্য দেখে যাচাই করা হয়। কোনো ব্যবস্থাই পুরোপুরি নিরাপদ নয়, তাই এমন পাসওয়ার্ড দিন যা আর কোথাও ব্যবহার করেন না।",
+          ],
+        },
+        {
+          id: "contact",
+          title: "যোগাযোগ",
+          body: ["আপনার তথ্য নিয়ে যেকোনো প্রয়োজনে বা মুছে ফেলার অনুরোধ করতে রিপোর্ট বাটন ব্যবহার করুন অথবা কোনো অ্যাডমিনের সঙ্গে যোগাযোগ করুন।"],
+        },
+      ],
+    },
+  },
+};

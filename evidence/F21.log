@@ -1,0 +1,11 @@
+$ npm run ui -- /terms /privacy
+2026-12-28T00:55:42.429Z  commit 7725215 + uncommitted changes
+
+> ui
+> node scripts/ui.mjs /terms /privacy
+
+building and starting the production images...
+ok    /terms
+ok    /privacy
+
+2 pages follow docs/Design.md. Pictures: runs/ui/ - now compare them with the approved design.

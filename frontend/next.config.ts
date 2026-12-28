@@ -11,10 +11,12 @@ import type { NextConfig } from "next";
  * address. Images then reference a same-origin relative path, so the
  * optimizer needs no allow-list at all and works in dev and prod alike.
  *
- * INTERNAL_API_URL is the container-network address (e.g. http://backend:8000);
- * NEXT_PUBLIC_API_URL stays the browser-facing one used for API calls.
+ * `next build` writes this address into the image, so what the container gets
+ * later does not count. The Dockerfile sets MEDIA_API_URL for that reason; in
+ * development INTERNAL_API_URL comes from docker-compose.yml.
  */
-const internalApiUrl = (
+const mediaApiUrl = (
+  process.env.MEDIA_API_URL ??
   process.env.INTERNAL_API_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:8000"
@@ -22,15 +24,22 @@ const internalApiUrl = (
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // Prefer modern formats; the optimizer falls back per the Accept header.
-
   images: {
     // Only Google's avatar CDN needs allow-listing — everything else is
     // same-origin via the rewrite below.
     remotePatterns: [new URL("https://lh3.googleusercontent.com/**")],
   },
+  // The name of a font file changes with its content (scripts/fonts.py), so a browser may keep it for good.
+  async headers() {
+    return [
+      {
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   async rewrites() {
-    return [{ source: "/media/:path*", destination: `${internalApiUrl}/media/:path*` }];
+    return [{ source: "/media/:path*", destination: `${mediaApiUrl}/media/:path*` }];
   },
 };
 

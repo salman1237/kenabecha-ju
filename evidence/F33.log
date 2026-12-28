@@ -1,0 +1,43 @@
+$ npm run ui
+2026-12-28T04:42:11.059Z  commit 7725215 + uncommitted changes
+
+ok    /listings/:listing
+ok    /shops
+ok    /shops/:shop
+ok    /posts
+ok    /posts/:post
+ok    /profile/:seller
+ok    /login
+ok    /signup
+ok    /verify-email
+ok    /forgot-password
+ok    /reset-password
+ok    /privacy
+ok    /terms
+ok    /listings/new
+ok    /listings/:listing/edit
+ok    /shops/dashboard
+ok    /shops/dashboard/new
+ok    /shops/dashboard/:shopId
+ok    /shops/dashboard/posts
+ok    /shops/invites
+ok    /inbox
+ok    /inbox/:conversation
+ok    /dashboard
+ok    /dashboard/listings
+ok    /dashboard/saved
+ok    /dashboard/settings
+ok    /complete-profile
+ok    /admin
+ok    /admin/users
+ok    /admin/listings
+ok    /admin/shops
+ok    /admin/reports
+ok    /admin/audit
+ok    /admin/site
+ok    /admin/categories
+ok    /admin/sections
+ok    /admin/posts
+ok    /admin/navigation
+
+40 pages follow docs/Design.md. Pictures: runs/ui/ - now compare them with the approved design.

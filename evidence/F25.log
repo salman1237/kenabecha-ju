@@ -1,0 +1,15 @@
+$ npm run ui -- /login /signup /verify-email /forgot-password /reset-password /complete-profile
+2026-12-28T03:12:54.346Z  commit 7725215 + uncommitted changes
+
+> ui
+> node scripts/ui.mjs /login /signup /verify-email /forgot-password /reset-password /complete-profile
+
+building and starting the production images...
+ok    /login
+ok    /signup
+ok    /verify-email
+ok    /forgot-password
+ok    /reset-password
+ok    /complete-profile
+
+6 pages follow docs/Design.md. Pictures: runs/ui/ - now compare them with the approved design.

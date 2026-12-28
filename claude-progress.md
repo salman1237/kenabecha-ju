@@ -1,0 +1,33 @@
+# Progress
+
+Read at the start of a session, update at the end. Write only what you verified.
+
+## Current state (2026-12-28)
+
+- The redesign is finished: F21 to F33 are passing. All 40 pages are green in `npm run ui` (phone, desktop, dark, Bangla, on production images).
+- The old look is gone: old colour names, unused parts, `motion`, `dompurify`, `tw-animate-css`, 81 unused texts, all frozen lint findings.
+- F14 (login) and F19 (slow browse and item pages) were solved on the way.
+- F13 is repaired: Remove, Warn and Ban of a report do what they say, tell the person and leave one entry. One new migration (`warning notifications`).
+- F12 is repaired: live chat comes back by itself after a Redis restart, sending never fails meanwhile, and what was sent arrives late but live.
+- All known repairs are done: F15 (shop owner and a teammate's listing), F16 (every refusal has a code), F17 (kinds of notifications), F18 (photos over the internal network), F20 (limits), F34 (no email to people who are online). No feature is open.
+
+## Next steps
+
+1. Going live, when the owner says so. The plan is `docs/Going_Live.md`. The branches `redesign` and `way-back` are on GitHub; a push to `main` is live within minutes.
+2. `DEPLOYMENT.md` still names the old address `kenabechaju.deshlet.com`.
+
+## Blocked on the owner
+
+- The phone app gets a new kind of notification, `warning`. Kinds were added after it before (shop invites), but nobody here can check that an old app shows an unknown one.
+- The home page promises a weekly email. The app only stores the addresses: nothing sends it, and there is no way to unsubscribe.
+- Open questions about safety are with the owner, not in this public repository.
+- `frontend/public/logo.png` and `logo-mark.png` are not used by the new design. They belong to the owner, so they stayed.
+
+## Not verified
+
+- How an installed phone app shows the new refusals: 429 for more than 40 messages a minute or 80 photos in 10 minutes, 413 for a request above 6 MB.
+- The live server with the new design. `npm run smoke -- <site> <api>` checks it from outside, with read-only calls.
+- Google sign-in, real email, push to phones and the assistant's answers: they need keys that the checks do not have.
+- The admin pages with the keyboard only, saving the banner by hand, and the CSV download.
+- Restoring a database backup. Try it once on another machine.
+- Bangla texts of the new design, the Bangla terms and privacy pages and the category names: a native speaker should read them.

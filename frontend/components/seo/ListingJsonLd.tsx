@@ -1,8 +1,7 @@
 import { SITE_NAME, absoluteUrl } from "@/lib/site";
 
 /** The subset of a listing this needs. Deliberately structural rather than
- *  the full `Listing` type, so the server layout can pass its own fetched
- *  payload without constructing fields the markup never reads. */
+ *  the full `Listing` type, it names only what the markup reads. */
 export type JsonLdListing = {
   id: string;
   title: string;
@@ -22,10 +21,7 @@ export type JsonLdListing = {
  * schema.org Product data, which is what lets a listing show up as a rich
  * result (price, availability, image) rather than a plain blue link.
  *
- * Rendered from the *server* layout, not the page: the page is a Client
- * Component that shows a skeleton until its data arrives, so a script tag
- * placed there is absent from the initial HTML — exactly what a crawler
- * reads.
+ * Built on the server, so that it is in the first HTML: that is all a crawler reads.
  */
 export function ListingJsonLd({ listing }: { listing: JsonLdListing }) {
   const url = absoluteUrl(`/listings/${listing.id}`);

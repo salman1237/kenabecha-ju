@@ -1,141 +1,132 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
+import { Dialog } from "@base-ui/react/dialog";
+import { Sparkles } from "lucide-react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { AssistantFab } from "@/components/assistant/AssistantFab";
-import { AssistantPanel, type AssistantMessage } from "@/components/assistant/AssistantPanel";
+import type { AssistantMessage } from "@/components/assistant/AssistantPanel";
+import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePhone } from "@/hooks/useMediaQuery";
 import { AssistantApiError, streamAssistantChat } from "@/lib/api/assistant";
+import { isAdmin, isForm } from "@/lib/shell";
+import { cn } from "@/lib/utils";
 
-const STORAGE_KEY = "assistant:messages";
-// A soft, client-side backstop against one runaway tab — the server rate
-// limit (20/hour/IP) is the real one. Disables the composer with an inline
-// notice rather than silently dropping the oldest messages.
+/** Loaded with the first "Ask", so that a page does not wait for it. */
+const AssistantPanel = dynamic(() => import("@/components/assistant/AssistantPanel").then((m) => m.AssistantPanel), {
+  ssr: false,
+});
+
+const STORAGE_KEY = "assistant:chat";
+/** Ends one runaway tab. The real limit is on the server. */
 const MAX_MESSAGES = 40;
-// Only the last 10 turns are ever sent to the model, matching this app's
-// session-only, not-account-tied history design.
+/** What the model gets to see of the talk so far. */
 const HISTORY_TURNS = 10;
 
-function greeting(text: string): AssistantMessage {
-  return { id: "greeting", role: "assistant", content: text, synthetic: true };
+function stored(): AssistantMessage[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
 }
 
 export function AssistantWidget() {
-  const pathname = usePathname();
+  const path = usePathname();
+  const phone = usePhone();
   const { t, locale } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<AssistantMessage[]>([]);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const hydrated = useRef(false);
+  /** null until the first "Ask" of this visit. */
+  const [messages, setMessages] = useState<AssistantMessage[] | null>(null);
+  const [streaming, setStreaming] = useState(false);
+  const request = useRef<AbortController>(undefined);
 
   useEffect(() => {
-    if (hydrated.current) return;
-    hydrated.current = true;
-    try {
-      const stored = sessionStorage.getItem(STORAGE_KEY);
-      const parsed = stored ? (JSON.parse(stored) as AssistantMessage[]) : null;
-      setMessages(parsed && parsed.length > 0 ? parsed : [greeting(t.assistant.greeting)]);
-    } catch {
-      setMessages([greeting(t.assistant.greeting)]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated.current) return;
+    if (!messages) return;
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
     } catch {
-      // sessionStorage unavailable (private mode, quota) — the session just
-      // won't survive a reload, which is an acceptable degradation here.
+      // Without storage the talk ends with the page.
     }
   }, [messages]);
 
-  // Customer-facing tool: doesn't belong in the admin dashboard, and would
-  // sit on top of the inbox thread's own composer on mobile. Same route
-  // exclusion MobileBottomNav already uses, for the same reasons.
-  const hidden = pathname.startsWith("/admin") || /^\/inbox\/[^/]+$/.test(pathname);
+  const onOpenChange = (next: boolean) => {
+    if (next && !messages) setMessages(stored());
+    setOpen(next);
+  };
 
   const clear = () => {
-    setMessages([greeting(t.assistant.greeting)]);
+    request.current?.abort();
+    setMessages([]);
   };
 
   const send = async (text: string) => {
-    const userMessage: AssistantMessage = { id: crypto.randomUUID(), role: "user", content: text };
-    const assistantMessage: AssistantMessage = { id: crypto.randomUUID(), role: "assistant", content: "" };
+    const before = messages ?? [];
+    const answer = crypto.randomUUID();
+    const change = (update: (m: AssistantMessage) => AssistantMessage) =>
+      setMessages((all) => (all ?? []).map((m) => (m.id === answer ? update(m) : m)));
+    const fail = (content: string) =>
+      // What has arrived stays. Only an answer without a word becomes the error.
+      change((m) => (m.content ? m : { ...m, content, error: true }));
 
-    const history = messages
-      .filter((m) => !m.synthetic)
-      .slice(-HISTORY_TURNS)
-      .map((m) => ({ role: m.role, content: m.content }));
-
-    setMessages((prev) => [...prev, userMessage, assistantMessage]);
-    setIsStreaming(true);
-
+    setMessages([
+      ...before,
+      { id: crypto.randomUUID(), role: "user", content: text },
+      { id: answer, role: "assistant", content: "" },
+    ]);
+    setStreaming(true);
+    const { signal } = (request.current = new AbortController());
     try {
-      for await (const event of streamAssistantChat({ message: text, history, locale })) {
-        if (event.type === "delta") {
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantMessage.id ? { ...m, content: m.content + event.text } : m
-            )
-          );
-        } else if (event.type === "listings") {
-          setMessages((prev) =>
-            prev.map((m) => (m.id === assistantMessage.id ? { ...m, listings: event.listings } : m))
-          );
-        } else if (event.type === "shops") {
-          setMessages((prev) =>
-            prev.map((m) => (m.id === assistantMessage.id ? { ...m, shops: event.shops } : m))
-          );
-        } else if (event.type === "error") {
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantMessage.id
-                ? { ...m, content: t.assistant.errorGeneric, error: true }
-                : m
-            )
-          );
-        }
+      const history = before.slice(-HISTORY_TURNS).map(({ role, content }) => ({ role, content }));
+      for await (const event of streamAssistantChat({ message: text, history, locale }, signal)) {
+        if (event.type === "delta") change((m) => ({ ...m, content: m.content + event.text }));
+        else if (event.type === "listings") change((m) => ({ ...m, listings: event.listings }));
+        else if (event.type === "shops") change((m) => ({ ...m, shops: event.shops }));
+        else if (event.type === "error") fail(t.assistant.errorGeneric);
       }
-    } catch (err) {
-      const message =
-        err instanceof AssistantApiError && err.status === 503
-          ? t.assistant.unavailable
-          : err instanceof AssistantApiError && err.status === 429
-            ? t.assistant.rateLimited
-            : t.assistant.errorGeneric;
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === assistantMessage.id
-            ? { ...m, content: m.content || message, error: m.content ? m.error : true }
-            : m
-        )
-      );
+    } catch (error) {
+      const status = error instanceof AssistantApiError ? error.status : 0;
+      if (!signal.aborted)
+        fail(
+          status === 503 ? t.assistant.unavailable : status === 429 ? t.assistant.rateLimited : t.assistant.errorGeneric,
+        );
     } finally {
-      setIsStreaming(false);
+      setStreaming(false);
     }
   };
 
-  if (hidden) return null;
+  // Not where people work, write or fill in a form: it would lie on top of their own buttons.
+  if (isAdmin(path) || isForm(path) || path.startsWith("/inbox")) return null;
 
   return (
-    <>
-      <AssistantFab open={open} onClick={() => setOpen((v) => !v)} />
-      <AnimatePresence>
-        {open && (
+    <Dialog.Root open={open} onOpenChange={onOpenChange} modal={phone} disablePointerDismissal>
+      <Dialog.Trigger
+        aria-label={t.assistant.fabLabel}
+        render={<Button variant="ink" size="lg" />}
+        className={cn(
+          "fixed right-4 bottom-[calc(var(--bar)+1.125rem)] z-30 shadow-float md:right-[max(1.5rem,calc((100vw-84rem)/2+2rem))] md:bottom-6",
+          // Stays in the page, so that the focus can come back to it.
+          open && "invisible",
+        )}
+      >
+        <Sparkles className="size-[22px]" aria-hidden="true" />
+        {t.assistant.ask}
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Popup className="fixed inset-0 z-50 flex animate-popin flex-col overflow-hidden bg-page text-ink outline-none md:inset-auto md:right-[max(1.5rem,calc((100vw-84rem)/2+2rem))] md:bottom-6 md:h-[min(680px,calc(100dvh-7rem))] md:w-[430px] md:origin-bottom-right md:rounded-[26px] md:shadow-float">
           <AssistantPanel
-            messages={messages}
+            messages={messages ?? []}
+            streaming={streaming}
+            full={(messages?.length ?? 0) >= MAX_MESSAGES}
             onSend={send}
             onClear={clear}
-            onClose={() => setOpen(false)}
-            isStreaming={isStreaming}
-            disabled={messages.length >= MAX_MESSAGES}
+            // On a phone the panel lies over the page that a result leads to.
+            onLeave={() => phone && setOpen(false)}
           />
-        )}
-      </AnimatePresence>
-    </>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

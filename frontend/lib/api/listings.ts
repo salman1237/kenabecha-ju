@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api/client";
+import { PAGE_SIZE } from "@/lib/browse";
 import type {
   Condition,
   FulfillmentType,
@@ -67,6 +68,11 @@ export function browseListings(filters: BrowseFilters = {}) {
   }
   const qs = params.toString();
   return apiFetch<Page<Listing>>(`/listings${qs ? `?${qs}` : ""}`);
+}
+
+/** One page of the browse page. `query` comes from lib/browse.ts. */
+export function browseListingsPage(query: string, offset: number) {
+  return apiFetch<Page<Listing>>(`/listings?${query}&limit=${PAGE_SIZE}&offset=${offset}`);
 }
 
 export function getSearchSuggestions(q: string, limit = 5) {

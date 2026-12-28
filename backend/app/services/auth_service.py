@@ -2,7 +2,7 @@ import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from fastapi import BackgroundTasks, HTTPException, status
+from fastapi import BackgroundTasks, status
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from sqlalchemy import select
@@ -81,20 +81,26 @@ async def signup(db: AsyncSession, payload: SignupRequest, background_tasks: Bac
 
     existing_student_id = await db.execute(select(User).where(User.student_id == payload.student_id))
     if existing_student_id.scalar_one_or_none() is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "An account with this student ID already exists")
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            ErrorCode.STUDENT_ID_TAKEN,
+            "An account with this student ID already exists",
+        )
 
     existing_reg_no = await db.execute(
         select(User).where(User.registration_no == payload.registration_no)
     )
     if existing_reg_no.scalar_one_or_none() is not None:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "An account with this registration number already exists"
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            ErrorCode.REGISTRATION_NO_TAKEN,
+            "An account with this registration number already exists",
         )
 
     if await db.get(Hall, payload.hall_id) is None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid hall")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_HALL, "Invalid hall")
     if await db.get(Department, payload.department_id) is None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid department")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_DEPARTMENT, "Invalid department")
 
     user = User(
         email=payload.email,
@@ -138,9 +144,12 @@ async def resend_otp(db: AsyncSession, email: str, background_tasks: BackgroundT
     if latest is not None:
         age = datetime.now(UTC) - latest.created_at
         if age < timedelta(seconds=OTP_RESEND_COOLDOWN_SECONDS):
-            raise HTTPException(
+            wait = OTP_RESEND_COOLDOWN_SECONDS - int(age.total_seconds())
+            raise AppError(
                 status.HTTP_429_TOO_MANY_REQUESTS,
-                f"Please wait {OTP_RESEND_COOLDOWN_SECONDS - int(age.total_seconds())}s before requesting another code",
+                ErrorCode.OTP_COOLDOWN,
+                f"Please wait {wait}s before requesting another code",
+                params={"seconds": wait},
             )
         latest.used_at = datetime.now(UTC)  # invalidate the old code
 
@@ -152,7 +161,9 @@ async def verify_email(
     db: AsyncSession, email: str, otp: str, background_tasks: BackgroundTasks
 ) -> User:
     user = await _get_user_by_email(db, email)
-    invalid_error = HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired verification code")
+    invalid_error = AppError(
+        status.HTTP_400_BAD_REQUEST, ErrorCode.INVALID_CODE, "Invalid or expired verification code"
+    )
     if user is None:
         raise invalid_error
     if user.is_verified:
@@ -198,7 +209,9 @@ async def verify_email(
 
 async def google_login(db: AsyncSession, credential: str) -> User:
     if not settings.GOOGLE_CLIENT_ID:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Google sign-in is not configured")
+        raise AppError(
+            status.HTTP_503_SERVICE_UNAVAILABLE, ErrorCode.UNAVAILABLE, "Google sign-in is not configured"
+        )
 
     try:
         idinfo = await asyncio.to_thread(
@@ -208,10 +221,14 @@ async def google_login(db: AsyncSession, credential: str) -> User:
             settings.GOOGLE_CLIENT_ID,
         )
     except ValueError:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid Google credential") from None
+        raise AppError(status.HTTP_401_UNAUTHORIZED, ErrorCode.GOOGLE_FAILED, "Invalid Google credential") from None
 
     if not idinfo.get("email_verified"):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Google account email is not verified")
+        raise AppError(
+            status.HTTP_401_UNAUTHORIZED,
+            ErrorCode.GOOGLE_EMAIL_UNVERIFIED,
+            "Google account email is not verified",
+        )
 
     google_id = idinfo["sub"]
     email = idinfo["email"]
@@ -242,7 +259,9 @@ async def google_login(db: AsyncSession, credential: str) -> User:
             db.add(user)
 
     if not user.is_active:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has been deactivated")
+        raise AppError(
+            status.HTTP_403_FORBIDDEN, ErrorCode.ACCOUNT_CLOSED, "This account has been deactivated"
+        )
 
     # Google is the third way into an account, alongside signup and password
     # login, so the bootstrap has to run here too. It was missed the first
@@ -261,20 +280,26 @@ async def complete_profile(db: AsyncSession, user: User, payload: CompleteProfil
         select(User).where(User.student_id == payload.student_id, User.id != user.id)
     )
     if existing_student_id.scalar_one_or_none() is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "An account with this student ID already exists")
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            ErrorCode.STUDENT_ID_TAKEN,
+            "An account with this student ID already exists",
+        )
 
     existing_reg_no = await db.execute(
         select(User).where(User.registration_no == payload.registration_no, User.id != user.id)
     )
     if existing_reg_no.scalar_one_or_none() is not None:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "An account with this registration number already exists"
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            ErrorCode.REGISTRATION_NO_TAKEN,
+            "An account with this registration number already exists",
         )
 
     if await db.get(Hall, payload.hall_id) is None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid hall")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_HALL, "Invalid hall")
     if await db.get(Department, payload.department_id) is None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid department")
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_DEPARTMENT, "Invalid department")
 
     user.phone = payload.phone
     user.student_id = payload.student_id
@@ -326,7 +351,9 @@ async def authenticate(db: AsyncSession, payload: LoginRequest) -> User:
     if not verify_password(payload.password, user.hashed_password):
         raise invalid_error
     if not user.is_active:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has been deactivated")
+        raise AppError(
+            status.HTTP_403_FORBIDDEN, ErrorCode.ACCOUNT_CLOSED, "This account has been deactivated"
+        )
     if not user.is_verified:
         raise AppError(
             status.HTTP_403_FORBIDDEN,
@@ -360,7 +387,9 @@ async def issue_refresh_token(
 async def rotate_refresh_token(
     db: AsyncSession, raw_token: str, user_agent: str | None, ip_address: str | None
 ) -> tuple[User, str]:
-    invalid_error = HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid session, please log in again")
+    invalid_error = AppError(
+        status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, "Invalid session, please log in again"
+    )
     result = await db.execute(select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw_token)))
     token = result.scalar_one_or_none()
     if token is None:
@@ -463,7 +492,9 @@ async def request_password_reset(db: AsyncSession, email: str, background_tasks:
 
 
 async def reset_password(db: AsyncSession, raw_token: str, new_password: str) -> None:
-    invalid_error = HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired reset link")
+    invalid_error = AppError(
+        status.HTTP_400_BAD_REQUEST, ErrorCode.INVALID_TOKEN, "Invalid or expired reset link"
+    )
     result = await db.execute(
         select(AuthToken).where(
             AuthToken.token_hash == hash_token(raw_token),

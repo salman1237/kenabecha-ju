@@ -1,189 +1,173 @@
 "use client";
 
-import { Send, Sparkles, Trash2, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { Dialog } from "@base-ui/react/dialog";
+import { RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { ListingCard } from "@/components/listings/ListingCard";
-import { ShopCard } from "@/components/shops/ShopCard";
+import { ListingRow } from "@/components/listings/ListingRow";
+import { ShopRow } from "@/components/shops/ShopRow";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/context/LanguageContext";
-import { scaleIn } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { Listing, Shop } from "@/types/api";
 
-export type AssistantMessage = {
+export interface AssistantMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   listings?: Listing[];
   shops?: Shop[];
   error?: boolean;
-  /** A locally-seeded greeting, never sent to the API as history. */
-  synthetic?: boolean;
-};
+}
+
+const bubble = "max-w-[86%] animate-popin rounded-[20px] px-4 pt-[11px] pb-[9px] whitespace-pre-wrap";
+const theirs = cn(bubble, "self-start rounded-bl-[6px] bg-surface");
+const headButton = "text-on-pad hover:bg-pad2 focus-visible:outline-pollen";
 
 export function AssistantPanel({
   messages,
+  streaming,
+  full,
   onSend,
   onClear,
-  onClose,
-  isStreaming,
-  disabled,
+  onLeave,
 }: {
   messages: AssistantMessage[];
+  streaming: boolean;
+  /** The talk has reached its limit. */
+  full: boolean;
   onSend: (text: string) => void;
   onClear: () => void;
-  onClose: () => void;
-  isStreaming: boolean;
-  disabled: boolean;
+  onLeave: () => void;
 }) {
   const { t } = useLanguage();
   const [draft, setDraft] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const last = messages.at(-1);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages]);
 
-  const submit = () => {
-    const text = draft.trim();
-    if (!text || isStreaming || disabled) return;
-    onSend(text);
+  const send = (text: string) => {
+    if (!text.trim() || streaming || full) return;
+    onSend(text.trim());
     setDraft("");
   };
 
-  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
-  const isWaitingForFirstToken = isStreaming && lastAssistant?.content === "" && !lastAssistant.error;
-
   return (
-    <motion.div
-      variants={scaleIn}
-      initial="hidden"
-      animate="visible"
-      exit="hidden"
-      className={cn(
-        "fixed right-4 bottom-36 z-[60] flex h-[70vh] max-h-[600px] w-[calc(100vw-2rem)] flex-col overflow-hidden",
-        "rounded-2xl border border-emerald-500/15 bg-background/95 shadow-[var(--shadow-soft-lg)] backdrop-blur-md",
-        "dark:border-emerald-400/15",
-        "md:right-6 md:bottom-24 md:w-96"
-      )}
-    >
-      <div className="flex items-center justify-between gap-2 border-b border-emerald-500/10 px-4 py-3 dark:border-emerald-400/10">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white">
-            <Sparkles className="size-3.5" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{t.assistant.title}</p>
-            <p className="truncate text-xs text-muted-foreground">{t.assistant.subtitle}</p>
-          </div>
+    <>
+      <div className="flex items-center gap-3 bg-pad py-3.5 pr-3 pl-5 text-on-pad">
+        <span className="grid size-[46px] shrink-0 place-items-center rounded-[15px] bg-pollen text-on-pollen" aria-hidden="true">
+          <Sparkles className="size-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <Dialog.Title className="t-h4">{t.assistant.title}</Dialog.Title>
+          <Dialog.Description className="text-sm text-on-pad2">{t.assistant.subtitle}</Dialog.Description>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={onClear}
-            aria-label={t.assistant.clearConversation}
-            title={t.assistant.clearConversation}
-            className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <Trash2 className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t.common.close}
-            className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
+        {messages.length > 0 && (
+          <Button variant="ghost" size="icon" className={headButton} onClick={onClear} aria-label={t.assistant.clearConversation}>
+            <RotateCcw aria-hidden="true" />
+          </Button>
+        )}
+        <Dialog.Close render={<Button variant="ghost" size="icon" />} className={headButton} aria-label={t.common.close}>
+          <X className="size-[23px]" aria-hidden="true" />
+        </Dialog.Close>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3">
-        <div className="flex flex-col gap-3">
-          <AnimatePresence initial={false}>
-            {messages.map((message) => (
-              <motion.div
-                key={message.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={cn("flex flex-col gap-2", message.role === "user" ? "items-end" : "items-start")}
+      <div
+        ref={log}
+        role="log"
+        tabIndex={0}
+        aria-label={t.assistant.conversation}
+        // Read out once, when the answer is complete.
+        aria-busy={streaming}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-[18px] -outline-offset-3"
+      >
+        <p className={theirs}>{t.assistant.greeting}</p>
+        {messages.map((m) => (
+          <div key={m.id} className="contents">
+            {m.content && (
+              <p
+                className={cn(
+                  m.role === "user" ? cn(bubble, "self-end rounded-br-[6px] bg-pad2 text-on-pad") : theirs,
+                  m.error && "bg-brick-soft text-brick",
+                )}
               >
-                <div
-                  className={cn(
-                    "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
-                    message.role === "user"
-                      ? "bg-emerald-600 text-white"
-                      : message.error
-                        ? "bg-destructive/10 text-destructive"
-                        : "bg-card/80 text-foreground"
-                  )}
-                >
-                  {message.content}
-                </div>
-                {message.listings && message.listings.length > 0 && (
-                  <div className="flex w-full max-w-[92%] flex-col gap-2">
-                    {message.listings.map((listing) => (
-                      <ListingCard key={listing.id} listing={listing} variant="list" />
-                    ))}
-                  </div>
-                )}
-                {message.listings && message.listings.length === 0 && !message.error && (
-                  <p className="max-w-[85%] text-xs text-muted-foreground">{t.assistant.noListingsFound}</p>
-                )}
-                {message.shops && message.shops.length > 0 && (
-                  <div className="flex w-full max-w-[92%] flex-col gap-2">
-                    {message.shops.map((shop) => (
-                      <ShopCard key={shop.id} shop={shop} />
-                    ))}
-                  </div>
-                )}
-                {message.shops && message.shops.length === 0 && !message.error && (
-                  <p className="max-w-[85%] text-xs text-muted-foreground">{t.assistant.noShopsFound}</p>
-                )}
-              </motion.div>
-            ))}
-          </AnimatePresence>
-          {isWaitingForFirstToken && (
-            <div className="flex items-center gap-1 self-start rounded-2xl bg-card/80 px-3 py-2">
-              <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground" />
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="border-t border-emerald-500/10 p-3 dark:border-emerald-400/10">
-        {disabled ? (
-          <p className="text-center text-xs text-muted-foreground">{t.assistant.capReached}</p>
-        ) : (
-          <div className="flex items-center gap-2">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  submit();
-                }
-              }}
-              placeholder={t.assistant.placeholder}
-              disabled={isStreaming}
-              className="h-9 flex-1 rounded-full border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
-            />
-            <button
-              type="button"
-              onClick={submit}
-              disabled={isStreaming || !draft.trim()}
-              aria-label={t.assistant.send}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white transition-opacity disabled:opacity-50"
-            >
-              <Send className="size-4" />
-            </button>
+                {m.content}
+              </p>
+            )}
+            {m.listings && (
+              <div className="grid gap-2">
+                {m.listings.map((listing) => (
+                  <ListingRow key={listing.id} listing={listing} onClick={onLeave} className="animate-rise" />
+                ))}
+                {m.listings.length === 0 && <p className="text-ink2">{t.assistant.noListingsFound}</p>}
+              </div>
+            )}
+            {m.shops && (
+              <div className="grid gap-2">
+                {m.shops.map((shop) => (
+                  <ShopRow key={shop.id} shop={shop} onClick={onLeave} />
+                ))}
+                {m.shops.length === 0 && <p className="text-ink2">{t.assistant.noShopsFound}</p>}
+              </div>
+            )}
           </div>
+        ))}
+        {streaming && last?.content === "" && (
+          <span role="status" aria-label={t.assistant.thinking} className={cn(theirs, "inline-flex gap-[5px] py-[18px]")}>
+            {[0, 150, 300].map((delay) => (
+              <i
+                key={delay}
+                className="size-[9px] animate-blink rounded-full bg-ink2"
+                style={{ animationDelay: `${delay}ms` }}
+              />
+            ))}
+          </span>
         )}
       </div>
-    </motion.div>
+
+      {full ? (
+        <p className="p-5 text-center text-ink2">{t.assistant.capReached}</p>
+      ) : (
+        <>
+          <div className="flex shrink-0 gap-2 overflow-x-auto px-3.5 pt-2.5 [scrollbar-width:none]">
+            {Object.values(t.assistant.asks).map((ask) => (
+              <Chip key={ask} disabled={streaming} onClick={() => send(ask)}>
+                {ask}
+              </Chip>
+            ))}
+          </div>
+          <form
+            className="flex items-center gap-2 px-3.5 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(draft);
+            }}
+          >
+            <Input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              aria-label={t.assistant.fabLabel}
+              placeholder={t.assistant.placeholder}
+              enterKeyHint="send"
+              className="rounded-full pl-5"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              className="size-[52px] rounded-full"
+              disabled={streaming || !draft.trim()}
+              aria-label={t.assistant.send}
+            >
+              <Send className="size-[21px]" aria-hidden="true" />
+            </Button>
+          </form>
+        </>
+      )}
+    </>
   );
 }

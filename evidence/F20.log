@@ -1,0 +1,8 @@
+$ npm run test -- tests/test_limits.py
+2026-12-28T05:26:07.831Z  commit 7725215 + uncommitted changes
+
+> test
+> node scripts/test.mjs tests/test_limits.py
+
+ok    tests      6.1 s
+7 tests passed

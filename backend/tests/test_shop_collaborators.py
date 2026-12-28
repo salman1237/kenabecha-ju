@@ -461,3 +461,25 @@ async def test_unrelated_user_has_no_access_at_all(client, db):
     )
 
     assert res.status_code == 403
+
+
+async def test_a_collaborator_can_leave_and_then_has_no_access(client, db):
+    owner = await make_user(db)
+    collaborator = await make_user(db)
+    shop = await _shop(db, owner)
+    await _accept_collaborator(db, shop, collaborator)
+
+    await login(client, collaborator)
+    assert (await client.delete(f"/shops/{shop.id}/collaborators/me")).status_code == 204
+    assert (await client.get("/shops/mine")).json() == []
+    assert (await client.get(f"/shops/{shop.id}/collaborators")).status_code == 403
+    # Nobody is left to leave.
+    assert (await client.delete(f"/shops/{shop.id}/collaborators/me")).status_code == 404
+
+
+async def test_the_owner_cannot_leave_their_own_shop(client, db):
+    owner = await make_user(db)
+    shop = await _shop(db, owner)
+
+    await login(client, owner)
+    assert (await client.delete(f"/shops/{shop.id}/collaborators/me")).status_code == 404

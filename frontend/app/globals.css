@@ -1,192 +1,290 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./fonts.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant bn (&:lang(bn));
 
+/* The values and their jobs are explained in docs/Design.md. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  /* Literal family names, not var(--font-inter) — Tailwind v4's @theme inline
-     resolves at parse time, so a runtime-injected next/font variable would
-     resolve to nothing here. next/font still supplies the @font-face. */
-  /* Noto Sans Bengali sits after Inter rather than replacing it: font
-     fallback is per-glyph, so Latin text keeps using Inter and only the
-     Bengali codepoints — which Inter has no glyphs for — fall through. */
-  --font-sans: "Inter", "Inter Fallback", "Noto Sans Bengali", "Noto Sans Bengali Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-info: var(--info);
-  --color-info-foreground: var(--info-foreground);
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans: "Anek Bangla", "Anek Bangla Fallback", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  /* Soft, layered elevation scale — two stacked shadows per step (a tight
-     contact shadow + a wider ambient one) reads far softer than one blur.
-     `soft-primary` is the emerald-tinted lift used on interactive cards. */
-  --shadow-soft-xs: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-  --shadow-soft-sm: 0 1px 3px rgb(16 24 40 / 0.04), 0 2px 8px rgb(16 24 40 / 0.06);
-  --shadow-soft-md: 0 2px 6px rgb(16 24 40 / 0.04), 0 6px 16px rgb(16 24 40 / 0.08);
-  --shadow-soft-lg: 0 4px 10px rgb(16 24 40 / 0.05), 0 12px 28px rgb(16 24 40 / 0.10);
-  --shadow-soft-xl: 0 8px 18px rgb(16 24 40 / 0.06), 0 24px 48px rgb(16 24 40 / 0.12);
-  --shadow-soft-primary: 0 4px 12px rgb(16 185 129 / 0.12), 0 12px 32px rgb(16 185 129 / 0.14);
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.5625rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 1.9375rem;
+  --text-3xl--line-height: 1.12;
+  --text-4xl: 2.625rem;
+  --text-4xl--line-height: 1.06;
+
+  --font-weight-medium: 540;
+  --font-weight-semibold: 620;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 740;
+
+  /* Phones and upright tablets end at 820 px, where the bar at the bottom takes over. */
+  --breakpoint-md: 51.3125rem;
+  --breakpoint-xl: 77.5625rem;
+
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+  --radius-3xl: 22px;
+  --radius-4xl: 28px;
+
+  --shadow-float: var(--float);
+
+  --color-page: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-ctl: var(--ctl);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-flower: var(--flower);
+  --color-press: var(--press);
+  --color-flower-soft: var(--flower-soft);
+  --color-flower-ink: var(--flower-ink);
+  --color-on-flower: var(--on-flower);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-pad: var(--pad);
+  --color-pad2: var(--pad2);
+  --color-pad-line: var(--pad-line);
+  --color-on-pad: var(--on-pad);
+  --color-on-pad2: var(--on-pad2);
+  --color-pollen: var(--pollen);
+  --color-on-pollen: var(--on-pollen);
+  --color-pollen-soft: var(--pollen-soft);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-brick: var(--brick);
+  --color-brick-soft: var(--brick-soft);
+  --color-star: var(--star);
+  --color-peg: var(--peg);
+  --color-raised: var(--raised);
+  --color-veil: rgb(8 20 15 / 0.56);
+
+  /* Behind initials: the same in light and dark. */
+  --color-tint-0: #cfe4e8;
+  --color-tint-1: #f8cbdb;
+  --color-tint-2: #ffdf6b;
+  --color-tint-3: #d3e8d4;
+  --color-tint-4: #dcd4f4;
+  --color-tint-5: #ffc3ae;
+  --color-tint-6: #1f4a66;
+  --color-tint-7: #14503a;
+  --color-on-tint: #16302a;
+
+  /* snap: small things you touch. glide: things that arrive. */
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-swing: swing 0.95s ease-in-out;
+  --animate-settle: settle 3.4s ease-in-out backwards;
+  --animate-rise: rise 0.55s var(--ease-glide) backwards;
+  --color-chart-signups: var(--leaf);
+  --color-chart-listings: var(--flower);
+  --color-chart-messages: var(--sky);
+  --animate-barup: barup 0.5s var(--ease-glide) backwards;
+  --animate-grow: grow 0.28s var(--ease-glide);
+  --animate-slideup: slideup 0.34s var(--ease-glide);
+  --animate-popin: popin 0.26s var(--ease-glide);
+  --animate-ripple: ripple 0.7s ease-out;
+  --animate-shine: shine 1.5s linear infinite;
+  --animate-blink: blink 1.2s ease-in-out infinite;
+  --animate-turn: turn 0.8s linear infinite;
+  --animate-dim: dim 0.2s ease-out;
+
+  @keyframes swing {
+    0%, 100% { transform: rotate(0); }
+    18% { transform: rotate(9deg); }
+    40% { transform: rotate(-6deg); }
+    62% { transform: rotate(3.5deg); }
+    82% { transform: rotate(-1.5deg); }
+  }
+  @keyframes settle {
+    0% { transform: rotate(calc(var(--turn) - 8deg)); }
+    22% { transform: rotate(calc(var(--turn) + 6deg)); }
+    45% { transform: rotate(calc(var(--turn) - 3.6deg)); }
+    68% { transform: rotate(calc(var(--turn) + 2deg)); }
+    86% { transform: rotate(calc(var(--turn) - 0.8deg)); }
+    100% { transform: rotate(var(--turn)); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(20px); }
+  }
+  @keyframes barup {
+    from { transform: scaleY(0); }
+  }
+  @keyframes grow {
+    from { transform: scaleX(0); }
+  }
+  @keyframes slideup {
+    from { transform: translateY(100%); }
+  }
+  @keyframes popin {
+    from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  }
+  @keyframes ripple {
+    from { opacity: 0.8; transform: scale(0.7); }
+    to { opacity: 0; transform: scale(2); }
+  }
+  @keyframes shine {
+    from { background-position: 130% 0; }
+    to { background-position: -130% 0; }
+  }
+  @keyframes blink {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+  @keyframes turn {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes dim {
+    from { opacity: 0; }
+  }
+}
+
+/* The class `light` also keeps a part of a page light in the dark, such as the search box on the home page. */
+:root,
+.light {
+  --bg: #f2f5f6;
+  --surface: #ffffff;
+  --sunk: #e6eced;
+  --raised: #ffffff;
+  --line: #d9e1e0;
+  --ctl: #7b8c86;
+  --ink: #0f211a;
+  --ink2: #4b5b55;
+  --flower: #c2185b;
+  --press: #9e0f47;
+  --flower-soft: #fce7ef;
+  --flower-ink: #a8114b;
+  --on-flower: #ffffff;
+  --leaf: #0a6b43;
+  --leaf-soft: #dcf2e5;
+  --pad: #0e2b20;
+  --pad2: #17402f;
+  --pad-line: #346350;
+  --on-pad: #ffffff;
+  --on-pad2: #bbd0c6;
+  --pollen: #ffd21f;
+  --on-pollen: #1c1a05;
+  --pollen-soft: #fff3bf;
+  --sky: #1b62a5;
+  --sky-soft: #e2effa;
+  --brick: #b93a0e;
+  --brick-soft: #fde9e0;
+  --star: #b87400;
+  /* Only for words that a shop coloured in a post. */
+  --amber: #8a5600;
+  --plum: #6b3cc4;
+  --peg: #e0ac55;
+  --float: 0 1px 2px rgb(15 33 26 / 0.08), 0 18px 44px -10px rgb(15 33 26 / 0.26);
+  color-scheme: light;
 }
 
 :root {
-  /* Admin chart series. Distinct hues rather than three shades of the brand
-     colour: the three lines overlap constantly, and a colourblind reader
-     cannot separate emerald from teal. Deliberately not the accent, which
-     stays reserved for interactive elements. */
-  --color-chart-signups: #0d9488;
-  --color-chart-listings: #7c3aed;
-  --color-chart-messages: #ea580c;
-
-  --background: #ffffff;
-  --foreground: #09090b;
-  --card: #ffffff;
-  --card-foreground: #09090b;
-  --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #059669;
-  --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #dc2626;
-  --warning: #f59e0b;
-  --warning-foreground: #451a03;
-  --info: #3b82f6;
-  --info-foreground: #ffffff;
-  --success: #16a34a;
-  --success-foreground: #ffffff;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #10b981;
-  --chart-1: #059669;
-  --chart-2: #3b82f6;
-  --chart-3: #f59e0b;
-  --chart-4: #a855f7;
-  --chart-5: #dc2626;
-  --radius: 0.625rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #09090b;
-  --sidebar-primary: #059669;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #10b981;
+  /* The strip that some phones keep for themselves. */
+  --bar: env(safe-area-inset-bottom, 0px);
 }
 
 .dark {
-  /* Lifted for contrast against the dark ground; the light values go muddy. */
-  --color-chart-signups: #2dd4bf;
-  --color-chart-listings: #a78bfa;
-  --color-chart-messages: #fb923c;
-
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #18181b;
-  --card-foreground: #fafafa;
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
-  --primary: #10b981;
-  --primary-foreground: #09090b;
-  --secondary: #27272a;
-  --secondary-foreground: #fafafa;
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
-  --destructive: #ef4444;
-  --warning: #fbbf24;
-  --warning-foreground: #451a03;
-  --info: #60a5fa;
-  --info-foreground: #09090b;
-  --success: #22c55e;
-  --success-foreground: #09090b;
-  --border: #27272a;
-  --input: #27272a;
-  --ring: #34d399;
-  --chart-1: #10b981;
-  --chart-2: #60a5fa;
-  --chart-3: #fbbf24;
-  --chart-4: #c084fc;
-  --chart-5: #ef4444;
-  --sidebar: #18181b;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #10b981;
-  --sidebar-primary-foreground: #09090b;
-  --sidebar-accent: #27272a;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #34d399;
+  color-scheme: dark;
+  --bg: #0b1511;
+  --surface: #14231c;
+  --sunk: #1d3027;
+  --raised: #3a5145;
+  --line: #2a3e34;
+  --ctl: #748a7f;
+  --ink: #edf4f0;
+  --ink2: #a9bbb2;
+  --flower: #ff6b9f;
+  --press: #ff8db5;
+  --flower-soft: #3c1526;
+  --flower-ink: #ff9dbf;
+  --on-flower: #2e0415;
+  --leaf: #5fd39a;
+  --leaf-soft: #12382a;
+  --pad: #11301f;
+  --pad2: #1c4430;
+  --pad-line: #3a6a55;
+  --on-pad2: #b4cbc0;
+  --pollen: #ffd84a;
+  --pollen-soft: #38310c;
+  --sky: #7db8f0;
+  --sky-soft: #13304a;
+  --brick: #ff9470;
+  --brick-soft: #41190b;
+  --star: #ffd84a;
+  --amber: #ffcf5c;
+  --plum: #c5abff;
+  --float: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 44px -10px rgb(0 0 0 / 0.7);
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  /* What the bar at the bottom of a phone takes, for things that float above it. */
+  @media (max-width: 820px) {
+    :root:has(#phone-bar) {
+      --bar: calc(4.375rem + env(safe-area-inset-bottom, 0px));
+    }
   }
-  body {
-    @apply bg-background text-foreground;
+  /* The buttons of a form take the place of the menu at the bottom of a phone. */
+  :root:has(#form-bar) #phone-bar {
+    display: none;
+  }
+  * {
+    border-color: var(--line);
   }
   html {
-    @apply font-sans;
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
   }
-
-  /* Keyboard focus should always be visible and consistent, independent of
-     whatever a given component sets for hover/active. */
+  body {
+    @apply bg-page font-sans text-base text-ink;
+    accent-color: var(--flower);
+  }
+  ::selection {
+    background: var(--pollen);
+    color: var(--on-pollen);
+  }
+  ::placeholder {
+    color: var(--ink2);
+    opacity: 1;
+  }
+  :target {
+    scroll-margin-top: 6.5rem;
+  }
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 3px solid var(--sky);
     outline-offset: 2px;
   }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
 
-  /* Global reduced-motion honoring. Framer Motion is separately gated via
-     MotionConfig in the root layout; this covers CSS transitions/animations
-     (Tailwind's transition-*, animate-*, and scroll-behavior above) that
-     Framer never sees. */
+  /* Icons: 1.9 at the size of text. Big ones, from 28 px up, take the class stroke-[1.6]. */
+  .lucide {
+    stroke-width: 1.9;
+  }
+
+  /* Everything stands still, in its finished state, for people who ask for that. */
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -195,6 +293,7 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
@@ -202,50 +301,283 @@
   }
 }
 
-@utility glass-navbar {
-  background-color: rgb(var(--background-rgb, 255 255 255) / 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+/* ---------- type: one name per style. Bangla letters are taller, so their headings get more room. ---------- */
+@utility t-display {
+  font-weight: 740;
+  font-stretch: 112%;
+  font-size: clamp(2.375rem, 5.1vw, 4.625rem);
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+  &:lang(bn) {
+    font-stretch: 104%;
+    line-height: 1.16;
+    letter-spacing: 0;
+  }
+}
+@utility t-h1 {
+  font-weight: 720;
+  font-stretch: 110%;
+  font-size: clamp(1.875rem, 3.2vw, 2.625rem);
+  line-height: 1.06;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  &:lang(bn) {
+    font-stretch: 102%;
+    line-height: 1.24;
+    letter-spacing: 0;
+  }
+}
+@utility t-h2 {
+  font-weight: 700;
+  font-stretch: 108%;
+  font-size: clamp(1.5625rem, 2.3vw, 1.9375rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  &:lang(bn) {
+    font-stretch: 102%;
+    line-height: 1.24;
+    letter-spacing: 0;
+  }
+}
+@utility t-h3 {
+  font-weight: 680;
+  font-stretch: 104%;
+  font-size: 1.3125rem;
+  line-height: 1.25;
+}
+@utility t-h4 {
+  font-weight: 650;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+@utility t-lead {
+  font-size: clamp(1.125rem, 1.5vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+@utility t-num {
+  font-variant-numeric: tabular-nums;
+}
+/* A number that is the message, drawn like the ones on a price tag. The size is up to the page. */
+@utility t-figure {
+  font-weight: 800;
+  font-stretch: 80%;
+  line-height: 1;
 }
 
-@utility glass-card {
-  background: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(16, 185, 129, 0.15);
+/* ---------- layout ---------- */
+@utility wrap {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @variant md {
+    padding-inline: 2rem;
+  }
+}
+@utility cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - 8px), 212px), 1fr));
+  gap: 1.75rem 0.875rem;
+  @variant md {
+    gap: 2.25rem 1.5rem;
+  }
+}
+@utility cards-big {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - 8px), 270px), 1fr));
+  gap: 1.75rem 0.875rem;
+  @variant md {
+    gap: 2.25rem 1.5rem;
+  }
 }
 
-.dark .glass-card {
-  background: rgba(24, 24, 27, 0.65);
-  border: 1px solid rgba(52, 211, 153, 0.15);
+/* Cards that are swiped on a phone, with a piece of the next one in sight, and stand in rows on a wide screen. */
+@utility cards-slide {
+  display: flex;
+  gap: 0.875rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  & > * {
+    flex: 0 0 84%;
+    scroll-snap-align: center;
+  }
+  @variant md {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    gap: 1.5rem;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
 }
 
-@utility gradient-text {
-  background: linear-gradient(135deg, #059669 0%, #0d9488 50%, #10b981 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* A row that can be swiped sideways and runs to the edges of the phone. */
+@utility slide-row {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  scroll-padding-inline: 1rem;
+  @variant md {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
 }
 
-.dark .gradient-text {
-  background: linear-gradient(135deg, #34d399 0%, #2dd4bf 50%, #6ee7b7 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* Something on the line: it hangs a little crooked (--turn) and swings out once when the page opens. */
+@utility hanging {
+  transform-origin: 50% -6px;
+  transform: rotate(var(--turn));
+  animation: var(--animate-settle);
 }
 
-@utility gradient-bg-hero {
-  background: radial-gradient(circle at 50% 0%, rgba(13, 148, 136, 0.15) 0%, rgba(5, 150, 105, 0.05) 50%, transparent 80%);
+/* Loading, in the shape of what is coming. */
+@utility shimmer {
+  background: linear-gradient(100deg, var(--sunk) 30%, var(--line) 48%, var(--sunk) 66%);
+  background-size: 260% 100%;
+  animation: var(--animate-shine);
 }
 
-.dark .gradient-bg-hero {
-  background: radial-gradient(circle at 50% 0%, rgba(20, 184, 166, 0.2) 0%, rgba(16, 185, 129, 0.08) 50%, transparent 80%);
+@layer components {
+  /* ---------- the price tag: the one loud thing on a page ---------- */
+  .price-tag {
+    --hole: 14px;
+    --hole-r: 4px;
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    height: 38px;
+    line-height: 41px;
+    padding: 0 13px 0 29px;
+    color: var(--on-pollen);
+    font-weight: 800;
+    font-stretch: 78%;
+    font-size: 1.5rem;
+    letter-spacing: 0.002em;
+    white-space: nowrap;
+    transform-origin: var(--hole) 50%;
+  }
+  .price-tag::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 8px;
+    background: var(--pollen);
+    clip-path: polygon(var(--hole) 0, 100% 0, 100% 100%, var(--hole) 100%, 0 70%, 0 30%);
+    mask: radial-gradient(circle at var(--hole) 50%, transparent var(--hole-r), #000 calc(var(--hole-r) + 0.6px));
+  }
+  .price-tag small {
+    font-weight: 620;
+    font-stretch: 84%;
+    font-size: 1.0625rem;
+  }
+  .price-tag[data-size="card"] {
+    height: 34px;
+    line-height: 37px;
+    padding: 0 11px 0 26px;
+    font-size: 1.3125rem;
+    @variant md {
+      height: 38px;
+      line-height: 41px;
+      padding: 0 13px 0 29px;
+      font-size: 1.5rem;
+    }
+  }
+  .price-tag[data-size="xl"] {
+    --hole: 22px;
+    --hole-r: 6px;
+    height: 54px;
+    line-height: 58px;
+    padding: 0 18px 0 42px;
+    font-size: 2.25rem;
+    @variant md {
+      height: 62px;
+      line-height: 67px;
+      padding: 0 20px 0 44px;
+      font-size: 2.625rem;
+    }
+  }
+  .price-tag[data-size="xl"]::before {
+    border-radius: 11px;
+  }
+  .price-tag[data-size="xl"] small {
+    font-size: 1.375rem;
+  }
+  .price-tag[data-size="xs"] {
+    --hole: 10px;
+    --hole-r: 2.6px;
+    height: 26px;
+    line-height: 29px;
+    padding: 0 9px 0 20px;
+    font-size: 1.03125rem;
+  }
+  .price-tag[data-size="xs"]::before {
+    border-radius: 6px;
+  }
+  .price-tag[data-size="xs"] small {
+    font-size: 0.9375rem;
+  }
+  .price-tag[data-tone="free"] {
+    color: #fff;
+  }
+  .price-tag[data-tone="free"]::before {
+    background: #0a6b43;
+  }
+  .price-tag[data-tone="gone"] {
+    color: var(--ink2);
+  }
+  .price-tag[data-tone="gone"]::before {
+    background: var(--sunk);
+  }
+  .price-tag[data-tone="gone"] b {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+  .price-tag b {
+    font-weight: inherit;
+  }
+
+  /* The hint of the post editor: Tiptap marks the empty line instead of adding an element for it. */
+  .tiptap p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--ink2);
+  }
 }
 
-/* The post editor's empty-state hint (Tiptap's Placeholder extension marks
-   the empty node itself rather than rendering a real DOM node, so there's
-   no element for a plain Tailwind class to land on). */
-.tiptap p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  pointer-events: none;
-  color: var(--muted-foreground);
+/* The colours of a post while it is written, in the shades that `lib/postText.tsx` shows them in. */
+.post-editor {
+  & [style*="#059669"],
+  & [style*="5, 150, 105"] {
+    color: var(--leaf) !important;
+  }
+  & [style*="#dc2626"],
+  & [style*="220, 38, 38"] {
+    color: var(--brick) !important;
+  }
+  & [style*="#2563eb"],
+  & [style*="37, 99, 235"] {
+    color: var(--sky) !important;
+  }
+  & [style*="#d97706"],
+  & [style*="217, 119, 6"] {
+    color: var(--amber) !important;
+  }
+  & [style*="#7c3aed"],
+  & [style*="124, 58, 237"] {
+    color: var(--plum) !important;
+  }
 }

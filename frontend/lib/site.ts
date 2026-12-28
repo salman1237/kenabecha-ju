@@ -31,3 +31,8 @@ export const SERVER_API_URL = (
 export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
+
+/** The picture that WhatsApp and Facebook show next to a shared link. */
+export function shareImage(src: string | null | undefined, alt: string): { url: string; alt: string }[] | undefined {
+  return src ? [{ url: /^https?:/.test(src) ? src : absoluteUrl(src), alt }] : undefined;
+}

@@ -35,6 +35,7 @@ from app.services import (
     audit_service,
     metrics_service,
     report_service,
+    shop_service,
 )
 
 # Router-level guard is the lower bar — moderators reach the moderation
@@ -109,8 +110,12 @@ async def set_listing_top(
 @router.get("/shops", response_model=Page[ShopOut])
 async def list_shops(limit: int = 50, offset: int = 0, db: AsyncSession = Depends(get_db)) -> Page[ShopOut]:
     shops, total = await admin_service.list_all_shops(db, limit, offset)
+    counts = await shop_service.listing_counts(db, [s.id for s in shops])
     return Page(
-        items=[ShopOut.model_validate(s, from_attributes=True) for s in shops],
+        items=[
+            ShopOut.model_validate(s, from_attributes=True).model_copy(update={"listing_count": counts.get(s.id, 0)})
+            for s in shops
+        ],
         total=total,
         limit=limit,
         offset=offset,

@@ -1,0 +1,46 @@
+/* Written by scripts/fonts.py. Do not edit by hand. */
+
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/fonts/anek-latin-v1.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 78% 112%;
+  font-display: swap;
+  unicode-range: U+20-7E, U+A0, U+A9, U+B7, U+D7, U+9F3, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2212;
+}
+
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/fonts/anek-bangla-digits-v1.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 78% 112%;
+  font-display: swap;
+  unicode-range: U+9E6-9EF;
+}
+
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/fonts/anek-bangla-v1.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 78% 112%;
+  font-display: swap;
+  unicode-range: U+964-965, U+980-983, U+985-98C, U+98F-990, U+993-9A8, U+9AA-9B0, U+9B2, U+9B6-9B9, U+9BC-9C4, U+9C7-9C8, U+9CB-9CE, U+9D7, U+9DC-9DD, U+9DF-9E3, U+9F0-9F2, U+9F7-9FA, U+9FC, U+200C-200D, U+25CC;
+}
+
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/fonts/anek-latin-ext-v1.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 78% 112%;
+  font-display: swap;
+  unicode-range: U+A1-A8, U+AA-B6, U+B8-D6, U+D8-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-304, U+307-308, U+30A, U+327, U+1E9E, U+2007-200B, U+201A, U+201E, U+2039-203A, U+2044, U+2070, U+2074-2079, U+2080-2089, U+20AC, U+20B9, U+2215, U+2219;
+}
+
+@font-face {
+  font-family: "Anek Bangla Fallback";
+  src: local("Arial"), local("Roboto");
+  size-adjust: 94.17%;
+  ascent-override: 132.74%;
+  descent-override: 65.41%;
+  line-gap-override: 0.00%;
+}

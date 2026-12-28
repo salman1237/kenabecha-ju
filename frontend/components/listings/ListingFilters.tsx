@@ -1,199 +1,174 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
-import { motion } from "motion/react";
+import { useId, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { CategoryIcon } from "@/components/categories/CategoryIcon";
+import { Choice } from "@/components/ui/checkbox";
+import { Chip } from "@/components/ui/chip";
 import { Slider } from "@/components/ui/slider";
-import { selectClass } from "@/components/ui/FormField";
-import { staggerContainer, staggerItem } from "@/lib/motion";
-import { cn, CONDITION_LABELS } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
-import type { BrowseFilters } from "@/lib/api/listings";
+import { CONDITIONS, positionOf, priceAt, type BrowseState } from "@/lib/browse";
+import { categoryName } from "@/lib/categories";
 import type { Category, Tag } from "@/types/api";
 
-/** Upper bound of the price slider. At exactly this value the max filter is
- *  dropped entirely, so the top of the range reads as "and above" rather
- *  than silently excluding anything pricier. */
-export const PRICE_MAX = 50000;
-
-export interface FilterState {
-  tags: string[];
-  price: [number, number];
-  condition: string;
-  category: string;
-  sort: BrowseFilters["sort"];
-}
-
-export const DEFAULT_FILTERS: FilterState = {
-  tags: [],
-  price: [0, PRICE_MAX],
-  condition: "",
-  category: "",
-  sort: "newest",
-};
-
+/** Beside the results on a wide screen, in a sheet on a phone. Every change counts at once. */
 export function ListingFilters({
-  filters,
+  state,
   onChange,
-  trending,
+  total,
   categories,
-  className,
+  tags,
 }: {
-  filters: FilterState;
-  onChange: (next: FilterState) => void;
+  state: BrowseState;
+  onChange: (part: Partial<BrowseState>) => void;
+  total: number | null;
   categories: Category[];
-  trending: Tag[];
-  className?: string;
+  tags: Tag[];
 }) {
   const { t, fmt } = useLanguage();
-  const set = <K extends keyof FilterState>(key: K, value: FilterState[K]) =>
-    onChange({ ...filters, [key]: value });
+  const id = useId();
+  // Where the knobs are while they move. The search starts when they are let go.
+  const [moving, setMoving] = useState<number[] | null>(null);
+  const [low, high] = moving ?? [positionOf(state.minPrice), positionOf(state.maxPrice)];
+  const say = (position: number) => fmt.currency(priceAt(position)) + (position === 100 ? "+" : "");
 
   const toggleTag = (name: string) =>
-    set(
-      "tags",
-      filters.tags.includes(name) ? filters.tags.filter((t) => t !== name) : [...filters.tags, name]
-    );
-
-  const isDirty =
-    filters.tags.length > 0 ||
-    filters.condition !== "" ||
-    filters.category !== "" ||
-    filters.price[0] !== 0 ||
-    filters.price[1] !== PRICE_MAX ||
-    filters.sort !== "newest";
+    onChange({ tags: state.tags.includes(name) ? state.tags.filter((tag) => tag !== name) : [...state.tags, name] });
 
   return (
-    <motion.div
-      variants={staggerContainer(0.05)}
-      initial="hidden"
-      animate="visible"
-      className={cn("flex flex-col gap-6", className)}
-    >
-      <motion.div variants={staggerItem} className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{t.browse.filters}</h2>
-        {isDirty && (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => onChange(DEFAULT_FILTERS)}
-            className="text-muted-foreground"
-          >
-            <RotateCcw /> {t.browse.clearFilters}
-          </Button>
-        )}
-      </motion.div>
-
-      {/* Price range */}
-      <motion.div variants={staggerItem} className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <Label className="text-xs font-medium">{t.browse.priceRange}</Label>
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {fmt.currency(filters.price[0])} – {fmt.currency(filters.price[1])}
-            {filters.price[1] === PRICE_MAX && "+"}
-          </span>
-        </div>
-        <Slider
-          value={filters.price}
-          min={0}
-          max={PRICE_MAX}
-          step={500}
-          onValueChange={(v) => set("price", (Array.isArray(v) ? v : [0, v]) as [number, number])}
-        />
-      </motion.div>
-
-      {/* Category */}
-      <motion.div variants={staggerItem} className="flex flex-col gap-2">
-        <Label htmlFor="filter-category" className="text-xs font-medium">
+    <div className="[&>section+section]:mt-[22px] [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-5">
+      <section aria-labelledby={`${id}-category`}>
+        <h2 id={`${id}-category`} className="t-h4 mb-2">
           {t.browse.category}
-        </Label>
-        <select
-          id="filter-category"
-          className={selectClass}
-          value={filters.category}
-          onChange={(e) => set("category", e.target.value)}
-        >
-          <option value="">{t.browse.allCategories}</option>
-          {categories.map((cat) => (
-            <optgroup key={cat.id} label={`${cat.icon || ""} ${cat.name}`.trim()}>
-              <option value={cat.slug}>{cat.name} ({t.browse.allInCategory})</option>
-              {cat.children.map((child) => (
-                <option key={child.id} value={child.slug}>
-                  {child.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </motion.div>
+        </h2>
+        <CategoryButton pressed={!state.category} count={total} onClick={() => onChange({ category: "" })}>
+          {t.browse.allCategories}
+        </CategoryButton>
+        {categories.map((category) => {
+          const child = category.children.find((c) => c.slug === state.category);
+          const on = !!child || state.category === category.slug;
+          return (
+            <div key={category.id}>
+              <CategoryButton
+                pressed={on}
+                count={category.listing_count}
+                onClick={() => onChange({ category: category.slug })}
+              >
+                <CategoryIcon
+                  icon={category.icon}
+                  slug={category.slug}
+                  className="size-[26px] rounded-lg in-aria-pressed:bg-white in-aria-pressed:shadow-[0_0_0_3px_#fff] in-aria-pressed:**:data-open:stroke-[#16302a]!"
+                />
+                {categoryName(category.name, t)}
+              </CategoryButton>
+              {on && category.children.length > 0 && (
+                <div className="flex animate-popin flex-wrap gap-1.5 pt-2 pb-2.5 pl-3">
+                  {category.children.map((c) => (
+                    <Chip
+                      key={c.id}
+                      pressed={c === child}
+                      onClick={() => onChange({ category: c === child ? category.slug : c.slug })}
+                      className="px-[13px] text-sm"
+                    >
+                      {categoryName(c.name, t)}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </section>
 
-      {/* Condition */}
-      <motion.div variants={staggerItem} className="flex flex-col gap-2">
-        <Label htmlFor="filter-condition" className="text-xs font-medium">
+      <section aria-labelledby={`${id}-price`}>
+        <h2 id={`${id}-price`} className="t-h4 mb-2">
+          {t.browse.priceRange}
+        </h2>
+        <Slider
+          labels={[t.browse.minPrice, t.browse.maxPrice]}
+          say={say}
+          value={[low, high]}
+          minStepsBetweenValues={4}
+          onValueChange={(next) => setMoving([...(next as number[])])}
+          onValueCommitted={(next) => {
+            const [from, to] = next as number[];
+            setMoving(null);
+            onChange({ minPrice: priceAt(from), maxPrice: to === 100 ? null : priceAt(to) });
+          }}
+        />
+        <p className="t-num flex justify-between font-semibold" aria-hidden="true">
+          <span>{say(low)}</span>
+          <span>{say(high)}</span>
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {[500, 2000].map((limit) => {
+            const on = !state.minPrice && state.maxPrice === limit;
+            return (
+              <Chip key={limit} pressed={on} onClick={() => onChange({ minPrice: 0, maxPrice: on ? null : limit })}>
+                {t.browse.under.replace("{price}", fmt.currency(limit))}
+              </Chip>
+            );
+          })}
+        </div>
+      </section>
+
+      <section role="radiogroup" aria-labelledby={`${id}-condition`}>
+        <h2 id={`${id}-condition`} className="t-h4 mb-2">
           {t.common.condition}
-        </Label>
-        <select
-          id="filter-condition"
-          className={selectClass}
-          value={filters.condition}
-          onChange={(e) => set("condition", e.target.value)}
-        >
-          <option value="">{t.browse.anyCondition}</option>
-          {Object.keys(CONDITION_LABELS).map((value) => (
-            <option key={value} value={value}>
-              {t.conditions[value as keyof typeof t.conditions]}
-            </option>
-          ))}
-        </select>
-      </motion.div>
+        </h2>
+        {(["", ...CONDITIONS] as const).map((condition) => (
+          <Choice
+            key={condition}
+            type="radio"
+            name={`${id}-condition`}
+            checked={state.condition === condition}
+            onChange={() => onChange({ condition })}
+          >
+            {condition ? t.conditions[condition] : t.browse.anyCondition}
+          </Choice>
+        ))}
+      </section>
 
-      {/* Sort */}
-      <motion.div variants={staggerItem} className="flex flex-col gap-2">
-        <Label htmlFor="filter-sort" className="text-xs font-medium">
-          {t.browse.sortBy}
-        </Label>
-        <select
-          id="filter-sort"
-          className={selectClass}
-          value={filters.sort}
-          onChange={(e) => set("sort", e.target.value as BrowseFilters["sort"])}
-        >
-          <option value="newest">{t.browse.sortNewest}</option>
-          <option value="price_asc">{t.browse.sortPriceAsc}</option>
-          <option value="price_desc">{t.browse.sortPriceDesc}</option>
-          <option value="popular">{t.browse.sortPopular}</option>
-        </select>
-      </motion.div>
-
-      {/* Tags */}
-      {trending.length > 0 && (
-        <motion.div variants={staggerItem} className="flex flex-col gap-2">
-          <Label className="text-xs font-medium">{t.browse.popularTags}</Label>
-          <div className="flex flex-wrap gap-1.5">
-            {trending.map((tag) => {
-              const active = filters.tags.includes(tag.name.toLowerCase());
-              return (
-                <button
-                  type="button"
-                  key={tag.id}
-                  onClick={() => toggleTag(tag.name.toLowerCase())}
-                  aria-pressed={active}
-                >
-                  <Badge
-                    variant={active ? "default" : "outline"}
-                    className="cursor-pointer transition-colors"
-                  >
-                    {tag.name}
-                  </Badge>
-                </button>
-              );
-            })}
+      {tags.length > 0 && (
+        <section aria-labelledby={`${id}-tags`}>
+          <h2 id={`${id}-tags`} className="t-h4 mb-2">
+            {t.browse.popularTags}
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {/* A tag from the address that is not popular still has to be there, to be taken off again. */}
+            {[...new Set([...tags.map((tag) => tag.name.toLowerCase()), ...state.tags])].map((name) => (
+              <Chip key={name} pressed={state.tags.includes(name)} onClick={() => toggleTag(name)}>
+                {name}
+              </Chip>
+            ))}
           </div>
-        </motion.div>
+        </section>
       )}
-    </motion.div>
+    </div>
+  );
+}
+
+function CategoryButton({
+  pressed,
+  count,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  count: number | null;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const { fmt } = useLanguage();
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 pt-0.5 text-left font-medium transition-colors hover:bg-sunk aria-pressed:bg-ink aria-pressed:text-page"
+    >
+      {children}
+      {count !== null && <span className="t-num ml-auto text-sm font-normal opacity-85">{fmt.number(count)}</span>}
+    </button>
   );
 }

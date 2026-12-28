@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Bengali } from "next/font/google";
-import { cookies } from "next/headers";
+import { preload } from "react-dom";
+
 import "./globals.css";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { Footer } from "@/components/layout/Footer";
-import { MotionProvider } from "@/components/layout/MotionProvider";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Navbar } from "@/components/layout/Navbar";
 import { PageTransition } from "@/components/layout/PageTransition";
@@ -15,46 +14,24 @@ import { AuthProvider } from "@/context/AuthContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { NavigationProvider } from "@/context/NavigationContext";
 import { SkipLinkLabel } from "@/components/layout/SkipLinkLabel";
-import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
+import { serverGet } from "@/lib/api/server";
+import type { Locale } from "@/lib/i18n/config";
+import { getLocale } from "@/lib/i18n/server";
 import { FALLBACK_NAVIGATION } from "@/lib/navigation";
-import { SERVER_API_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import type { Navigation } from "@/types/api";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-// Inter has no Bengali coverage, so without this every Bangla string falls
-// back to whatever the OS happens to supply — which on Windows is usually a
-// mismatched, badly-spaced face. Loaded on both locales because Bangla shows
-// up in English mode too (shop names, listing titles written by students).
-const notoBengali = Noto_Sans_Bengali({
-  subsets: ["bengali"],
-  variable: "--font-bengali",
-  display: "swap",
-});
-
-/** Never let a navigation failure take down every page. An API blip would
- *  otherwise leave the whole site with no way to get anywhere, which is far
- *  worse than slightly stale menus. */
-async function loadNavigation(): Promise<Navigation> {
-  try {
-    const res = await fetch(`${SERVER_API_URL}/navigation`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return FALLBACK_NAVIGATION;
-    return (await res.json()) as Navigation;
-  } catch {
-    return FALLBACK_NAVIGATION;
-  }
+/** The files of the font that the first words of a page need (app/fonts.css). The others load when a letter asks for them. */
+function preloadFont(locale: Locale) {
+  const files = ["anek-latin-v1", ...(locale === "bn" ? ["anek-bangla-v1", "anek-bangla-digits-v1"] : [])];
+  for (const file of files)
+    preload(`/fonts/${file}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
 }
 
+/** The menus and texts that the admin keeps. Without the API the page still gets the ones it ships with. */
+const loadNavigation = async () => (await serverGet<Navigation>("/navigation")) ?? FALLBACK_NAVIGATION;
+
 export async function generateMetadata(): Promise<Metadata> {
-  // Same fetch as RootLayout below — Next dedupes identical fetch() calls
-  // within a request, so this doesn't cost a second round trip.
   const { site_info } = await loadNavigation();
 
   return {
@@ -78,7 +55,6 @@ export async function generateMetadata(): Promise<Metadata> {
       "textbooks",
       "জাহাঙ্গীরনগর বিশ্ববিদ্যালয়",
     ],
-    alternates: { canonical: "/" },
     // Exactly one icon source, never both: app/favicon.ico is a reserved
     // Next.js filename that gets auto-injected as an extra <link rel="icon">
     // whenever it exists, so a real file there would keep competing with
@@ -86,9 +62,9 @@ export async function generateMetadata(): Promise<Metadata> {
     // in practice). The un-reserved filename opts out of that, so the
     // logo — or this default when none is configured — is unambiguous.
     icons: {
-      icon: site_info.logo_url ?? "/favicon-default.ico",
+      icon: site_info.logo_url ?? "/icon.svg",
       shortcut: site_info.logo_url ?? "/favicon-default.ico",
-      apple: site_info.logo_url ?? "/favicon-default.ico",
+      apple: site_info.logo_url ?? "/apple-icon.png",
     },
     openGraph: {
       type: "website",
@@ -117,49 +93,36 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Read on the server so the first paint is already in the right language
-  // and <html lang> is correct — a client-side read would mean both a
-  // hydration mismatch and a flash of English.
-  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
-  const locale = isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE;
+  // Known on the server, so the first paint is already in the right language.
+  const locale = await getLocale();
+  preloadFont(locale);
   const navigation = await loadNavigation();
 
   return (
-    <html
-      lang={locale}
-      className={`${inter.variable} ${notoBengali.variable} font-sans h-full antialiased`}
-      suppressHydrationWarning
-    >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <body className="flex min-h-dvh flex-col antialiased">
         <ThemeProvider>
-          <MotionProvider>
-            <LanguageProvider initialLocale={locale}>
-              <NavigationProvider navigation={navigation}>
+          <LanguageProvider initialLocale={locale}>
+            <NavigationProvider navigation={navigation}>
               <AuthProvider>
-                {/* Visible only on keyboard focus — lets keyboard and screen
-                    reader users jump past the nav on every page. */}
                 <a
                   href="#main-content"
-                  className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-[var(--shadow-soft-lg)]"
+                  className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-5 focus:py-3 focus:font-semibold focus:text-page"
                 >
                   <SkipLinkLabel />
                 </a>
                 <AnnouncementBanner />
                 <Navbar />
-                <main id="main-content" tabIndex={-1} className="flex-1">
+                <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
                   <PageTransition>{children}</PageTransition>
                 </main>
                 <Footer />
-                {/* Fixed bar would otherwise cover the last ~3.5rem of every
-                    page on mobile; this reserves that space. */}
-                <div aria-hidden className="h-14 md:hidden" />
                 <MobileBottomNav />
                 <Toaster />
                 <AssistantWidget />
               </AuthProvider>
-              </NavigationProvider>
-            </LanguageProvider>
-          </MotionProvider>
+            </NavigationProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

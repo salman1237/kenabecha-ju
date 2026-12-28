@@ -1,0 +1,11 @@
+$ npm run ui -- /listings/new /listings/:listing/edit
+2026-12-28T03:19:48.453Z  commit 7725215 + uncommitted changes
+
+> ui
+> node scripts/ui.mjs /listings/new /listings/:listing/edit
+
+building and starting the production images...
+ok    /listings/new
+ok    /listings/:listing/edit
+
+2 pages follow docs/Design.md. Pictures: runs/ui/ - now compare them with the approved design.

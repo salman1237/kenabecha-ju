@@ -1,0 +1,34 @@
+# Failure log
+
+Each failure points at a harness layer. Fix the layer, not only the symptom.
+
+Layers: instructions, tools, environment, state, feedback.
+
+| Date | What failed | Layer | Fix |
+| --- | --- | --- | --- |
+| 2026-12-28 | People who were online got the "you were offline" email: 7 of 12, because each process knew only its own connections | Feedback | Shared in Redis; `npm run e2e` sends 12 messages to one connection and reads the mail log |
+| 2026-12-28 | A decision was saved although its message could not be: the audit log said "warned", the person knew nothing | Feedback | Record first, then `notify()`, which commits both; `test_without_the_message_nothing_is_decided` |
+| 2026-12-28 | The bookmark journey failed once in four runs: it read "saved" from before the removal and stopped waiting | Feedback | It waits for each change on the server, and also tries fast presses |
+| 2026-12-28 | Every journey passed alone, but the full run failed: together they log in more than ten times in five minutes | Feedback | `forgetLogins` in `scripts/lib/site.mjs` empties the counter of the throwaway check database; the limit itself is untouched |
+| 2026-12-28 | `npm run check` ran out of time: after hours of edits the development site held 18 GB of memory | Environment | Restart it: `docker compose restart frontend`. The gate then takes 11 s |
+| 2026-12-28 | The new home and browse pages carried sellers' phone numbers in their HTML (never live) | Feedback | `serverGet` drops them, and `npm run e2e` looks for them in every public page |
+| 2026-12-28 | Pictures of whole pages showed small headings and cut-off photos that no visitor sees | Tools | `picture()` in `scripts/lib/browser.mjs` makes the window as tall as the page instead of capturing beyond it |
+| 2026-12-28 | `npm run check` crashed after a file was deleted: git still lists it until the commit | Feedback | `scripts/check-rules.mjs` skips files that are gone |
+| 2026-12-27 | An expected failure hid a mistake in the test itself: the helper crashed, and the mark accepted any crash | Feedback | Marks for known bugs name the exact error they wait for (`raises=`) |
+| 2026-12-27 | The first version of the page check rejected the approved design: it could not see colours painted by `::before` | Feedback | The check ran against all 68 boards until it accepted them, then against today's pages |
+| 2026-12-27 | A broken-off browser check left Chrome running for half an hour | Environment | `scripts/lib/browser.mjs` talks to Chrome through a pipe, so it quits with the script |
+| 2026-12-27 | The design check said "email exists" when the login limit was reached, because it took every refusal for "unknown person" | Feedback | `scripts/lib/site.mjs` forgives only the 401 it expects |
+| 2026-12-27 | Redis stopped for a moment during a sabotage test, and live chat never came back | Feedback | Repaired: `backend/tests/test_live_delivery.py`, and `npm run e2e` stops Redis under an open chat |
+| 2026-12-27 | Production images started without photos: the picture address is fixed when the image is built | Environment | Repaired: the image is built with the internal address, and the check site has no detour any more |
+| 2026-12-27 | README said a red CI run stops a deploy. It does not | Instructions | README corrected; a hook stops an unverified push to `main` |
+| 2026-12-27 | `frontend/.env.local.example` was named in README but never reached git, because `.env*` was ignored | Environment | The file exists and has an exception in `frontend/.gitignore`; `npm run setup` uses it |
+| 2026-12-27 | The test suite took 40 s, most of it hashing passwords | Feedback | Tests hash cheaply (`scripts/lib/pytest_cheap_hash.py`) and run in four parts: 14 s |
+| 2026-10-19 | A team member could not manage a listing a teammate had made: the page checked who had made it instead of asking the server | Instructions | `can_manage` from the server decides, a rule in `docs/Rules.md` |
+| 2026-09-18 | Sending email hung forever on port 465 | Environment | `backend/app/services/email_service.py` picks the right kind of connection for the port |
+| 2026-08-12 | One visitor used up the login limit of everybody: the server saw only the proxy's address | Environment | `TRUST_PROXY_HEADERS` is on in `docker-compose.prod.yml` |
+| 2026-08-08 | Messages did not arrive live: four processes, each knowing only its own connections | Feedback | Redis carries them; `npm run e2e` sends one on the production images |
+| 2026-08-07 | The footer was invisible until JavaScript ran, because its animation started at opacity 0 | Feedback | `npm run ui` counts parts that are invisible in the server's HTML |
+| 2026-08-06 | Old rows with a removed enum value broke the notification bell for good | Instructions | Removing an enum value needs a migration that also cleans the rows (`docs/Rules.md`) |
+| 2026-08-06 | Tests sent real emails through the real mail account | Environment | `backend/tests/conftest.py` empties `SMTP_HOST` |
+| 2026-08-06 | Tests passed here and failed in CI, because a cookie depends on `ENV` | Environment | `backend/tests/conftest.py` pins `ENV` |
+| 2026-08-02 | `shadcn init` overwrote `frontend/lib/utils.ts` | Tools | A hook stops `shadcn init` and `--overwrite` |

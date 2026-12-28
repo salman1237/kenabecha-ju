@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_auth.py tests/test_guards.py
+2026-12-27T22:45:50.265Z  commit 7725215 + uncommitted changes
+
+ok    tests      8.7 s
+34 tests passed

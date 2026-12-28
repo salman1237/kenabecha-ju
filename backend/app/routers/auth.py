@@ -1,9 +1,10 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.dependencies import ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, get_current_user
-from app.core.rate_limit import rate_limit
+from app.core.errors import AppError, ErrorCode
+from app.core.rate_limit import LIMIT_UPLOADS, rate_limit
 from app.core.security import create_access_token
 from app.db.session import get_db
 from app.models.user import User
@@ -167,7 +168,7 @@ async def refresh(
         if auth_header is not None and auth_header.lower().startswith("bearer "):
             raw_refresh_token = auth_header[7:].strip() or None
     if raw_refresh_token is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
+        raise AppError(status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, "Not authenticated")
 
     user, new_refresh_token = await auth_service.rotate_refresh_token(
         db, raw_refresh_token, request.headers.get("user-agent"), request.client.host if request.client else None
@@ -212,7 +213,11 @@ async def update_profile(
     return await auth_service.update_profile(db, user, payload.full_name, payload.bio)
 
 
-@router.post("/avatar", response_model=UserPublic)
+@router.post(
+    "/avatar",
+    response_model=UserPublic,
+    dependencies=[LIMIT_UPLOADS],
+)
 async def update_avatar(
     file: UploadFile,
     user: User = Depends(get_current_user),

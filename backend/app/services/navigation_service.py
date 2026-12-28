@@ -1,11 +1,12 @@
 import re
 import uuid
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.errors import AppError, ErrorCode
 from app.models.audit import AuditAction
 from app.models.navigation import (
     DEFAULT_SITE_INFO,
@@ -50,14 +51,14 @@ async def list_menus(db: AsyncSession, *, active_only: bool) -> list[NavMenu]:
 async def _get_menu(db: AsyncSession, menu_id: uuid.UUID) -> NavMenu:
     menu = await db.get(NavMenu, menu_id)
     if menu is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Menu not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Menu not found")
     return menu
 
 
 async def _get_link(db: AsyncSession, link_id: uuid.UUID) -> NavLink:
     link = await db.get(NavLink, link_id)
     if link is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Link not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Link not found")
     return link
 
 
@@ -201,8 +202,9 @@ async def reorder_menus(
         .all()
     }
     if set(menu_ids) != set(current) or len(menu_ids) != len(current):
-        raise HTTPException(
+        raise AppError(
             status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LIST_CHANGED,
             "The order must list every menu in this location exactly once",
         )
     for index, menu_id in enumerate(menu_ids):
@@ -353,8 +355,9 @@ async def reorder_links(
         .all()
     }
     if set(link_ids) != set(current) or len(link_ids) != len(current):
-        raise HTTPException(
+        raise AppError(
             status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LIST_CHANGED,
             "The order must list every link in this menu exactly once",
         )
     for index, link_id in enumerate(link_ids):

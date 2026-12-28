@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from fastapi import BackgroundTasks, HTTPException, status
+from fastapi import BackgroundTasks, status
 from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -71,8 +71,10 @@ def _reject_variants_on_personal_listing(
     """Mirrors create_restock_request's own shop-only guard: a personal
     listing's single price stays the only price it ever has."""
     if variants is not None and shop_id is None:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Variants are only available on shop listings"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.SHOP_LISTINGS_ONLY,
+            "Variants are only available on shop listings",
         )
 
 
@@ -92,8 +94,11 @@ async def _sync_variants(
     if variants is None:
         return
     if len(variants) > MAX_VARIANTS_PER_LISTING:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, f"A listing can have at most {MAX_VARIANTS_PER_LISTING} options"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.TOO_MANY_OPTIONS,
+            f"A listing can have at most {MAX_VARIANTS_PER_LISTING} options",
+            params={"max": MAX_VARIANTS_PER_LISTING},
         )
 
     await db.execute(delete(ListingVariant).where(ListingVariant.listing_id == listing.id))
@@ -137,8 +142,9 @@ async def create_listing(db: AsyncSession, seller: User, payload: ListingCreate)
         next_sort_order = await _next_shop_sort_order(db, shop.id)
     else:
         if not seller.profile_complete:
-            raise HTTPException(
+            raise AppError(
                 status.HTTP_403_FORBIDDEN,
+                ErrorCode.PROFILE_INCOMPLETE,
                 "Complete your JU profile before opening a shop or listing an item",
             )
         condition = payload.condition
@@ -227,7 +233,7 @@ async def get_owned_listing(db: AsyncSession, listing_id: uuid.UUID, seller: Use
         return listing
     if listing.shop_id is not None and await shop_service.has_shop_access(db, listing.shop_id, seller.id):
         return listing
-    raise HTTPException(status.HTTP_403_FORBIDDEN, "You don't own this listing")
+    raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "You don't own this listing")
 
 
 async def _next_shop_sort_order(db: AsyncSession, shop_id: uuid.UUID) -> int:
@@ -452,8 +458,10 @@ async def update_listing(db: AsyncSession, listing: Listing, payload: ListingUpd
     if listing.fulfillment_type == FulfillmentType.delivery:
         listing.pickup_address = None
     elif listing.fulfillment_type in OFFERS_PICKUP and not listing.pickup_address:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Pickup address is required when pickup is offered"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.PICKUP_ADDRESS_REQUIRED,
+            "Pickup address is required when pickup is offered",
         )
 
     if listing.shop_id is not None:
@@ -467,8 +475,8 @@ async def update_listing(db: AsyncSession, listing: Listing, payload: ListingUpd
     # in the same payload gets overwritten by the recomputed minimum.
     await _sync_variants(db, listing, payload.variants)
     if payload.variants == [] and listing.price_type == PriceType.fixed and listing.price is None:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Set a price before removing all options"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.PRICE_REQUIRED, "Set a price before removing all options"
         )
 
     await db.commit()
@@ -525,8 +533,10 @@ async def record_view(
 async def renew_listing(db: AsyncSession, listing: Listing) -> Listing:
     """Push the expiry out and bring an expired listing back."""
     if listing.status not in (ListingStatus.active, ListingStatus.expired):
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Only active or expired listings can be renewed"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LISTING_STATUS_CHANGED,
+            "Only active or expired listings can be renewed",
         )
     listing.expires_at = datetime.now(UTC) + timedelta(days=LISTING_TTL_DAYS)
     listing.status = ListingStatus.active
@@ -562,7 +572,11 @@ async def expire_stale_listings(db: AsyncSession) -> int:
 
 async def mark_sold(db: AsyncSession, listing: Listing) -> Listing:
     if listing.status != ListingStatus.active:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Only active listings can be marked sold")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LISTING_STATUS_CHANGED,
+            "Only active listings can be marked sold",
+        )
     listing.status = ListingStatus.sold
     await db.commit()
     await db.refresh(listing)
@@ -571,8 +585,10 @@ async def mark_sold(db: AsyncSession, listing: Listing) -> Listing:
 
 async def mark_out_of_stock(db: AsyncSession, listing: Listing) -> Listing:
     if listing.status != ListingStatus.active:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Only active listings can be marked out of stock"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LISTING_STATUS_CHANGED,
+            "Only active listings can be marked out of stock",
         )
     listing.status = ListingStatus.out_of_stock
     await db.commit()
@@ -586,8 +602,10 @@ async def mark_available(
     """The other half of mark_out_of_stock. Also the moment any pending
     restock requests get answered — see fulfil_restock_requests below."""
     if listing.status != ListingStatus.out_of_stock:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Only out-of-stock listings can be marked available"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LISTING_STATUS_CHANGED,
+            "Only out-of-stock listings can be marked available",
         )
     listing.status = ListingStatus.active
     await fulfil_restock_requests(db, listing, background_tasks)
@@ -601,8 +619,10 @@ async def relist(db: AsyncSession, listing: Listing) -> Listing:
     reasoning renew_listing already uses — a relisted item shouldn't inherit
     an expiry window that started months ago."""
     if listing.status not in (ListingStatus.sold, ListingStatus.paused):
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Only sold or paused listings can be relisted"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LISTING_STATUS_CHANGED,
+            "Only sold or paused listings can be relisted",
         )
     listing.status = ListingStatus.active
     listing.expires_at = datetime.now(UTC) + timedelta(days=LISTING_TTL_DAYS)
@@ -616,7 +636,11 @@ async def pause_listing(db: AsyncSession, listing: Listing) -> Listing:
     an active listing: sold and removed have no business being paused, and
     out-of-stock already has its own reversible state."""
     if listing.status != ListingStatus.active:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Only active listings can be paused")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.LISTING_STATUS_CHANGED,
+            "Only active listings can be paused",
+        )
     listing.status = ListingStatus.paused
     await db.commit()
     await db.refresh(listing)
@@ -666,15 +690,19 @@ async def create_restock_request(
     db: AsyncSession, listing: Listing, buyer: User
 ) -> ListingRestockRequest:
     if listing.shop_id is None:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Restock requests are only available on shop listings"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.SHOP_LISTINGS_ONLY,
+            "Restock requests are only available on shop listings",
         )
     if listing.status != ListingStatus.out_of_stock:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "This listing isn't out of stock"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.BACK_IN_STOCK, "This listing isn't out of stock"
         )
     if listing.seller_id == buyer.id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "You can't request your own listing")
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.OWN_LISTING, "You can't request your own listing"
+        )
 
     existing = (
         await db.execute(
@@ -799,8 +827,11 @@ async def delete_listing(db: AsyncSession, listing: Listing) -> None:
 
 async def add_image(db: AsyncSession, listing: Listing, image_url: str) -> ListingImage:
     if len(listing.images) >= MAX_IMAGES_PER_LISTING:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, f"A listing can have at most {MAX_IMAGES_PER_LISTING} images"
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST,
+            ErrorCode.TOO_MANY_IMAGES,
+            f"A listing can have at most {MAX_IMAGES_PER_LISTING} images",
+            params={"max": MAX_IMAGES_PER_LISTING},
         )
     next_sort_order = len(listing.images)
     image = ListingImage(listing_id=listing.id, image_url=image_url, sort_order=next_sort_order)
@@ -813,7 +844,7 @@ async def add_image(db: AsyncSession, listing: Listing, image_url: str) -> Listi
 async def delete_image(db: AsyncSession, listing: Listing, image_id: uuid.UUID) -> None:
     image = next((img for img in listing.images if img.id == image_id), None)
     if image is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Image not found")
     await db.delete(image)
     
     remaining_images = [img for img in listing.images if img.id != image_id]

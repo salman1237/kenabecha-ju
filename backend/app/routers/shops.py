@@ -1,10 +1,12 @@
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.dependencies import get_current_user, get_optional_user, get_seller
+from app.core.errors import AppError, ErrorCode
+from app.core.rate_limit import LIMIT_UPLOADS
 from app.db.session import get_db
 from app.models.notification import NotificationType
 from app.models.shop import Shop
@@ -47,6 +49,8 @@ def _to_out(
     average_rating: float | None = None,
     rating_count: int = 0,
     follower_count: int = 0,
+    preview_images: list[str] | None = None,
+    is_following: bool | None = None,
 ) -> ShopOut:
     return ShopOut.model_validate(shop, from_attributes=True).model_copy(
         update={
@@ -54,6 +58,8 @@ def _to_out(
             "average_rating": average_rating,
             "rating_count": rating_count,
             "follower_count": follower_count,
+            "preview_images": preview_images or [],
+            "is_following": is_following,
         }
     )
 
@@ -68,16 +74,32 @@ async def create_shop(
 
 @router.get("", response_model=list[ShopOut])
 async def list_shops(
-    skip: int = 0, limit: int = 50, q: str | None = None, db: AsyncSession = Depends(get_db)
+    skip: int = 0,
+    limit: int = 50,
+    q: str | None = None,
+    user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
 ) -> list[ShopOut]:
     shops = await shop_service.list_shops(db, skip, limit, q)
     result = []
     shop_ids = [shop.id for shop, _ in shops]
     ratings = await rating_service.get_shops_rating_summaries(db, shop_ids)
     followers = await shop_service.get_shops_follower_counts(db, shop_ids)
+    previews = await shop_service.get_shops_preview_images(db, shop_ids)
+    followed = await shop_service.followed_among(db, user.id, shop_ids) if user else None
     for shop, count in shops:
         avg, rcount = ratings.get(shop.id, (None, 0))
-        result.append(_to_out(shop, count, avg, rcount, followers.get(shop.id, 0)))
+        result.append(
+            _to_out(
+                shop,
+                count,
+                avg,
+                rcount,
+                followers.get(shop.id, 0),
+                previews.get(shop.id, []),
+                None if followed is None else shop.id in followed,
+            )
+        )
     return result
 
 
@@ -136,7 +158,7 @@ async def toggle_follow(
 ) -> dict:
     shop = await db.get(Shop, shop_id)
     if shop is None or not shop.is_active:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
     following = await shop_service.toggle_follow(db, user, shop)
     return {"following": following}
 
@@ -160,7 +182,11 @@ async def update_shop(
     return _to_out(shop)
 
 
-@router.post("/{shop_id}/logo", response_model=ShopOut)
+@router.post(
+    "/{shop_id}/logo",
+    response_model=ShopOut,
+    dependencies=[LIMIT_UPLOADS],
+)
 async def upload_shop_logo(
     shop_id: uuid.UUID,
     file: UploadFile,
@@ -173,7 +199,11 @@ async def upload_shop_logo(
     return _to_out(shop)
 
 
-@router.post("/{shop_id}/cover", response_model=ShopOut)
+@router.post(
+    "/{shop_id}/cover",
+    response_model=ShopOut,
+    dependencies=[LIMIT_UPLOADS],
+)
 async def upload_shop_cover(
     shop_id: uuid.UUID,
     file: UploadFile,
@@ -238,6 +268,15 @@ async def invite_collaborator(
         ),
     )
     return _collaborator_to_out(collaborator)
+
+
+# Above the route with an id, which would otherwise read "me" as one.
+@router.delete("/{shop_id}/collaborators/me", status_code=status.HTTP_204_NO_CONTENT)
+async def leave_shop(
+    shop_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    collaborator = await shop_service.get_own_membership(db, shop_id, user)
+    await shop_service.remove_collaborator(db, collaborator)
 
 
 @router.delete("/{shop_id}/collaborators/{collaborator_id}", status_code=status.HTTP_204_NO_CONTENT)

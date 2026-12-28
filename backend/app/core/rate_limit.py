@@ -2,13 +2,16 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Request, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.dependencies import get_current_user
+from app.core.errors import AppError, ErrorCode
 from app.db.session import get_db
 from app.models.rate_limit import RateLimitHit
+from app.models.user import User
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -73,9 +76,10 @@ async def enforce(db: AsyncSession, limit: RateLimit, identifier: str) -> None:
         ).scalar_one()
         retry_after = max(1, int((oldest + timedelta(seconds=limit.seconds) - now).total_seconds()))
         logger.warning("Rate limit hit for %s (%s/%ss)", key, limit.times, limit.seconds)
-        raise HTTPException(
+        raise AppError(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many attempts. Please wait a moment and try again.",
+            ErrorCode.RATE_LIMITED,
+            "Too many attempts. Please wait a moment and try again.",
             headers={"Retry-After": str(retry_after)},
         )
 
@@ -94,3 +98,23 @@ def rate_limit(scope: str, times: int, seconds: int):
         await enforce(db, limit, client_identifier(request))
 
     return dependency
+
+
+#: Far above what a person does, far below what a script does.
+MESSAGES = RateLimit("message", times=40, seconds=60)
+UPLOADS = (RateLimit("upload", times=80, seconds=600), RateLimit("upload_day", times=500, seconds=86400))
+
+
+def limit_per_user(*limits: RateLimit):
+    """Buckets by account. A hall or the whole campus can share one address."""
+
+    async def dependency(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> None:
+        for limit in limits:
+            await enforce(db, limit, str(user.id))
+
+    return Depends(dependency)
+
+
+#: For `dependencies=[...]` of a route. backend/tests/test_limits.py finds a route without it.
+LIMIT_MESSAGES = limit_per_user(MESSAGES)
+LIMIT_UPLOADS = limit_per_user(*UPLOADS)

@@ -1,34 +1,26 @@
 "use client";
 
-import { AlertTriangle, Info, X } from "lucide-react";
+import { Info, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 import { useLanguage } from "@/context/LanguageContext";
 import { useNavigation } from "@/context/NavigationContext";
+import { isOpenChat } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 import type { AnnouncementVariant } from "@/types/api";
 
-/** Remembers which announcement was dismissed, by version.
- *
- *  Keyed by version rather than a single boolean so that dismissing one
- *  notice does not silence every future one — which, for the maintenance
- *  notice that actually matters, would be the worst possible outcome. */
+/** Remembers which announcement was closed, by its version: closing one must not silence the next. */
 const DISMISSED_KEY = "announcement-dismissed";
 
-/**
- * localStorage as an external store.
- *
- * `useSyncExternalStore` rather than an effect that calls setState: reading a
- * browser-only value after mount is exactly what it exists for, and the
- * server snapshot below makes the SSR behaviour explicit — the banner is in
- * the HTML, so it is there for a reader with no JavaScript too.
- */
+/** localStorage as an external store. On the server nothing was closed yet, so the message is in the HTML. */
 const listeners = new Set<() => void>();
+/** For this visit, also where the browser keeps nothing, as in some private windows. */
+let closedHere: string | null = null;
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  // Also follow storage events, so dismissing in one tab clears it in the
-  // others rather than leaving the same banner on screen next door.
+  // Closing it in one tab closes it in the others.
   window.addEventListener("storage", listener);
   return () => {
     listeners.delete(listener);
@@ -37,29 +29,29 @@ function subscribe(listener: () => void) {
 }
 
 function readDismissed(): string | null {
+  if (closedHere) return closedHere;
   try {
     return window.localStorage.getItem(DISMISSED_KEY);
   } catch {
-    // Private mode, or storage disabled. Showing the banner is the safer
-    // failure: a repeated notice beats a missed one.
+    // A repeated message beats a missed one.
     return null;
   }
 }
 
-/** Server render: nothing has been dismissed, so the banner is included. */
 function serverDismissed(): string | null {
   return null;
 }
 
-const STYLES: Record<AnnouncementVariant, string> = {
-  info: "bg-emerald-500/10 text-emerald-900 dark:text-emerald-100 border-emerald-500/25",
-  warning: "bg-amber-500/12 text-amber-900 dark:text-amber-100 border-amber-500/30",
-  critical: "bg-destructive/12 text-destructive border-destructive/35",
+const LOOKS: Record<AnnouncementVariant, [string, LucideIcon]> = {
+  info: ["bg-sky-soft text-sky", Info],
+  warning: ["bg-pollen-soft text-star", TriangleAlert],
+  critical: ["bg-brick-soft text-brick", TriangleAlert],
 };
 
 export function AnnouncementBanner() {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const { announcement } = useNavigation();
+  const path = usePathname();
   const dismissed = useSyncExternalStore(subscribe, readDismissed, serverDismissed);
 
   if (!announcement) return null;
@@ -68,41 +60,33 @@ export function AnnouncementBanner() {
   const message = announcement.message?.[locale] ?? announcement.message?.en;
   if (typeof message !== "string" || !message.trim()) return null;
 
-  const variant = announcement.variant ?? "info";
-  const Icon = variant === "info" ? Info : AlertTriangle;
+  const [look, Icon] = LOOKS[announcement.variant ?? "info"] ?? LOOKS.info;
 
   const dismiss = () => {
+    closedHere = String(announcement.version);
     try {
-      window.localStorage.setItem(DISMISSED_KEY, String(announcement.version));
-    } catch {
-      // Nothing to persist. The banner still closes for this page view.
-    }
+      window.localStorage.setItem(DISMISSED_KEY, closedHere);
+    } catch {}
     listeners.forEach((listener) => listener());
   };
 
   return (
-    <div
-      // polite, not assertive: this is context, not an interruption of
-      // whatever a screen reader user is doing.
-      role="status"
-      aria-live="polite"
-      className={cn(
-        "flex items-center justify-center gap-3 border-b px-4 py-2.5 text-sm",
-        STYLES[variant] ?? STYLES.info
-      )}
-    >
-      <Icon className="size-4 shrink-0" />
-      <p className="text-center font-medium">{message}</p>
-      {announcement.dismissible && (
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="Dismiss announcement"
-          className="ml-1 shrink-0 rounded-md p-1 transition-colors hover:bg-black/10 dark:hover:bg-white/10"
-        >
-          <X className="size-4" />
-        </button>
-      )}
+    // Polite: this is context, not something to interrupt a reader for.
+    <div role="status" className={cn(look, isOpenChat(path) && "max-md:hidden")}>
+      <div className="wrap flex min-h-14 items-center gap-3 py-1.5">
+        <Icon className="size-[22px] shrink-0" aria-hidden="true" />
+        <p className="flex-1 pt-0.5 text-pretty text-ink">{message}</p>
+        {announcement.dismissible && (
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label={t.nav.dismissAnnouncement}
+            className="grid size-11 shrink-0 place-items-center rounded-md text-ink transition-colors hover:bg-ink/10"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

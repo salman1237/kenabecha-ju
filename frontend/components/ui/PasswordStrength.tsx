@@ -1,65 +1,47 @@
 "use client";
 
-import { motion } from "motion/react";
-import { useMemo } from "react";
-
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
-/**
- * Heuristic strength meter. Deliberately advisory only — the actual
- * requirement (8+ characters) is enforced by the Zod schema and the
- * backend. This exists to nudge toward better passwords, not to gate.
- */
-function score(password: string): { value: number; label: string; tone: string } {
-  if (!password) return { value: 0, label: "", tone: "" };
-
+/** Advice only. The rule, eight characters, is checked by the form and by the server. */
+function score(password: string): 1 | 2 | 3 | 4 {
   let points = 0;
   if (password.length >= 8) points++;
   if (password.length >= 12) points++;
   if (/[a-z]/.test(password) && /[A-Z]/.test(password)) points++;
   if (/\d/.test(password)) points++;
   if (/[^\w\s]/.test(password)) points++;
-
-  // Long passphrases shouldn't be punished for lacking symbol soup.
+  // A long phrase is good without any symbols.
   if (password.length >= 16) points = Math.max(points, 4);
-
-  const capped = Math.min(points, 4);
-  return [
-    { value: 1, label: "Very weak", tone: "bg-destructive" },
-    { value: 1, label: "Weak", tone: "bg-destructive" },
-    { value: 2, label: "Fair", tone: "bg-amber-500" },
-    { value: 3, label: "Good", tone: "bg-emerald-500" },
-    { value: 4, label: "Strong", tone: "bg-emerald-600" },
-  ][capped];
+  if (password.length < 8) return 1;
+  return Math.min(Math.max(points, 1), 4) as 1 | 2 | 3 | 4;
 }
 
-export function PasswordStrength({ password }: { password: string }) {
-  const { value, label, tone } = useMemo(() => score(password), [password]);
+const TONE = { 0: "", 1: "bg-brick", 2: "bg-pollen", 3: "bg-leaf", 4: "bg-leaf" };
 
-  if (!password) return null;
+export function PasswordStrength({ password }: { password: string }) {
+  const { t } = useLanguage();
+  const value = password ? score(password) : 0;
+  const words = { 0: "", 1: t.auth.strengthWeak, 2: t.auth.strengthFair, 3: t.auth.strengthGood, 4: t.auth.strengthStrong };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: "auto" }}
-      className="flex flex-col gap-1.5 pt-1"
-    >
+    <div className="grid gap-1.5">
       <div className="flex gap-1" aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-            <motion.div
-              initial={false}
-              animate={{ scaleX: i <= value ? 1 : 0 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              style={{ transformOrigin: "left" }}
-              className={cn("h-full w-full rounded-full", tone)}
-            />
-          </div>
+          <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunk">
+            {value > 0 && i <= value && <span className={cn("block h-full origin-left animate-grow rounded-full", TONE[value])} />}
+          </span>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground" aria-live="polite">
-        Password strength: <span className="font-medium">{label}</span>
+      <p className="text-sm text-ink2" aria-live="polite">
+        {value === 0 ? (
+          t.auth.passwordHint
+        ) : (
+          <>
+            {t.auth.strength} <span className="font-medium text-ink">{words[value]}</span>
+          </>
+        )}
       </p>
-    </motion.div>
+    </div>
   );
 }

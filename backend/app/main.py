@@ -2,14 +2,15 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.errors import AppError, app_error_handler
+from app.core.errors import AppError, ErrorCode, app_error_handler, input_error_handler
 from app.core.logging import setup_logging
 from app.core.request_id import RequestIdMiddleware
 from app.db.session import get_db
@@ -64,6 +65,9 @@ app = FastAPI(
     description="Marketplace API for Jahangirnagar University students to buy, sell, and run shops.",
     version="0.1.0",
     lifespan=lifespan,
+    # A photo has at most 5 MB (media_service), plus the form around it. Without this a request is stored
+    # completely before any of our code can look at its size.
+    max_body_size=6 * 1024 * 1024,
 )
 
 # Outermost so the id is set before anything else logs, including CORS
@@ -83,6 +87,7 @@ app.mount("/media", StaticFiles(directory=settings.MEDIA_ROOT), name="media")
 # Emits the machine-readable `code` alongside `detail` so the frontend can
 # translate errors instead of showing the API's English strings.
 app.add_exception_handler(AppError, app_error_handler)
+app.add_exception_handler(RequestValidationError, input_error_handler)
 
 app.include_router(auth.router)
 app.include_router(public.router)
@@ -123,7 +128,5 @@ async def health(db: AsyncSession = Depends(get_db)) -> dict[str, str]:
         await db.execute(text("SELECT 1"))
     except Exception as exc:  # noqa: BLE001 - surfaced as a 503, not swallowed
         logging.getLogger(__name__).warning("Health check failed: %s", exc)
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "Database unavailable"
-        ) from exc
+        raise AppError(status.HTTP_503_SERVICE_UNAVAILABLE, ErrorCode.UNAVAILABLE, "Database unavailable") from exc
     return {"status": "ok"}

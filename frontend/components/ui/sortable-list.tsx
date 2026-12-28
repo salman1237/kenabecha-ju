@@ -23,16 +23,10 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
 
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 
-/**
- * Drag-and-drop reordering, layered on top of the arrow-button reorder every
- * list in this app already has (Phase 38/42/43/44/53) rather than replacing
- * it. Arrow buttons stay as the keyboard/screen-reader path — dragging alone
- * is a worse experience for both than what already existed — so this is
- * purely an additional input method wired to the same `onReorder` callback
- * a caller's arrow buttons already call.
- */
+/** Dragging is a second way to reorder. The arrow buttons next to it stay: they are the way for the keyboard. */
 export function SortableList({
   ids,
   onReorder,
@@ -117,7 +111,7 @@ export function SortableItem({
       <Tag
         ref={setNodeRef}
         style={style}
-        className={cn(isDragging && "z-10 opacity-60", className)}
+        className={cn(isDragging && "relative z-10 rounded-2xl shadow-float", className)}
       >
         {children}
       </Tag>
@@ -125,10 +119,9 @@ export function SortableItem({
   );
 }
 
-/** The actual drag target inside a `SortableItem` — separate from the row
- *  itself so a click anywhere else in the row (a title link, a toggle
- *  button) is never mistaken for the start of a drag. */
-export function DragHandle({ className, label = "Drag to reorder" }: { className?: string; label?: string }) {
+/** The part you drag by. The rest of the row stays free for links and buttons. */
+export function DragHandle({ className, label }: { className?: string; label?: string }) {
+  const { t } = useLanguage();
   const ctx = useContext(SortableItemContext);
   const { attributes, listeners, setActivatorNodeRef, isDragging } = ctx ?? {};
   if (!ctx) return null;
@@ -138,14 +131,14 @@ export function DragHandle({ className, label = "Drag to reorder" }: { className
       ref={setActivatorNodeRef}
       {...attributes}
       {...listeners}
-      aria-label={label}
+      aria-label={label ?? t.common.dragToReorder}
       className={cn(
-        "flex size-6 shrink-0 touch-none items-center justify-center rounded-md text-muted-foreground/60 hover:bg-muted hover:text-foreground active:cursor-grabbing",
-        isDragging ? "cursor-grabbing" : "cursor-grab",
+        "grid size-11 shrink-0 touch-none place-items-center rounded-md text-ink2 transition-colors hover:bg-sunk hover:text-ink",
+        isDragging ? "cursor-grabbing!" : "cursor-grab!",
         className
       )}
     >
-      <GripVertical className="size-4" />
+      <GripVertical className="size-5" aria-hidden="true" />
     </button>
   );
 }

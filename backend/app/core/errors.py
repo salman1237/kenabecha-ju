@@ -5,14 +5,18 @@ server-side — which would mean threading a locale through every service and
 keeping two copies of every message in the backend — responses carry a
 stable `code` that the frontend maps to its own translations.
 
-Deliberately additive: plain `HTTPException` keeps working and simply has no
-`code`, and the frontend falls back to the server's `detail` whenever a code
-is missing or unrecognised. So this can be adopted one raise-site at a time
-without a flag day, and a code the frontend doesn't know yet degrades to the
+Every refusal is an `AppError`; scripts/check-rules.mjs refuses a plain
+`HTTPException`. `params` carries the numbers of a message, so the translation
+can name them too. A code the frontend doesn't know yet degrades to the
 English message rather than to a blank error.
 """
 
+import json
+from typing import Any
+
 from fastapi import HTTPException, Request, status
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -37,20 +41,91 @@ class ErrorCode:
     INVALID_TOKEN = "invalid_token"
     FILE_TOO_LARGE = "file_too_large"
     UNSUPPORTED_IMAGE = "unsupported_image"
+    OWN_ACCOUNT = "own_account"
+    LAST_ADMIN = "last_admin"
+    REPORT_DECIDED = "report_decided"
+    UNAVAILABLE = "unavailable"
+    INVALID_INPUT = "invalid_input"
+    PROFILE_INCOMPLETE = "profile_incomplete"
+    ACCOUNT_CLOSED = "account_closed"
+    STUDENT_ID_TAKEN = "student_id_taken"
+    REGISTRATION_NO_TAKEN = "registration_no_taken"
+    UNKNOWN_HALL = "unknown_hall"
+    UNKNOWN_DEPARTMENT = "unknown_department"
+    INVALID_CODE = "invalid_code"
+    OTP_COOLDOWN = "otp_cooldown"
+    GOOGLE_FAILED = "google_failed"
+    GOOGLE_EMAIL_UNVERIFIED = "google_email_unverified"
+    NOTHING_SELECTED = "nothing_selected"
+    TOO_MANY_SELECTED = "too_many_selected"
+    LIST_CHANGED = "list_changed"
+    CATEGORY_OWN_PARENT = "category_own_parent"
+    CATEGORY_TOO_DEEP = "category_too_deep"
+    CATEGORY_HAS_CHILDREN = "category_has_children"
+    CATEGORY_IN_USE = "category_in_use"
+    CATEGORY_MOVE_TARGET = "category_move_target"
+    SHOP_LISTINGS_ONLY = "shop_listings_only"
+    LISTING_STATUS_CHANGED = "listing_status_changed"
+    OWN_LISTING = "own_listing"
+    BACK_IN_STOCK = "back_in_stock"
+    PRICE_REQUIRED = "price_required"
+    CONDITION_REQUIRED = "condition_required"
+    PICKUP_ADDRESS_REQUIRED = "pickup_address_required"
+    OPTION_NAMES_REPEAT = "option_names_repeat"
+    TOO_MANY_OPTIONS = "too_many_options"
+    TOO_MANY_IMAGES = "too_many_images"
+    EMPTY_FILE = "empty_file"
+    POST_FOREIGN_LISTING = "post_foreign_listing"
+    NOT_SOLD_YET = "not_sold_yet"
+    MESSAGE_FIRST = "message_first"
+    ALREADY_RATED = "already_rated"
+    OWN_SHOP = "own_shop"
+    NO_SUCH_EMAIL = "no_such_email"
+    ALREADY_MEMBER = "already_member"
+    INVITE_PENDING = "invite_pending"
+    INVITE_ANSWERED = "invite_answered"
 
 
 class AppError(HTTPException):
-    def __init__(self, status_code: int, code: str, detail: str) -> None:
-        super().__init__(status_code=status_code, detail=detail)
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        detail: str,
+        *,
+        params: dict[str, int] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(status_code=status_code, detail=detail, headers=headers)
+        self.code = code
+        self.params = params
+
+    def body(self) -> dict[str, Any]:
+        return {"detail": self.detail, "code": self.code} | ({"params": self.params} if self.params else {})
+
+
+class InputError(ValueError):
+    """For validators in schemas: a ValueError that says which text to show."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
         self.code = code
 
 
 async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail, "code": exc.code},
+        content=exc.body(),
         headers=exc.headers,
     )
+
+
+async def input_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """FastAPI's own answer, plus a code."""
+    response = await request_validation_exception_handler(request, exc)
+    causes = [e.get("ctx", {}).get("error") for e in exc.errors()]
+    code = next((c.code for c in causes if isinstance(c, InputError)), ErrorCode.INVALID_INPUT)
+    return JSONResponse(json.loads(response.body) | {"code": code}, status_code=response.status_code)
 
 
 def not_found(what: str, code: str = ErrorCode.NOT_FOUND) -> AppError:

@@ -45,8 +45,6 @@ export const NAV_ICONS = {
 
 export type NavIconName = keyof typeof NAV_ICONS;
 
-export const NAV_ICON_NAMES = Object.keys(NAV_ICONS) as NavIconName[];
-
 /** Falls back to a generic link icon: an unknown or removed icon name should
  *  never be the reason a menu fails to render. */
 export function NavIcon({ name, className }: { name: string | null; className?: string }) {

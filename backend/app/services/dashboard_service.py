@@ -1,10 +1,11 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import AppError, ErrorCode
 from app.models.conversation import Conversation, Message
 from app.models.listing import Listing, ListingStatus
 from app.models.rating import Rating
@@ -111,7 +112,7 @@ async def toggle_saved(db: AsyncSession, user: User, listing_id: uuid.UUID) -> b
     call direction, so a double-tap can't create duplicate rows."""
     listing = await db.get(Listing, listing_id)
     if listing is None or listing.deleted_at is not None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Listing not found")
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
 
     existing = (
         await db.execute(

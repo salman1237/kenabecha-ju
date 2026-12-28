@@ -1,515 +1,539 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { MapPin } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { FormProvider, useForm, useWatch, type FieldErrors } from "react-hook-form";
 
-import { CategorySelectOptions, OTHER_CATEGORY_VALUE } from "@/components/categories/CategorySelectOptions";
-import { ListingPhotoManager } from "@/components/listings/ListingPhotoManager";
+import { AuthAlert } from "@/components/auth/AuthAlert";
+import { CategoryPicker, OTHER, isOther } from "@/components/listings/CategoryPicker";
+import { ListingPreview } from "@/components/listings/ListingPreview";
+import { OptionRows } from "@/components/listings/OptionRows";
+import { PhotoGrid, useLocalPhotos, useServerPhotos } from "@/components/listings/PhotoGrid";
 import { TagInput } from "@/components/listings/TagInput";
-import { Button } from "@/components/ui/button";
-import { selectClass } from "@/components/ui/FormField";
-import { FormSection } from "@/components/ui/FormSection";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { PickCard } from "@/components/ui/checkbox";
+import { chipClass } from "@/components/ui/chip";
+import { FieldGroup, FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { MoneyInput } from "@/components/ui/money-input";
+import { Segmented } from "@/components/ui/segmented";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { getCategories } from "@/lib/api/categories";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { translateApiError } from "@/lib/i18n/errors";
+import { useFieldError } from "@/hooks/useFieldError";
+import { usePhone } from "@/hooks/useMediaQuery";
+import { getCategories } from "@/lib/api/categories";
 import { createListing, updateListing, uploadListingImage, type ListingPayload } from "@/lib/api/listings";
 import { getMyShops } from "@/lib/api/shops";
-import { CONDITION_LABELS } from "@/lib/utils";
-import { MAX_VARIANTS, type ListingFormValues, listingSchema } from "@/lib/validation/listing";
-import type { Category, Condition, Listing, Shop } from "@/types/api";
+import { translateApiError } from "@/lib/i18n/errors";
+import { cn } from "@/lib/utils";
+import { type ListingFormValues, listingSchema } from "@/lib/validation/listing";
+import type { Category, Listing, Shop } from "@/types/api";
 
-const MAX_PHOTOS = 8;
+/** What is asked in each step of the phone version. The first one is the photos, which are never required. */
+const FIELDS: (keyof ListingFormValues)[][] = [
+  [],
+  ["shop_id", "title", "category_id", "custom_category", "condition", "description"],
+  ["price_type", "price", "unit", "hasVariants", "variants"],
+  ["fulfillment_type", "pickup_address"],
+];
+const LAST = FIELDS.length - 1;
 
+/** "450.00" from the server is 450 for people. */
+const plain = (price: string | null | undefined) => (price ? String(Number(price)) : "");
+
+/** Whoever waits for the photos to arrive wants to know which one is on its way. */
+type Progress = "saving" | "photos" | null;
+
+/**
+ * Selling something, and changing it later. On a phone a new listing is asked for in four short steps. The fields
+ * and the rules are the same, only one part shows at a time.
+ */
 export function ListingForm({
-  mode,
   listing,
   defaultShopId,
-  onSuccess,
+  onDone,
   onListingChange,
 }: {
-  mode: "create" | "edit";
+  /** The listing to change. Without it, a new one is made. */
   listing?: Listing;
   defaultShopId?: string;
-  onSuccess: (listing: Listing) => void;
-  /** Photo edits apply server-side immediately, so the page holding the
-   *  listing needs to hear about them without a form submit. */
+  onDone: (listing: Listing, photosMissing: boolean) => void;
+  /** Photos of an existing listing are saved at once, without the button below the form. */
   onListingChange?: (listing: Listing) => void;
 }) {
-  const [shops, setShops] = useState<Shop[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [tags, setTags] = useState<string[]>(listing?.tags.map((t) => t.name) ?? []);
-  const [photos, setPhotos] = useState<File[]>([]);
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const { t, fmt } = useLanguage();
   const { user } = useAuth();
+  const say = useFieldError();
+  const phone = usePhone();
+  const id = useId();
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [categories, setCategories] = useState<Category[] | null>(null);
+  const [tags, setTags] = useState<string[]>(listing?.tags.map((tag) => tag.name) ?? []);
+  const [refused, setRefused] = useState<string | null>(null);
+  const [progress, setProgress] = useState<Progress>(null);
+  const [step, setStep] = useState(0);
+  const top = useRef<HTMLDivElement>(null);
+  const local = useLocalPhotos();
+  const server = useServerPhotos(listing, onListingChange ?? (() => {}));
+  const photos = listing ? server : local;
+  // One step at a time only for a new listing. Somebody who changes a price wants to see the whole of it.
+  const wizard = !listing;
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    control,
-    formState: { errors, isSubmitting },
-  } = useForm<ListingFormValues>({
+  const form = useForm<ListingFormValues>({
     resolver: zodResolver(listingSchema),
     defaultValues: {
       title: listing?.title ?? "",
       description: listing?.description ?? "",
       price_type: listing?.price_type ?? "fixed",
-      price: listing?.price ?? "",
+      price: plain(listing?.price),
       unit: listing?.unit ?? "",
       condition: listing?.condition,
       shop_id: listing?.shop?.id ?? defaultShopId ?? "",
-      category_id: listing?.category?.id ?? (listing?.custom_category ? OTHER_CATEGORY_VALUE : ""),
+      category_id: listing?.category?.id ?? (listing?.custom_category ? OTHER : ""),
       custom_category: listing?.custom_category ?? "",
       fulfillment_type: listing?.fulfillment_type ?? "pickup",
       pickup_address: listing?.pickup_address ?? "",
-      hasVariants: Boolean(listing?.variants && listing.variants.length > 0),
+      hasVariants: !!listing?.variants.length,
       variants:
-        listing?.variants?.map((v) => ({
+        listing?.variants.map((v) => ({
           name: v.name,
-          price: v.price,
+          price: plain(v.price) || "0",
           unit: v.unit ?? "",
           is_available: v.is_available,
         })) ?? [],
     },
   });
-
-  const { fields: variantFields, append: appendVariant, remove: removeVariant } = useFieldArray({
+  const {
+    register,
+    trigger,
+    setValue,
+    setError,
     control,
-    name: "variants",
-  });
+    formState: { errors, isSubmitted },
+  } = form;
+  const values = { ...form.getValues(), ...useWatch({ control }) } as ListingFormValues;
+  const set = (name: keyof ListingFormValues, value: string | boolean | undefined) =>
+    setValue(name, value as never, { shouldValidate: isSubmitted || !!errors[name], shouldDirty: true });
 
   useEffect(() => {
-    Promise.all([getMyShops(), getCategories()])
-      .then(([shopsRes, catsRes]) => {
-        setShops(shopsRes);
-        setCategories(catsRes);
-      })
-      .catch(() => {});
-  }, []);
+    getCategories().then(setCategories, () => setCategories([]));
+    if (listing) return;
+    getMyShops().then(
+      (mine) => {
+        setShops(mine);
+        // An old link may name a shop that this person has left.
+        if (defaultShopId && !mine.some((s) => s.id === defaultShopId)) setValue("shop_id", "");
+      },
+      () => {},
+    );
+  }, [listing, defaultShopId, setValue]);
 
-  useEffect(() => {
-    // The <select> below has no <option> for defaultShopId until `shops`
-    // arrives — a native select can't select a value with no matching
-    // option, so the browser silently falls back to the first one
-    // ("Personal listing") and RHF's defaultValues never gets a second
-    // chance to apply. Re-setting it in the same tick as setShops(shopsRes)
-    // above doesn't work either: React hasn't committed the new <option>
-    // elements to the DOM yet at that point, so it's the exact same bug one
-    // React render early. A separate effect keyed on `shops` runs after
-    // that render has actually committed, which is the one guarantee this
-    // needs.
-    if (mode === "create" && defaultShopId && shops.length > 0) {
-      setValue("shop_id", defaultShopId);
+  const forShop = !!values.shop_id;
+  const shop = listing ? listing.shop : (shops.find((s) => s.id === values.shop_id) ?? null);
+  const options = forShop && values.hasVariants;
+  const other = isOther(values.category_id, categories);
+
+  const show = (next: number) => {
+    setStep(next);
+    // After the new part is on the page.
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0 });
+      top.current?.querySelector<HTMLElement>(`[data-step="${next}"] h2`)?.focus({ preventScroll: true });
+    });
+  };
+
+  const missingKind = (v: ListingFormValues) =>
+    isOther(v.category_id, categories) &&
+    !v.custom_category?.trim() &&
+    !categories?.some((c) => c.slug === OTHER);
+
+  const next = async () => {
+    if (!(await trigger(FIELDS[step], { shouldFocus: true }))) return;
+    if (step === 1 && missingKind(form.getValues())) return setError("custom_category", { message: "customCategory" });
+    show(step + 1);
+  };
+
+  const save = async (v: ListingFormValues) => {
+    if (missingKind(v)) {
+      show(1);
+      return setError("custom_category", { message: "customCategory" });
     }
-  }, [shops, mode, defaultShopId, setValue]);
-
-  const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
-  useEffect(() => {
-    const urls = photos.map((f) => URL.createObjectURL(f));
-    setPhotoPreviews(urls);
-    return () => urls.forEach((u) => URL.revokeObjectURL(u));
-  }, [photos]);
-
-  const priceType = watch("price_type");
-  const shopId = watch("shop_id");
-  const fulfillmentType = watch("fulfillment_type");
-  const categoryId = watch("category_id");
-  const hasVariants = watch("hasVariants");
-  const isShopListing = mode === "edit" ? Boolean(listing?.shop) : Boolean(shopId);
-  const showVariants = isShopListing && hasVariants;
-
-  const onSubmit = async (values: ListingFormValues) => {
-    setServerError(null);
-    const submittingVariants = isShopListing && values.hasVariants;
+    setRefused(null);
+    setProgress("saving");
+    const kind = isOther(v.category_id, categories) ? v.custom_category?.trim() : null;
+    const free = v.price_type === "free";
     const payload: ListingPayload = {
-      title: values.title,
-      description: values.description,
-      price_type: values.price_type,
-      price: values.price_type === "free" ? null : values.price ? Number(values.price) : null,
-      unit: values.price_type === "free" ? null : values.unit || null,
-      condition: isShopListing || !values.condition ? undefined : (values.condition as Condition),
-      shop_id: mode === "create" ? values.shop_id || null : undefined,
-      category_id: values.category_id === OTHER_CATEGORY_VALUE ? null : values.category_id || null,
-      custom_category: values.category_id === OTHER_CATEGORY_VALUE ? values.custom_category?.trim() || null : null,
+      title: v.title,
+      description: v.description,
+      // With options, the server takes the price of the cheapest one.
+      price_type: options ? "fixed" : v.price_type,
+      price: free ? null : Number(v.price) || null,
+      unit: free ? null : v.unit?.trim() || null,
+      // The server knows that everything in a shop is new.
+      condition: forShop ? undefined : v.condition,
+      shop_id: listing ? undefined : v.shop_id || null,
+      category_id: kind
+        ? null
+        : v.category_id === OTHER
+          ? (categories?.find((c) => c.slug === OTHER)?.id ?? null)
+          : v.category_id,
+      custom_category: kind || null,
       tags,
-      fulfillment_type: values.fulfillment_type,
-      pickup_address: values.fulfillment_type === "delivery" ? null : values.pickup_address,
-      // undefined = no variants payload at all (create, or a personal
-      // listing, which must never send this field even as []). [] on an
-      // edited shop listing with options toggled off is an explicit
-      // "remove every option".
-      variants: submittingVariants
-        ? values.variants!.map((v) => ({
-            name: v.name.trim(),
-            price: Number(v.price),
-            unit: v.unit?.trim() || null,
-            is_available: v.is_available,
+      fulfillment_type: v.fulfillment_type,
+      pickup_address: v.fulfillment_type === "delivery" ? null : v.pickup_address?.trim(),
+      // An empty list takes the options off a shop listing. A personal one must not mention options at all.
+      variants: options
+        ? v.variants!.map((o) => ({
+            name: o.name,
+            price: Number(o.price) || 0,
+            unit: o.unit?.trim() || null,
+            is_available: o.is_available,
           }))
-        : mode === "edit" && isShopListing
+        : listing?.shop
           ? []
           : undefined,
     };
 
     try {
-      const result =
-        mode === "create"
-          ? await createListing(payload)
-          : await updateListing(listing!.id, payload);
-
-      if (mode === "create" && photos.length > 0) {
-        setUploadingPhotos(true);
-        for (const photo of photos) {
-          await uploadListingImage(result.id, photo).catch(() => {
-            setServerError((prev) => prev ?? "Listing created, but one or more photos failed to upload — you can add them from the listing page.");
-          });
-        }
-        setUploadingPhotos(false);
+      if (listing) return onDone(await updateListing(listing.id, payload), false);
+      const made = await createListing(payload);
+      let missing = false;
+      if (local.files.length) {
+        setProgress("photos");
+        // One after the other: the order of the photos is the order in which they arrive.
+        for (const file of local.files) await uploadListingImage(made.id, file).catch(() => (missing = true));
       }
-
-      onSuccess(result);
+      onDone(made, missing);
     } catch (err) {
-      setServerError(translateApiError(err, t));
+      setRefused(translateApiError(err, t));
+    } finally {
+      setProgress(null);
     }
   };
 
-  const addPhotos = (files: FileList | null) => {
-    if (!files) return;
-    // Convert synchronously, right here — FileList is live and tied to the input
-    // element, so if this conversion happened inside the setPhotos updater (which
-    // React defers), the caller's subsequent `input.value = ""` would already have
-    // emptied it by the time the updater actually ran.
-    const newFiles = Array.from(files);
-    setPhotos((prev) => [...prev, ...newFiles].slice(0, MAX_PHOTOS));
+  /** On a phone the mistake may be in a step that is not on the screen. */
+  const wrong = (found: FieldErrors<ListingFormValues>) => {
+    if (!wizard || !phone) return;
+    const first = FIELDS.findIndex((fields) => fields.some((name) => found[name]));
+    if (first >= 0 && first !== step) show(first);
   };
 
-  const removePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
-  };
+  const section = (n: number, title: string, hint?: string) => ({
+    title,
+    hint,
+    n,
+    className: cn(wizard && step !== n && "max-md:hidden"),
+  });
+  const radio = `${id}-`;
+
+  const submitText =
+    progress === "photos" ? t.listingForm.uploadingPhotos : listing ? t.common.saving : t.listingForm.publishing;
+  const submitLabel = listing ? t.listingForm.submitEdit : t.listingForm.submitCreate;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-      {/* --- Who is selling ------------------------------------------- */}
-      {mode === "create" ? (
-        <FormSection title={t.listingForm.sellAs} description={t.listingForm.sellAsHint}>
-          <select id="shop_id" className={selectClass} {...register("shop_id")}>
-            {/* A collaborator who never completed JU verification can only
-                list for a shop they've been invited onto -- they can't open
-                their own shop or list personally, so that option shouldn't
-                even be offered (the server would reject it anyway). */}
-            {user?.profile_complete && <option value="">{t.listingForm.personalListing}</option>}
-            {shops.map((shop) => (
-              <option key={shop.id} value={shop.id}>
-                {shop.shop_name}
-              </option>
-            ))}
-          </select>
-        </FormSection>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {listing?.shop ? listing.shop.shop_name : t.listingForm.personalListing}
-        </p>
-      )}
-
-      {/* --- Photos ---------------------------------------------------- */}
-      <FormSection
-        title={t.listingForm.sectionPhotos}
-        description={
-          mode === "edit"
-            ? `${t.listingForm.sectionPhotosHint} ${t.listingForm.photosSavedImmediately}`
-            : t.listingForm.sectionPhotosHint
-        }
-      >
-        {mode === "edit" && listing ? (
-          // Editing had no photo control at all; the only way to remove one
-          // was a row on the public listing page.
-          <ListingPhotoManager listing={listing} onChange={onListingChange ?? (() => {})} />
-        ) : (
-          <>
-            {photoPreviews.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {photoPreviews.map((url, i) => (
-                  <div key={url} className="group relative size-20 overflow-hidden rounded-xl border border-border/70 bg-muted">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt="" className="h-full w-full object-cover" />
-                    {i === 0 && (
-                      <span className="absolute left-1 top-1 rounded bg-emerald-600 px-1 py-0.5 text-[9px] font-semibold text-white">
-                        {t.listingForm.coverPhoto}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => removePhoto(i)}
-                      className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100"
-                      aria-label={t.listingForm.removePhoto}
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <Input
-              id="photos"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              disabled={photos.length >= MAX_PHOTOS}
-              onChange={(e) => {
-                addPhotos(e.target.files);
-                e.target.value = "";
-              }}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t.listingForm.photosHint} — {fmt.number(MAX_PHOTOS)}.
-            </p>
-          </>
-        )}
-      </FormSection>
-
-      {/* --- Basics ---------------------------------------------------- */}
-      <FormSection
-        title={t.listingForm.sectionBasics}
-        description={t.listingForm.sectionBasicsHint}
-      >
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="title">{t.listingForm.itemTitle}</Label>
-          <Input id="title" {...register("title")} />
-          {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="description">{t.listingForm.description}</Label>
-          <Textarea id="description" rows={5} {...register("description")} />
-          {errors.description && (
-            <p className="text-xs text-destructive">{errors.description.message}</p>
-          )}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="category_id">{t.listingForm.category}</Label>
-            <select id="category_id" className={selectClass} {...register("category_id")} defaultValue="">
-              <option value="" disabled>
-                {t.listingForm.selectCategory}
-              </option>
-              <CategorySelectOptions categories={categories} otherLabel={t.listingForm.otherCategory} />
-            </select>
-            {errors.category_id && (
-              <p className="text-xs text-destructive">{errors.category_id.message}</p>
-            )}
-            {categoryId === OTHER_CATEGORY_VALUE && (
-              <>
-                <Input
-                  id="custom_category"
-                  placeholder={t.listingForm.customCategoryPlaceholder}
-                  {...register("custom_category")}
+    <FormProvider {...form}>
+      <div ref={top} className="grid items-start gap-14 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <form
+          noValidate
+          onSubmit={(e) => {
+            // Enter on the keyboard of a phone goes to the next step.
+            if (wizard && phone && step < LAST) {
+              e.preventDefault();
+              return void next();
+            }
+            return void form.handleSubmit(save, wrong)(e);
+          }}
+        >
+          {wizard && (
+            <div className="mb-6 grid gap-2.5 md:hidden">
+              <p className="t-h4" aria-live="polite">
+                {t.listingForm.stepOf
+                  .replace("{n}", fmt.number(step + 1))
+                  .replace("{total}", fmt.number(FIELDS.length))}
+              </p>
+              <div className="h-2 overflow-hidden rounded-full bg-sunk" aria-hidden="true">
+                <div
+                  className="h-full origin-left rounded-full bg-flower transition-transform duration-350 ease-glide rtl:origin-right"
+                  style={{ transform: `scaleX(${(step + 1) / FIELDS.length})` }}
                 />
-                {errors.custom_category && (
-                  <p className="text-xs text-destructive">{errors.custom_category.message}</p>
+              </div>
+            </div>
+          )}
+
+          <Part
+            {...section(
+              0,
+              t.listingForm.sectionPhotos,
+              `${t.listingForm.sectionPhotosHint.replace("{n}", fmt.number(8))}${listing ? ` ${t.listingForm.photosSavedImmediately}` : ""}`,
+            )}
+          >
+            <PhotoGrid list={photos} />
+          </Part>
+
+          <Part {...section(1, t.listingForm.sectionBasics)}>
+            {!listing && shops.length > 0 && (
+              <FieldGroup label={t.listingForm.sellAs}>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  {/* Somebody who only helps in a shop, and never said who they are at JU, can only sell for it. */}
+                  {user?.profile_complete && (
+                    <PickCard
+                      name={`${radio}as`}
+                      checked={!forShop}
+                      onChange={() => set("shop_id", "")}
+                      title={t.listingForm.personalListing}
+                      hint={t.listingForm.personalHint}
+                    />
+                  )}
+                  {shops.map((s) => (
+                    <PickCard
+                      key={s.id}
+                      name={`${radio}as`}
+                      checked={values.shop_id === s.id}
+                      onChange={() => set("shop_id", s.id)}
+                      title={s.shop_name}
+                      hint={t.listingForm.shopHint}
+                    />
+                  ))}
+                </div>
+              </FieldGroup>
+            )}
+            <FormField label={t.listingForm.itemTitle} htmlFor="title" error={say(errors.title)}>
+              <Input id="title" maxLength={200} autoComplete="off" {...register("title")} />
+            </FormField>
+            <FieldGroup label={t.listingForm.category} error={say(errors.category_id)}>
+              <CategoryPicker
+                categories={categories}
+                value={values.category_id}
+                onChange={(category) => set("category_id", category)}
+              />
+              {other && (
+                <FormField
+                  label={t.listingForm.customCategory}
+                  htmlFor="custom_category"
+                  error={say(errors.custom_category)}
+                  className="mt-4 animate-rise"
+                >
+                  <Input
+                    id="custom_category"
+                    maxLength={100}
+                    placeholder={t.listingForm.customCategoryPlaceholder}
+                    {...register("custom_category")}
+                  />
+                </FormField>
+              )}
+            </FieldGroup>
+            {!forShop && (
+              <FieldGroup label={t.listingForm.conditionLabel} error={say(errors.condition)}>
+                <div className="flex flex-wrap gap-2">
+                  {(["new", "used_like_new", "used_good", "used_fair"] as const).map((condition) => (
+                    <label
+                      key={condition}
+                      className={cn(
+                        chipClass,
+                        "relative cursor-pointer has-checked:bg-ink has-checked:text-page has-checked:shadow-none has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-sky",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name={`${radio}condition`}
+                        checked={values.condition === condition}
+                        onChange={() => set("condition", condition)}
+                        className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      />
+                      {t.conditions[condition]}
+                    </label>
+                  ))}
+                </div>
+              </FieldGroup>
+            )}
+            <FormField
+              label={t.listingForm.description}
+              htmlFor="description"
+              hint={t.listingForm.descriptionHint}
+              error={say(errors.description)}
+            >
+              <Textarea id="description" rows={5} {...register("description")} />
+            </FormField>
+            <FormField label={t.listingForm.tags} htmlFor="tags" hint={t.listingForm.tagsHint} optional>
+              <TagInput id="tags" value={tags} onChange={setTags} />
+            </FormField>
+          </Part>
+
+          <Part {...section(2, options ? t.listingForm.sectionPriceOptions : t.listingForm.sectionPricing)}>
+            {forShop && (
+              <label className="flex cursor-pointer items-center gap-4 rounded-xl bg-surface px-[18px] py-4">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{t.listingForm.hasVariants}</span>
+                  <span className="block text-sm text-ink2">{t.listingForm.sectionVariantsHint}</span>
+                </span>
+                <Switch
+                  aria-label={t.listingForm.hasVariants}
+                  checked={!!values.hasVariants}
+                  onCheckedChange={(on) => {
+                    if (on && !values.variants?.length)
+                      setValue("variants", [{ name: "", price: values.price ?? "", unit: "", is_available: true }]);
+                    set("hasVariants", on);
+                  }}
+                />
+              </label>
+            )}
+            {options ? (
+              <OptionRows />
+            ) : (
+              <>
+                <FieldGroup label={t.listingForm.priceType}>
+                  <Segmented
+                    label={t.listingForm.priceType}
+                    value={values.price_type}
+                    onChange={(type) => set("price_type", type)}
+                    options={(["fixed", "negotiable", "free"] as const).map((value) => ({
+                      value,
+                      label: t.common[value],
+                    }))}
+                    className="max-md:flex max-md:[&>button]:px-2"
+                  />
+                </FieldGroup>
+                {values.price_type !== "free" && (
+                  <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2">
+                    <FormField
+                      label={t.listingForm.price}
+                      htmlFor="price"
+                      optional={values.price_type === "negotiable"}
+                      error={say(errors.price)}
+                    >
+                      <MoneyInput large id="price" {...register("price")} />
+                    </FormField>
+                    <FormField
+                      label={t.listingForm.unit}
+                      htmlFor="unit"
+                      hint={t.listingForm.unitHint}
+                      error={say(errors.unit)}
+                      optional
+                    >
+                      <Input
+                        id="unit"
+                        maxLength={20}
+                        placeholder={t.listingForm.unitPlaceholder}
+                        className="min-h-[62px]"
+                        {...register("unit")}
+                      />
+                    </FormField>
+                  </div>
                 )}
               </>
             )}
-          </div>
+          </Part>
 
-          {!isShopListing && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="condition">{t.listingForm.conditionLabel}</Label>
-              <select id="condition" className={selectClass} {...register("condition")} defaultValue="">
-                <option value="" disabled>
-                  {t.listingForm.selectCondition}
-                </option>
-                {Object.keys(CONDITION_LABELS).map((value) => (
-                  <option key={value} value={value}>
-                    {t.conditions[value as keyof typeof t.conditions]}
-                  </option>
+          <Part {...section(3, t.listingForm.sectionFulfillment)}>
+            <FieldGroup label={t.listingForm.fulfillmentHint}>
+              <div className="grid gap-3.5 sm:grid-cols-3">
+                {(
+                  [
+                    ["pickup", t.listingForm.fulfillmentPickup, t.listingForm.fulfillmentPickupHint],
+                    ["delivery", t.listingForm.fulfillmentDelivery, t.listingForm.fulfillmentDeliveryHint],
+                    ["both", t.listingForm.fulfillmentBoth, t.listingForm.fulfillmentBothHint],
+                  ] as const
+                ).map(([value, title, hint]) => (
+                  <PickCard
+                    key={value}
+                    name={`${radio}how`}
+                    checked={values.fulfillment_type === value}
+                    onChange={() => set("fulfillment_type", value)}
+                    title={title}
+                    hint={hint}
+                  />
                 ))}
-              </select>
-              {errors.condition && (
-                <p className="text-xs text-destructive">{errors.condition.message}</p>
-              )}
-            </div>
-          )}
-        </div>
-      </FormSection>
-
-      {/* --- Options (variants) ------------------------------------------ */}
-      {isShopListing && (
-        <FormSection title={t.listingForm.sectionVariants} description={t.listingForm.sectionVariantsHint}>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input type="checkbox" className="size-4" {...register("hasVariants")} />
-            {t.listingForm.hasVariants}
-          </label>
-
-          {hasVariants && (
-            <div className="flex flex-col gap-3">
-              {variantFields.map((field, i) => (
-                <div key={field.id} className="flex items-end gap-2">
-                  <div className="flex flex-1 flex-col gap-1.5">
-                    {i === 0 && <Label htmlFor={`variants.${i}.name`}>{t.listingForm.variantName}</Label>}
-                    <Input
-                      id={`variants.${i}.name`}
-                      placeholder={t.listingForm.variantNamePlaceholder}
-                      {...register(`variants.${i}.name` as const)}
-                    />
-                  </div>
-                  <div className="flex w-24 flex-col gap-1.5">
-                    {i === 0 && <Label htmlFor={`variants.${i}.price`}>{t.listingForm.variantPrice} (৳)</Label>}
-                    <Input
-                      id={`variants.${i}.price`}
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      {...register(`variants.${i}.price` as const)}
-                    />
-                  </div>
-                  <div className="flex w-24 flex-col gap-1.5">
-                    {i === 0 && (
-                      <Label htmlFor={`variants.${i}.unit`}>
-                        {t.listingForm.unit} ({t.common.optional})
-                      </Label>
-                    )}
-                    <Input
-                      id={`variants.${i}.unit`}
-                      placeholder={t.listingForm.unitPlaceholder}
-                      {...register(`variants.${i}.unit` as const)}
-                    />
-                  </div>
-                  <label className="flex items-center gap-1.5 pb-2 text-xs text-muted-foreground">
-                    <input type="checkbox" className="size-4" {...register(`variants.${i}.is_available` as const)} />
-                    {t.listingForm.variantAvailable}
-                  </label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t.listingForm.removeVariant}
-                    onClick={() => removeVariant(i)}
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
-                </div>
-              ))}
-              {(errors.variants?.root?.message ?? errors.variants?.message) && (
-                <p className="text-xs text-destructive">
-                  {errors.variants.root?.message ?? errors.variants.message}
-                </p>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                disabled={variantFields.length >= MAX_VARIANTS}
-                onClick={() => appendVariant({ name: "", price: "", unit: "", is_available: true })}
-              >
-                <Plus className="size-4" /> {t.listingForm.addVariant}
-              </Button>
-            </div>
-          )}
-        </FormSection>
-      )}
-
-      {/* --- Pricing --------------------------------------------------- */}
-      {!showVariants && (
-        <FormSection
-          title={t.listingForm.sectionPricing}
-          description={t.listingForm.sectionPricingHint}
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="price_type">{t.listingForm.priceType}</Label>
-              <select id="price_type" className={selectClass} {...register("price_type")}>
-                <option value="fixed">{t.common.fixed}</option>
-                <option value="negotiable">{t.common.negotiable}</option>
-                <option value="free">{t.common.free}</option>
-              </select>
-            </div>
-
-            {priceType !== "free" && (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="price">{t.listingForm.price} (৳)</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                  {...register("price")}
-                />
-                {errors.price && <p className="text-xs text-destructive">{errors.price.message}</p>}
               </div>
+            </FieldGroup>
+            {values.fulfillment_type !== "delivery" && (
+              <FormField
+                label={t.listingForm.pickupAddress}
+                htmlFor="pickup_address"
+                hint={t.listingForm.pickupAddressHint}
+                error={say(errors.pickup_address)}
+              >
+                <span className="relative block">
+                  <MapPin
+                    className="pointer-events-none absolute top-1/2 left-4 size-[21px] -translate-y-1/2 text-ink2"
+                    aria-hidden="true"
+                  />
+                  <Input id="pickup_address" maxLength={500} className="pl-12" {...register("pickup_address")} />
+                </span>
+              </FormField>
             )}
-          </div>
+          </Part>
 
-          {priceType !== "free" && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="unit">
-                {t.listingForm.unit} ({t.common.optional})
-              </Label>
-              <Input id="unit" placeholder={t.listingForm.unitPlaceholder} {...register("unit")} />
-              <p className="text-xs text-muted-foreground">{t.listingForm.unitHint}</p>
-              {errors.unit && <p className="text-xs text-destructive">{errors.unit.message}</p>}
+          {refused && (
+            <div className="mb-5">
+              <AuthAlert>{refused}</AuthAlert>
             </div>
           )}
-        </FormSection>
-      )}
 
-      {/* --- Fulfillment ------------------------------------------------ */}
-      <FormSection
-        title={t.listingForm.sectionFulfillment}
-        description={t.listingForm.sectionFulfillmentHint}
-      >
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="fulfillment_type">{t.listingForm.fulfillment}</Label>
-          <select id="fulfillment_type" className={selectClass} {...register("fulfillment_type")}>
-            <option value="pickup">{t.listingForm.fulfillmentPickup}</option>
-            <option value="delivery">{t.listingForm.fulfillmentDelivery}</option>
-            <option value="both">{t.listingForm.fulfillmentBoth}</option>
-          </select>
-        </div>
-
-        {fulfillmentType !== "delivery" && (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pickup_address">{t.listingForm.pickupAddress}</Label>
-            <Input id="pickup_address" {...register("pickup_address")} />
-            {errors.pickup_address ? (
-              <p className="text-xs text-destructive">{errors.pickup_address.message}</p>
-            ) : (
-              <p className="text-xs text-muted-foreground">{t.listingForm.pickupAddressHint}</p>
-            )}
+          <div className="flex flex-wrap gap-2.5 pt-2.5 max-md:hidden">
+            <Button type="submit" size="lg" loading={!!progress} loadingText={submitText}>
+              {submitLabel}
+            </Button>
+            <ButtonLink
+              size="lg"
+              variant="ghost"
+              href={listing ? `/listings/${listing.id}` : forShop && defaultShopId ? "/shops/dashboard" : "/listings"}
+            >
+              {t.common.cancel}
+            </ButtonLink>
           </div>
-        )}
-      </FormSection>
 
-      {/* --- Tags ------------------------------------------------------- */}
-      <FormSection title={t.listingForm.sectionTags} description={t.listingForm.sectionTagsHint}>
-        <TagInput value={tags} onChange={setTags} />
-      </FormSection>
+          <div
+            id="form-bar"
+            className="fixed inset-x-0 bottom-0 z-41 flex gap-2.5 border-t border-line bg-surface px-4 pt-2.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] md:hidden"
+          >
+            {wizard && step > 0 && (
+              <Button type="button" variant="outline" disabled={!!progress} onClick={() => show(step - 1)}>
+                {t.common.back}
+              </Button>
+            )}
+            {/* One button for both: the form decides what it means. */}
+            <Button type="submit" className="flex-1" loading={!!progress} loadingText={submitText}>
+              {wizard && step < LAST ? t.common.next : submitLabel}
+            </Button>
+          </div>
+        </form>
 
-      {serverError && <p className="text-sm text-destructive">{serverError}</p>}
-
-      {/* Sticky so the action stays reachable on a form this tall. */}
-      <div className="sticky bottom-0 -mx-1 flex items-center gap-3 border-t border-border/60 bg-background/90 px-1 py-3 backdrop-blur-sm">
-        <Button type="submit" disabled={isSubmitting}>
-          {uploadingPhotos
-            ? t.listingForm.uploadingPhotos
-            : isSubmitting
-              ? t.common.saving
-              : mode === "create"
-                ? t.listingForm.submitCreate
-                : t.listingForm.submitEdit}
-        </Button>
+        <ListingPreview values={values} photo={photos.photos[0]?.url} shop={shop} listing={listing} />
       </div>
-    </form>
+    </FormProvider>
+  );
+}
+
+function Part({
+  n,
+  title,
+  hint,
+  className,
+  children,
+}: {
+  n: number;
+  title: string;
+  hint?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section
+      data-step={n}
+      aria-labelledby={id}
+      className={cn("grid gap-6 pb-7 md:border-t md:border-line md:py-[34px] md:first-of-type:border-t-0 md:first-of-type:pt-0", className)}
+    >
+      <div>
+        <h2 id={id} tabIndex={-1} className="t-h2 outline-none">
+          {title}
+        </h2>
+        {hint && <p className="mt-1 text-ink2">{hint}</p>}
+      </div>
+      {children}
+    </section>
   );
 }

@@ -52,6 +52,10 @@ export interface Shop {
   is_active: boolean;
   listing_count: number;
   follower_count: number;
+  /** Photos of its first goods. Only the public list of shops fills it. */
+  preview_images: string[];
+  /** Only in the public list of shops, and null there for a visitor. */
+  is_following: boolean | null;
   average_rating: number | null;
   rating_count: number;
 }
@@ -205,6 +209,8 @@ export interface ChatUser {
   id: string;
   full_name: string;
   avatar_url: string | null;
+  phone: string | null;
+  whatsapp_number: string | null;
 }
 
 export interface ConversationListing {
@@ -224,6 +230,8 @@ export interface Conversation {
   counterparty: ChatUser;
   is_seller: boolean;
   last_message_preview: string | null;
+  /** From our side of the chat: us, or anybody on the team of the shop. */
+  last_message_is_mine: boolean | null;
   last_message_at: string | null;
   unread_count: number;
   created_at: string;
@@ -269,7 +277,8 @@ export interface UserProfile {
   id: string;
   full_name: string;
   avatar_url: string | null;
-  email: string;
+  /** Null, like the numbers below, in what the server puts into a page. See `lib/api/server.ts`. */
+  email: string | null;
   phone: string | null;
   whatsapp_number: string | null;
   student_id: string | null;
@@ -362,14 +371,6 @@ export interface AdminUser {
   created_at: string;
 }
 
-export interface AdminStats {
-  total_users: number;
-  total_shops: number;
-  total_active_listings: number;
-  total_messages: number;
-  pending_reports: number;
-}
-
 export type NotificationType =
   | "new_message"
   | "new_rating"
@@ -377,8 +378,12 @@ export type NotificationType =
   | "listing_removed"
   | "shop_reported"
   | "shop_removed"
+  | "restock_available"
   | "shop_new_post"
-  | "post_rejected";
+  | "post_rejected"
+  | "shop_collaborator_invite"
+  | "shop_collaborator_responded"
+  | "warning";
 
 export interface Notification {
   id: string;
@@ -520,7 +525,7 @@ export interface AdminDashboard {
  *  rather than hidden behind a single error. */
 export interface BulkResult {
   succeeded: string[];
-  failed: { id: string; reason: string }[];
+  failed: { id: string; reason: string; code?: string }[];
 }
 
 export type AnnouncementVariant = "info" | "warning" | "critical";

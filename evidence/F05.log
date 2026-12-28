@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_shop_collaborators.py
+2026-12-27T22:46:00.055Z  commit 7725215 + uncommitted changes
+
+ok    tests      9.1 s
+20 tests passed

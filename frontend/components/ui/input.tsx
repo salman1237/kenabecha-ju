@@ -1,34 +1,40 @@
-import * as React from "react"
-import { Input as InputPrimitive } from "@base-ui/react/input"
+"use client";
 
-import { cn } from "@/lib/utils"
+import { Input as InputPrimitive } from "@base-ui/react/input";
+import * as React from "react";
+
+import { useField } from "@/components/ui/FormField";
+import { cn } from "@/lib/utils";
+
+/** The look of every field: input, textarea and select. */
+export const fieldClass =
+  "block w-full min-w-0 min-h-[52px] rounded-lg border-[1.5px] border-ctl bg-surface px-4 pt-[3px] text-base leading-[1.4] text-ink transition-[border-color] duration-150 hover:border-ink focus:border-transparent focus:outline-3 focus:outline-offset-1 focus:outline-sky disabled:cursor-not-allowed disabled:border-line disabled:bg-sunk disabled:text-ink2 aria-invalid:border-2 aria-invalid:border-brick";
 
 function Input({ className, type, onWheel, ...props }: React.ComponentProps<"input">) {
-  // type="number" inputs silently change value when the mouse wheel scrolls
-  // over them while focused (a long-standing browser quirk, not opt-in
-  // behavior) — e.g. typing 500 then scrolling the page down two notches
-  // with the cursor still over the field decrements it to 499.98. Blurring
-  // on wheel removes focus so the browser has nothing to step.
+  const field = useField();
+  // A number field changes its value when the wheel turns over it. Leaving the field stops that.
   const handleWheel =
     type === "number"
       ? (e: React.WheelEvent<HTMLInputElement>) => {
-          onWheel?.(e)
-          e.currentTarget.blur()
+          onWheel?.(e);
+          e.currentTarget.blur();
         }
-      : onWheel
+      : onWheel;
 
   return (
     <InputPrimitive
       type={type}
       data-slot="input"
       onWheel={handleWheel}
+      {...field}
       className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-        className
+        fieldClass,
+        "file:mr-3 file:inline-flex file:h-11 file:border-0 file:bg-transparent file:font-semibold file:text-ink",
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
-export { Input }
+export { Input };
