@@ -26,7 +26,7 @@ import { translateApiError } from "@/lib/i18n/errors";
 import type { Listing, ListingStatus as State } from "@/types/api";
 
 const FEATURE_DAYS = 7;
-const STATES: State[] = ["active", "sold", "out_of_stock", "paused", "expired", "removed"];
+const STATES: State[] = ["active", "sold", "out_of_stock", "paused", "removed"];
 
 function Promote({ listing, onChange, onClose }: { listing: Listing | null; onChange: (listing: Listing) => void; onClose: () => void }) {
   const { t } = useLanguage();

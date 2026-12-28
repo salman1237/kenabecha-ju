@@ -109,10 +109,6 @@ export function markSold(id: string) {
   return apiFetch<Listing>(`/listings/${id}/mark-sold`, { method: "POST" });
 }
 
-export function renewListing(id: string) {
-  return apiFetch<Listing>(`/listings/${id}/renew`, { method: "POST" });
-}
-
 export function markOutOfStock(id: string) {
   return apiFetch<Listing>(`/listings/${id}/mark-out-of-stock`, { method: "POST" });
 }

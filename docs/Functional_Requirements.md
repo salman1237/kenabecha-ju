@@ -8,7 +8,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 | FR-2 | Sign in with Google without JU details: enough to buy and chat, completed before selling |
 | FR-3 | A public profile with name, photo, bio, active listings and reviews |
 | FR-4 | Sell an item: photos, a price or negotiable or free, condition, category, tags, pickup or delivery or both |
-| FR-5 | Keep a listing current: edit, pause, sold, out of stock, relist, renew. A buyer can ask to be told when it is back |
+| FR-5 | Keep a listing current: edit, pause, sold, out of stock, relist. A buyer can ask to be told when it is back |
 | FR-6 | Shop products with options, each with its own price and unit |
 | FR-7 | Find things: search, category, price, condition, tags, sort order, suggestions, related items |
 | FR-8 | Save listings for later |
@@ -35,9 +35,9 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-1:** password 8 to 128 characters. The code has 6 digits, lasts 10 minutes, allows 5 tries, and can be sent again after 60 s. A reset link works once, for 60 minutes, and ends every session.
 - **FR-2:** opening a shop and personal listings need complete JU details. Selling for a shop as an invited team member does not.
 - **FR-4:** at most 8 photos (JPEG, PNG or WebP, 5 MB each) and 10 tags. A personal item needs a condition, a shop product never has one. Pickup needs an address.
-- **FR-5:** a listing stays online for 30 days. Renewing or relisting starts the 30 days again. When an item is back, everyone who asked is told.
+- **FR-5:** a listing stays online until its owner takes it down. Nothing expires. `POST /listings/{id}/renew` and `expires_at` are only there for the phone app. When an item is back, everyone who asked is told.
 - **FR-6:** at most 20 options, only for shops. The listing shows the lowest price. No stock counts.
-- **FR-7:** a search word matches anywhere in a title or tag. Sold, paused, expired and removed items never appear, nor items of deactivated people. Featured items come first. Several tags mean any of them.
+- **FR-7:** a search word matches anywhere in a title or tag. Sold, paused and removed items never appear, nor items of deactivated people. Featured items come first. Several tags mean any of them.
 - **FR-10:** an invitation goes to one exact email address of an existing person. Only the owner invites, removes people and deletes the shop.
 - **FR-11:** at most 6 photos and 20 linked products of that shop. Editing a published or rejected post sends it back to the moderators. Followers are told when it is published.
 - **FR-12:** a conversation belongs to one listing and one buyer. For a shop the whole team reads, answers and is notified. Messages have at most 4,000 characters.

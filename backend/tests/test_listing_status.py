@@ -87,19 +87,14 @@ async def test_relist_undoes_pause(client, db):
     assert (await client.post(f"/listings/{listing.id}/relist")).status_code == 200
 
 
-async def test_relist_refreshes_the_expiry(client, db):
-    """A relisted item shouldn't inherit an expiry window that started
-    months before it came back."""
-    from datetime import UTC, datetime, timedelta
-
+async def test_a_relisted_item_is_for_sale_without_an_end(client, db):
     seller = await make_user(db)
-    stale = datetime.now(UTC) - timedelta(days=1)
-    listing = await make_listing(db, seller, status=ListingStatus.sold, expires_at=stale)
+    listing = await make_listing(db, seller, status=ListingStatus.sold)
     await login(client, seller)
 
     res = await client.post(f"/listings/{listing.id}/relist")
-    new_expiry = datetime.fromisoformat(res.json()["expires_at"])
-    assert new_expiry > datetime.now(UTC)
+    assert (res.json()["status"], res.json()["expires_at"]) == ("active", None)
+    assert str(listing.id) in [i["id"] for i in (await client.get("/listings?limit=100")).json()["items"]]
 
 
 async def test_relist_refused_from_active_or_out_of_stock(client, db):

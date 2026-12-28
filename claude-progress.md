@@ -10,10 +10,11 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F13 is repaired: Remove, Warn and Ban of a report do what they say, tell the person and leave one entry. One new migration (`warning notifications`).
 - F12 is repaired: live chat comes back by itself after a Redis restart, sending never fails meanwhile, and what was sent arrives late but live.
 - All known repairs are done: F15 (shop owner and a teammate's listing), F16 (every refusal has a code), F17 (kinds of notifications), F18 (photos over the internal network), F20 (limits), F34 (no email to people who are online). No feature is open.
+- F35: listings no longer expire, and the 28 expired ones came back with migration `a0e94a4081af`.
 
 ## Next steps
 
-1. Going live, when the owner says so. The plan is `docs/Going_Live.md`. The branches `redesign` and `way-back` are on GitHub; a push to `main` is live within minutes.
+1. The redesign is live since 2026-12-28 06:50 UTC (`36999b4` on `main`). Left from `docs/Going_Live.md`: the owner tests by hand, hides the weekly email section and chooses the logo.
 2. `DEPLOYMENT.md` still names the old address `kenabechaju.deshlet.com`.
 
 ## Blocked on the owner
@@ -26,7 +27,6 @@ Read at the start of a session, update at the end. Write only what you verified.
 ## Not verified
 
 - How an installed phone app shows the new refusals: 429 for more than 40 messages a minute or 80 photos in 10 minutes, 413 for a request above 6 MB.
-- The live server with the new design. `npm run smoke -- <site> <api>` checks it from outside, with read-only calls.
 - Google sign-in, real email, push to phones and the assistant's answers: they need keys that the checks do not have.
 - The admin pages with the keyboard only, saving the banner by hand, and the CSV download.
 - Restoring a database backup. Try it once on another machine.

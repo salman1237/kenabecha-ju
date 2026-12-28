@@ -9,7 +9,6 @@ import {
   Link2,
   Package,
   Plus,
-  RefreshCw,
   SquarePen,
   Trash2,
 } from "lucide-react";
@@ -18,7 +17,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ListingPrice } from "@/components/listings/ListingPrice";
-import { daysLeft, endsSoon, ListingStatus, useListingMoves } from "@/components/listings/ListingStatus";
+import { ListingStatus, useListingMoves } from "@/components/listings/ListingStatus";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
@@ -43,7 +42,7 @@ import { translateApiError } from "@/lib/i18n/errors";
 import { cn } from "@/lib/utils";
 import type { Listing } from "@/types/api";
 
-const STATES = ["all", "active", "sold", "out_of_stock", "expired", "paused"] as const;
+const STATES = ["all", "active", "sold", "out_of_stock", "paused"] as const;
 type State = (typeof STATES)[number];
 const PAGE = 20;
 
@@ -59,14 +58,11 @@ function Row({
   onDeleted: () => void;
 }) {
   const { t, fmt } = useLanguage();
-  const { busy, moves, renew } = useListingMoves(listing, onChange);
+  const { busy, moves } = useListingMoves(listing, onChange);
   const [asking, setAsking] = useState(false);
   const { status } = listing;
-  const days = daysLeft(listing);
-  const soon = endsSoon(listing);
-  const renews = soon || status === "expired";
   // The step that comes next most often is a button. The others are in the menu.
-  const [first, ...rest] = renews ? [undefined, ...moves] : moves;
+  const [first, ...rest] = moves;
   const edit = `/listings/${listing.id}/edit`;
 
   return (
@@ -91,31 +87,21 @@ function Row({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 max-md:col-span-2 md:max-xl:col-start-3 md:max-xl:row-start-1 md:max-xl:justify-end xl:contents">
         <ListingPrice listing={listing} className="xl:justify-self-start" />
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 xl:block">
+        <div>
           <ListingStatus status={status} />
-          {status === "active" && days !== null && (
-            <p className={cn("text-sm xl:mt-1.5", soon && "font-semibold")}>{fmt.count(days, t.counts.daysLeft)}</p>
-          )}
         </div>
       </div>
       <div className="flex items-center gap-1 max-md:col-span-2 md:max-xl:col-span-2 md:max-xl:col-start-2 md:justify-end">
-        {renews ? (
-          <Button size="sm" className="min-w-[142px] max-md:flex-1" loading={busy === "renew"} disabled={!!busy} onClick={renew}>
-            {busy !== "renew" && <RefreshCw aria-hidden="true" />}
-            {t.dashboard.renewShort}
+        {first && (
+          <Button
+            size="sm"
+            variant={status === "out_of_stock" ? "default" : "outline"}
+            className="min-w-[142px] max-md:flex-1"
+            loading={!!busy}
+            onClick={first.go}
+          >
+            {status === "sold" ? t.dashboard.sellAgain : status === "paused" ? t.dashboard.resume : first.label}
           </Button>
-        ) : (
-          first && (
-            <Button
-              size="sm"
-              variant={status === "out_of_stock" ? "default" : "outline"}
-              className="min-w-[142px] max-md:flex-1"
-              loading={!!busy}
-              onClick={first.go}
-            >
-              {status === "sold" ? t.dashboard.sellAgain : status === "paused" ? t.dashboard.resume : first.label}
-            </Button>
-          )
         )}
         <ButtonLink variant="ghost" size="icon" href={edit} aria-label={`${t.common.edit}: ${listing.title}`}>
           <SquarePen aria-hidden="true" />
@@ -127,21 +113,12 @@ function Row({
             <EllipsisVertical aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            {rest.map(
-              (move) =>
-                move && (
-                  <DropdownMenuItem key={move.key} disabled={!!busy} onClick={move.go}>
-                    <move.icon aria-hidden="true" />
-                    {move.label}
-                  </DropdownMenuItem>
-                ),
-            )}
-            {status === "active" && !renews && (
-              <DropdownMenuItem disabled={!!busy} onClick={renew}>
-                <RefreshCw aria-hidden="true" />
-                {t.dashboard.renew}
+            {rest.map((move) => (
+              <DropdownMenuItem key={move.key} disabled={!!busy} onClick={move.go}>
+                <move.icon aria-hidden="true" />
+                {move.label}
               </DropdownMenuItem>
-            )}
+            ))}
             <DropdownMenuItem
               onClick={() =>
                 navigator.clipboard.writeText(`${location.origin}/listings/${listing.id}`).then(

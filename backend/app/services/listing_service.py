@@ -33,11 +33,6 @@ from app.services import category_service, notification_service, shop_service, t
 MAX_IMAGES_PER_LISTING = 8
 MAX_VARIANTS_PER_LISTING = 20
 
-# How long a new listing stays up before it needs renewing. Student listings
-# go stale fast — a term's worth of dead "still available?" threads is the
-# thing this is meant to prevent.
-LISTING_TTL_DAYS = 30
-
 
 async def _attach_tags(db: AsyncSession, listing: Listing, tag_names: list[str], *, replace: bool) -> None:
     """Writes directly to the listing_tags association table rather than through the
@@ -175,7 +170,6 @@ async def create_listing(db: AsyncSession, seller: User, payload: ListingCreate)
         sort_order=next_sort_order,
         fulfillment_type=payload.fulfillment_type,
         pickup_address=payload.pickup_address,
-        expires_at=datetime.now(UTC) + timedelta(days=LISTING_TTL_DAYS),
     )
     db.add(listing)
     await db.flush()
@@ -290,10 +284,6 @@ async def browse_listings(db: AsyncSession, filters: BrowseFilters) -> tuple[lis
             Listing.is_active.is_(True),
             User.is_active.is_(True),
             User.deleted_at.is_(None),
-            # Belt-and-braces with the expiry sweep: this keeps browse correct
-            # in the window between a listing lapsing and the sweep running,
-            # and if the sweep task ever dies.
-            or_(Listing.expires_at.is_(None), Listing.expires_at > func.now()),
         )
     )
 
@@ -531,14 +521,14 @@ async def record_view(
 
 
 async def renew_listing(db: AsyncSession, listing: Listing) -> Listing:
-    """Push the expiry out and bring an expired listing back."""
+    """Listings no longer expire. The phone app still has the button, so it goes on answering as before."""
     if listing.status not in (ListingStatus.active, ListingStatus.expired):
         raise AppError(
             status.HTTP_400_BAD_REQUEST,
             ErrorCode.LISTING_STATUS_CHANGED,
             "Only active or expired listings can be renewed",
         )
-    listing.expires_at = datetime.now(UTC) + timedelta(days=LISTING_TTL_DAYS)
+    listing.expires_at = None
     listing.status = ListingStatus.active
     await db.commit()
     await db.refresh(listing)
@@ -553,21 +543,6 @@ async def set_featured(db: AsyncSession, listing: Listing, days: int | None) -> 
     await db.commit()
     await db.refresh(listing)
     return listing
-
-
-async def expire_stale_listings(db: AsyncSession) -> int:
-    """Flip past-deadline active listings to `expired`. Returns how many."""
-    result = await db.execute(
-        update(Listing)
-        .where(
-            Listing.status == ListingStatus.active,
-            Listing.expires_at.is_not(None),
-            Listing.expires_at <= datetime.now(UTC),
-        )
-        .values(status=ListingStatus.expired)
-    )
-    await db.commit()
-    return result.rowcount or 0
 
 
 async def mark_sold(db: AsyncSession, listing: Listing) -> Listing:
@@ -615,9 +590,7 @@ async def mark_available(
 
 
 async def relist(db: AsyncSession, listing: Listing) -> Listing:
-    """Undo mark_sold or pause. Refreshes expires_at from now, the same
-    reasoning renew_listing already uses — a relisted item shouldn't inherit
-    an expiry window that started months ago."""
+    """Undo mark_sold or pause."""
     if listing.status not in (ListingStatus.sold, ListingStatus.paused):
         raise AppError(
             status.HTTP_400_BAD_REQUEST,
@@ -625,7 +598,6 @@ async def relist(db: AsyncSession, listing: Listing) -> Listing:
             "Only sold or paused listings can be relisted",
         )
     listing.status = ListingStatus.active
-    listing.expires_at = datetime.now(UTC) + timedelta(days=LISTING_TTL_DAYS)
     await db.commit()
     await db.refresh(listing)
     return listing

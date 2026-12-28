@@ -18,7 +18,7 @@ Built incrementally, phase by phase; the full history of what was built and why 
 
 ## Features
 
-- **Listings** — personal or shop-based, categories, tags, image galleries, pickup/delivery/both fulfillment, view counts, 30-day expiry with renewal, admin-curated "top" and time-boxed "featured" promotion.
+- **Listings** — personal or shop-based, categories, tags, image galleries, pickup/delivery/both fulfillment, view counts, admin-curated "top" and time-boxed "featured" promotion.
 - **Shops** — storefronts with a cover/logo, stats, reviews, followers; a seller dashboard to manage inventory.
 - **Chat** — per-listing conversations, live delivery over WebSocket, typing indicators, read receipts, image attachments.
 - **Ratings & reports** — buyers rate sellers/shops after a real conversation; anyone can report a listing, shop, or user into an admin queue.

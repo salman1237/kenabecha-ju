@@ -134,7 +134,7 @@ async def client(db: AsyncSession) -> AsyncClient:
 
     app.dependency_overrides[get_db] = _override
     # ASGITransport talks to the app in-process and does not run the lifespan,
-    # which keeps the WebSocket heartbeat and the expiry sweeper out of tests.
+    # which keeps the WebSocket heartbeat out of tests.
     transport = ASGITransport(app=app)
     # https, not http: outside development the app marks its auth cookies
     # Secure, and a client on a plain-http base URL silently drops them. There

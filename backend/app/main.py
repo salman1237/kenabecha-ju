@@ -14,7 +14,6 @@ from app.core.errors import AppError, ErrorCode, app_error_handler, input_error_
 from app.core.logging import setup_logging
 from app.core.request_id import RequestIdMiddleware
 from app.db.session import get_db
-from app.tasks.expiry import sweeper
 from app.websocket.manager import manager
 from app.routers import (
     admin,
@@ -53,11 +52,9 @@ async def lifespan(_app: FastAPI):
     # backend's worker processes) starts here rather than at import time.
     manager.start_heartbeat()
     await manager.start_pubsub()
-    sweeper.start()
     yield
     await manager.stop_heartbeat()
     await manager.stop_pubsub()
-    await sweeper.stop()
 
 
 app = FastAPI(

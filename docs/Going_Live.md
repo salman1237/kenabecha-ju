@@ -1,5 +1,7 @@
 # Going live with the redesign
 
+Done on 2026-12-28 at 06:50 UTC. Kept for the way back and for the steps after it.
+
 A plan. Nothing in it is done until the owner approves the step. Facts checked on 2026-12-28.
 
 ## What we know
@@ -32,6 +34,6 @@ If people cannot log in, see items or send messages, and it is not repaired with
 
 ## After
 
-8. **Owner:** ask the shops and sellers to renew their items, in the dashboard under their items. Without that the new home page has nothing on the line.
+8. Done in another way: listings no longer expire, and the expired ones are back.
 9. **Owner, in Admin:** hide the weekly email section until something sends it, and choose the logo: the uploaded one replaces the new one.
 10. **Claude:** correct the old address in `DEPLOYMENT.md`, `.env.prod.example` and `docker-compose.prod.yml`. The last one goes live by itself, so together with the next real change.

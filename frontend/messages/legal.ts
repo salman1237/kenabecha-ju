@@ -23,7 +23,7 @@ interface LegalText {
 export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
   terms: {
     en: {
-      updated: "6 August 2026",
+      updated: "28 December 2026",
       intro:
         "KenaBecha JU is a marketplace run by and for Jahangirnagar University students. By creating an account you agree to these terms. If you do not agree, please do not use the service.",
       sections: [
@@ -85,7 +85,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "moderation",
           title: "Moderation",
           body: [
-            "Administrators may remove a listing or shop, or suspend an account, when these terms are broken. Where it is practical we will say why. Listings expire automatically after 30 days and can be renewed by their owner.",
+            "Administrators may remove a listing or shop, or suspend an account, when these terms are broken. Where it is practical we will say why. Listings stay online until their owner takes them down.",
           ],
         },
         {
@@ -112,7 +112,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
       ],
     },
     bn: {
-      updated: "৬ আগস্ট ২০২৬",
+      updated: "২৮ ডিসেম্বর ২০২৬",
       intro:
         "কেনাবেচা জাবি একটি মার্কেটপ্লেস, যা জাহাঙ্গীরনগর বিশ্ববিদ্যালয়ের শিক্ষার্থীরা চালান, শিক্ষার্থীদের জন্যই। অ্যাকাউন্ট খুললে আপনি এই শর্তগুলো মেনে নিচ্ছেন। রাজি না হলে অনুগ্রহ করে সেবাটি ব্যবহার করবেন না।",
       sections: [
@@ -174,7 +174,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "moderation",
           title: "মডারেশন",
           body: [
-            "শর্ত ভাঙলে অ্যাডমিনরা পণ্য বা দোকান সরিয়ে দিতে কিংবা অ্যাকাউন্ট স্থগিত করতে পারেন। সম্ভব হলে কারণটি জানানো হবে। পণ্যের মেয়াদ ৩০ দিন পর নিজে থেকেই শেষ হয়, মালিক চাইলে আবার চালু করতে পারেন।",
+            "শর্ত ভাঙলে অ্যাডমিনরা পণ্য বা দোকান সরিয়ে দিতে কিংবা অ্যাকাউন্ট স্থগিত করতে পারেন। সম্ভব হলে কারণটি জানানো হবে। মালিক না সরানো পর্যন্ত পণ্য সাইটে থাকে।",
           ],
         },
         {

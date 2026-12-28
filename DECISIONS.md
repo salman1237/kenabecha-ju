@@ -4,6 +4,7 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-28 | Listings no longer expire, and the 28 expired ones came back (migration `a0e94a4081af`) | The owner's choice: the site had become empty. Accepted price: items that are long sold can stay online until somebody takes them down |
 | 2026-12-28 | Limits per account: 40 messages a minute, 80 photos in 10 minutes, 500 a day. A request has at most 6 MB (`max_body_size`) | Per account, because a hall can share one internet address. Far above what a person does |
 | 2026-12-28 | Every refusal has a code. Several refusals may share one (`listing_status_changed`, `list_changed`) when the person can do the same about them | Bangla readers get Bangla, without a text for every line of code. `detail` keeps its English words for the phone app |
 | 2026-12-28 | Who is online is kept in Redis, renewed by the heartbeat. While Redis is away only the own process counts | Better an email too many than none |

@@ -388,6 +388,17 @@
       "verification": "npm run test -- tests/test_live_delivery.py",
       "state": "passing",
       "evidence": "evidence/F34.log"
+    },
+    {
+      "id": "F35",
+      "requirements": [
+        "FR-5",
+        "FR-7"
+      ],
+      "behavior": "Items stay online until their owner takes them down, and the expired ones are back",
+      "verification": "npm run test -- tests/test_listings.py tests/test_listing_status.py",
+      "state": "passing",
+      "evidence": "evidence/F35.log"
     }
   ]
 }

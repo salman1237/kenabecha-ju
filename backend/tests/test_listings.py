@@ -178,63 +178,33 @@ async def test_browse_pagination_reports_total_not_page_size(client, db):
     assert body["total"] >= 5
 
 
-# --- expiry (Phase 30, FEAT-07) ---------------------------------------------
+# --- no expiry: listings stay until their owner takes them down --------------
 
 
-async def test_new_listings_get_an_expiry(client, db):
+async def test_new_listings_have_no_end(client, db):
     user = await make_user(db)
     await login(client, user)
     res = await client.post("/listings", json=_payload(await _category_id(db)))
-    assert res.json()["expires_at"] is not None
+    assert res.json()["expires_at"] is None
 
 
-async def test_lapsed_listing_is_hidden_before_the_sweep_runs(client, db):
-    """Browse filters on expires_at itself, so correctness doesn't depend on
-    the hourly sweep having run — or on it running at all."""
+async def test_an_old_date_does_not_hide_a_listing(client, db):
     seller = await make_user(db)
-    listing = await make_listing(db, seller, title="Lapsed item")
-    listing.expires_at = datetime.now(UTC) - timedelta(days=1)
+    listing = await make_listing(db, seller, title="Old but here")
+    listing.expires_at = datetime.now(UTC) - timedelta(days=400)
     await db.flush()
 
     titles = [i["title"] for i in (await client.get("/listings?limit=100")).json()["items"]]
-    assert "Lapsed item" not in titles
+    assert "Old but here" in titles
 
 
-async def test_sweep_marks_lapsed_listings_expired(db):
-    seller = await make_user(db)
-    listing = await make_listing(db, seller)
-    listing.expires_at = datetime.now(UTC) - timedelta(days=1)
-    await db.flush()
-
-    swept = await listing_service.expire_stale_listings(db)
-    await db.refresh(listing)
-    assert swept >= 1
-    assert listing.status == ListingStatus.expired
-
-
-async def test_sweep_leaves_live_listings_alone(db):
-    seller = await make_user(db)
-    listing = await make_listing(db, seller)
-    listing.expires_at = datetime.now(UTC) + timedelta(days=10)
-    await db.flush()
-
-    await listing_service.expire_stale_listings(db)
-    await db.refresh(listing)
-    assert listing.status == ListingStatus.active
-
-
-async def test_owner_can_renew_an_expired_listing(client, db):
+async def test_the_renew_button_of_the_phone_app_still_works(client, db):
     owner = await make_user(db)
-    listing = await make_listing(db, owner, status=ListingStatus.expired)
-    listing.expires_at = datetime.now(UTC) - timedelta(days=1)
-    await db.flush()
     await login(client, owner)
-
-    res = await client.post(f"/listings/{listing.id}/renew")
-    assert res.status_code == 200
-    body = res.json()
-    assert body["status"] == "active"
-    assert datetime.fromisoformat(body["expires_at"]) > datetime.now(UTC) + timedelta(days=25)
+    for state in (ListingStatus.expired, ListingStatus.active):
+        listing = await make_listing(db, owner, status=state)
+        res = await client.post(f"/listings/{listing.id}/renew")
+        assert (res.status_code, res.json()["status"], res.json()["expires_at"]) == (200, "active", None)
 
 
 async def test_others_cannot_renew_your_listing(client, db):

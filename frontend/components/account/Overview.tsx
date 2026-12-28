@@ -7,7 +7,6 @@ import {
   Handshake,
   MessageCircle,
   Plus,
-  RefreshCw,
   Store,
   Tag,
   type LucideIcon,
@@ -16,8 +15,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { ListingCard } from "@/components/listings/ListingCard";
-import { daysLeft, endsSoon, useListingMoves } from "@/components/listings/ListingStatus";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { DayChart } from "@/components/ui/day-chart";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -26,7 +24,6 @@ import { MoreLink } from "@/components/ui/more-link";
 import { PageTitle } from "@/components/ui/page-title";
 import { Panel, SectionHeading } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SmartImage } from "@/components/ui/SmartImage";
 import { Stars } from "@/components/ui/stars";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/context/AuthContext";
@@ -55,31 +52,8 @@ function Row({ picture, title, text, children }: { picture: React.ReactNode; tit
   );
 }
 
-const photo = (listing: Listing) => (
-  <span className="block size-11 overflow-hidden rounded-lg md:size-12">
-    <SmartImage src={listing.images[0]?.image_url} alt="" sizes="48px" />
-  </span>
-);
-
-function RenewRow({ listing, onChange }: { listing: Listing; onChange: (listing: Listing) => void }) {
-  const { t, fmt } = useLanguage();
-  const { busy, renew } = useListingMoves(listing, onChange);
-  return (
-    <Row
-      picture={photo(listing)}
-      title={fmt.count(daysLeft(listing) ?? 0, t.dashboard.comesDown).replace("{title}", listing.title)}
-      text={t.dashboard.comesDownHint}
-    >
-      <Button variant="outline" size="sm" loading={!!busy} onClick={renew}>
-        {!busy && <RefreshCw aria-hidden="true" />}
-        {t.dashboard.renewShort}
-      </Button>
-    </Row>
-  );
-}
-
-/** What somebody else is waiting for, or what runs out if nothing is done. */
-function Waiting({ listings, patch }: { listings: Listing[] | null; patch: (listings: Listing[]) => void }) {
+/** What somebody else is waiting for. */
+function Waiting({ listings }: { listings: Listing[] | null }) {
   const { t, fmt } = useLanguage();
   const { items: chats, failed } = useConversations();
   const [invites, setInvites] = useState<ShopInvite[] | null>(null);
@@ -88,9 +62,8 @@ function Waiting({ listings, patch }: { listings: Listing[] | null; patch: (list
   }, []);
 
   const unread = (chats ?? []).filter((c) => c.unread_count > 0);
-  const ending = (listings ?? []).filter(endsSoon).sort((a, b) => a.expires_at!.localeCompare(b.expires_at!));
   const asked = (listings ?? []).filter((l) => l.status === "out_of_stock" && l.restock_request_count);
-  const total = unread.length + ending.length + asked.length + (invites?.length ?? 0);
+  const total = unread.length + asked.length + (invites?.length ?? 0);
   const ready = listings && invites && (chats || failed);
 
   return (
@@ -122,9 +95,6 @@ function Waiting({ listings, patch }: { listings: Listing[] | null; patch: (list
               </Row>
             );
           })}
-          {ending.slice(0, EACH).map((listing) => (
-            <RenewRow key={listing.id} listing={listing} onChange={(next) => patch([next])} />
-          ))}
           {asked.slice(0, EACH).map((listing) => (
             <Row
               key={listing.id}
@@ -227,7 +197,7 @@ function Reputation({ stats, reviews }: { stats: DashboardStats; reviews: Rating
 export function Overview() {
   const { t, fmt } = useLanguage();
   const { user } = useAuth();
-  const { listings, failed, load, patch } = useMyListings();
+  const { listings, failed, load } = useMyListings();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [activity, setActivity] = useState<ActivityPoint[] | null>(null);
   const [reviews, setReviews] = useState<Rating[]>([]);
@@ -254,7 +224,7 @@ export function Overview() {
         {t.dashboard.hello.replace("{name}", user?.full_name.split(" ")[0] ?? "")}
       </PageTitle>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-        <Waiting listings={listings} patch={patch} />
+        <Waiting listings={listings} />
         {stats ? (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Tile

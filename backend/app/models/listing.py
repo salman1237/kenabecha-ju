@@ -48,8 +48,7 @@ class ListingStatus(str, enum.Enum):
     sold = "sold"
     out_of_stock = "out_of_stock"
     removed = "removed"
-    # Set by the expiry sweep, never by a seller. Distinct from `removed` so
-    # the dashboard can offer Renew rather than treating it as taken down.
+    # No longer set. Kept because the API and the phone app know it.
     expired = "expired"
     # Seller-initiated, reversible hide — the deactivate/reactivate toggle.
     # A real status value rather than a second boolean column so
@@ -161,8 +160,7 @@ class Listing(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     )
     # Time-boxed promotion, distinct from the permanent is_top flag.
     featured_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
-    # Nullable because listings created before expiry existed never expire;
-    # the sweep and the browse filter both treat NULL as "no deadline".
+    # Always NULL: listings no longer expire (2026-12-28). The API still has the field, for the phone app.
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
 
     seller: Mapped["User"] = relationship(lazy="selectin")

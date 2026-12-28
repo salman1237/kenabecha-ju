@@ -3,7 +3,7 @@
 ```bash
 docker compose exec backend python -m pytest          # everything
 docker compose exec backend python -m pytest -q       # quiet
-docker compose exec backend python -m pytest tests/test_listings.py -k expiry
+docker compose exec backend python -m pytest tests/test_listings.py -k renew
 ```
 
 ## How it works

@@ -111,8 +111,6 @@ export function ListingDetail({
     ...(pickup ? ([[t.listing.pickupAddress, listing.pickup_address ?? t.listing.askSeller]] satisfies [string, string][]) : []),
     [t.listing.listed, fmt.date(listing.created_at)],
     [t.listing.views, fmt.number(listing.view_count)],
-    // To a buyer this date would read as pressure to hurry. It is only the day the seller has to renew it.
-    ...(manages && listing.expires_at ? ([[t.listing.expires, fmt.date(listing.expires_at)]] satisfies [string, string][]) : []),
     [t.listing.status, t.statuses[listing.status]],
   ];
 

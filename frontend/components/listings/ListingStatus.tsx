@@ -7,7 +7,6 @@ import {
   Package,
   PackageOpen,
   Pause,
-  RefreshCw,
   RotateCcw,
   Trash2,
   type LucideIcon,
@@ -28,7 +27,6 @@ import {
   markSold,
   pauseListing,
   relistListing,
-  renewListing,
 } from "@/lib/api/listings";
 import { translateApiError } from "@/lib/i18n/errors";
 import type { Listing, ListingStatus as State } from "@/types/api";
@@ -53,15 +51,6 @@ export function ListingStatus({ status, className }: { status: State; className?
   );
 }
 
-/** Whole days until the listing leaves the site. */
-export const daysLeft = (listing: Pick<Listing, "expires_at">) =>
-  listing.expires_at ? Math.max(0, Math.ceil((Date.parse(listing.expires_at) - Date.now()) / 86_400_000)) : null;
-
-/** From here on a seller is asked to renew. */
-const SOON = 7;
-export const endsSoon = (listing: Pick<Listing, "status" | "expires_at">) =>
-  listing.status === "active" && (daysLeft(listing) ?? SOON + 1) <= SOON;
-
 type Move = {
   key: "markSold" | "markOutOfStock" | "pauseListing" | "markAvailable" | "relist";
   icon: LucideIcon;
@@ -79,19 +68,15 @@ const MOVES: Move[] = [
 
 /** The ways to change the state of a listing, and one of them at a time. */
 export function useListingMoves(listing: Listing, onChange: (listing: Listing) => void) {
-  const { t, fmt } = useLanguage();
-  const [busy, setBusy] = useState<Move["key"] | "renew" | null>(null);
+  const { t } = useLanguage();
+  const [busy, setBusy] = useState<Move["key"] | null>(null);
 
-  const go = async (key: Move["key"] | "renew", work: (id: string) => Promise<Listing>) => {
+  const go = async (key: Move["key"], work: (id: string) => Promise<Listing>) => {
     setBusy(key);
     try {
       const next = await work(listing.id);
       onChange(next);
-      toast.success(
-        key === "renew"
-          ? fmt.count(daysLeft(next) ?? 0, t.counts.daysLeft)
-          : t.listing.statusChanged.replace("{status}", t.statuses[next.status]),
-      );
+      toast.success(t.listing.statusChanged.replace("{status}", t.statuses[next.status]));
     } catch (err) {
       toast.error(translateApiError(err, t));
     } finally {
@@ -106,7 +91,6 @@ export function useListingMoves(listing: Listing, onChange: (listing: Listing) =
       label: t.listing[key],
       go: () => go(key, run),
     })),
-    renew: () => go("renew", renewListing),
   };
 }
 
@@ -120,10 +104,9 @@ export function StatusPanel({
   onChange: (listing: Listing) => void;
   className?: string;
 }) {
-  const { t, fmt } = useLanguage();
-  const { busy, moves, renew } = useListingMoves(listing, onChange);
+  const { t } = useLanguage();
+  const { busy, moves } = useListingMoves(listing, onChange);
   const { status } = listing;
-  const days = daysLeft(listing);
 
   return (
     <Panel className={className}>
@@ -149,24 +132,6 @@ export function StatusPanel({
           </Button>
         ))}
       </div>
-      {(status === "active" || status === "expired") && days !== null && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-          <p className="flex items-center gap-2 font-semibold">
-            <Clock className="size-5 shrink-0" aria-hidden="true" />
-            {status === "expired" ? t.dashboard.expiredNotice : fmt.count(days, t.counts.daysLeft)}
-          </p>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!!busy}
-            loading={busy === "renew"}
-            onClick={renew}
-          >
-            {busy !== "renew" && <RefreshCw aria-hidden="true" />}
-            {t.dashboard.renew}
-          </Button>
-        </div>
-      )}
     </Panel>
   );
 }

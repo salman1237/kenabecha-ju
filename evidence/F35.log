@@ -1,0 +1,8 @@
+$ npm run test -- tests/test_listings.py tests/test_listing_status.py
+2026-12-28T07:03:56.470Z  commit 36999b4 + uncommitted changes
+
+> test
+> node scripts/test.mjs tests/test_listings.py tests/test_listing_status.py
+
+ok    tests      8.2 s
+66 tests passed

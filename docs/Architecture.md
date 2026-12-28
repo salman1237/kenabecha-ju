@@ -23,7 +23,7 @@ The browser talks to the backend directly, on its own address (`NEXT_PUBLIC_API_
 | `backend/app/models/` | Tables | nothing above |
 | `backend/app/schemas/` | What goes in and out as JSON | models (enums only) |
 | `backend/app/core/` | Settings, sign-in checks, errors, rate limits, search helpers | models |
-| `backend/app/websocket/`, `backend/app/tasks/` | Live connections; the hourly expiry sweep | services |
+| `backend/app/websocket/` | Live connections | services |
 | `frontend/app/` | Pages. Most run in the browser and load their own data | everything below |
 | `frontend/components/` | Parts, by topic. `ui/` holds the basic controls | lib, context, messages |
 | `frontend/lib/api/` | One function per API call, all through `client.ts` | types |
