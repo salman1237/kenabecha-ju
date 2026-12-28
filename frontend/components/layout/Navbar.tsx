@@ -75,7 +75,7 @@ export function Navbar() {
           >
             {t.nav.brand}
           </span>
-          <PriceTag size="xs" className={cn("-ml-[3px] max-md:hidden", search && "max-xl:hidden")}>
+          <PriceTag size="xs" className={cn("-ml-[3px] max-[21.4375rem]:hidden", search && "max-xl:hidden")}>
             {t.nav.brandTag}
           </PriceTag>
         </Link>

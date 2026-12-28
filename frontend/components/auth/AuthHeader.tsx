@@ -20,7 +20,7 @@ export function AuthHeader() {
         <span className="pt-1 text-2xl leading-none font-[760] tracking-[-0.02em] [font-stretch:106%] bn:tracking-normal">
           {t.nav.brand}
         </span>
-        <PriceTag size="xs" className="-ml-[3px] max-md:hidden">
+        <PriceTag size="xs" className="-ml-[3px] max-[23.4375rem]:hidden">
           {t.nav.brandTag}
         </PriceTag>
       </Link>
