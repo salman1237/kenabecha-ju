@@ -3,6 +3,7 @@
 //   npm run e2e
 //   npm run e2e -- F18       only the step of one feature
 //   npm run e2e -- --keep    leaves the site running on http://localhost:3130 to look at it
+import { pickForRope } from "../frontend/lib/rope.ts";
 import { compose } from "./lib/docker.mjs";
 import { PAGES, ROUTES, openAs, visit, visitorOf } from "./lib/pages.mjs";
 import { stop } from "./lib/run.mjs";
@@ -726,6 +727,59 @@ if (world) {
   };
   await step("the home page shows within 2.5 s on a slow phone", quick(["/"]));
   await step("browse and listing pages do too", quick(["/listings", "/listings/:listing"]), { id: "F19" });
+
+  await step("the rope on the home page: what hangs there, how it moves, and how it stops", async () => {
+    // The rule by itself, with more things than the check site has.
+    const thing = (id, shop, photo = true) => ({ id, shop: shop ? { id: shop } : null, seller: { id: `s-${id}` }, images: photo ? [{}] : [] });
+    const newest = [thing("a1", "A"), thing("a2", "A"), thing("a3", "A"), thing("b1", "B"), thing("no photo", "C", false), thing("p1"), thing("top", "A")];
+    same("top first, two of each shop, not side by side", pickForRope([thing("top", "A")], newest).map((l) => l.id).join(), "top,a1,b1,p1,a2");
+    same("no more than fit", pickForRope([thing("top", "A")], newest, 3).length, 3);
+
+    // An admin puts the oldest thing first.
+    const all = (await call("GET", "/listings?limit=100")).items.filter((l) => l.images.length);
+    const [old, was] = [all.at(-1), all.filter((l) => l.is_top)];
+    for (const l of was) await call("PATCH", `/admin/listings/${l.id}/top?is_top=false`, { token: admin });
+    await call("PATCH", `/admin/listings/${old.id}/top?is_top=true`, { token: admin });
+    const page = await openAs(CHECK, null, { width: 390, height: 760, motion: true });
+    try {
+      const belt = "document.querySelector('.animate-along')";
+      const x = () => page.evaluate(`${belt}.getBoundingClientRect().x`);
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      await page.go(CHECK.web);
+      await page.until(`!!${belt}`, "the rope");
+      same("the first on the rope", await page.evaluate(`${belt}.querySelector("a").pathname`), `/listings/${old.id}`);
+      const start = await x();
+      await wait(700);
+      if (!((await x()) < start - 5)) throw new Error("the rope does not move");
+
+      const pause = "document.querySelector('[aria-label=\"Stop the rope\"], [aria-label=\"Let the rope move\"]')";
+      await page.evaluate(`${pause}.click()`);
+      await wait(150);
+      const stopped = await x();
+      await wait(400);
+      same("it stands still after the button", Math.round(await x()), Math.round(stopped));
+
+      const { left, top } = await page.evaluate(`(() => { const a = [...${belt}.querySelectorAll("a")].find((e) => e.getBoundingClientRect().left > 60); const b = a.getBoundingClientRect(); return { left: b.left + 40, top: b.top + 90 }; })()`);
+      await page.drag([left, top], [left - 50, top]);
+      await wait(200);
+      same("pulled by 50 px", Math.round((await x()) - stopped), -50);
+      same("a pull opens nothing", await page.evaluate("location.pathname"), "/");
+      const [px, target] = await page.evaluate(`(() => { const a = [...${belt}.querySelectorAll("a")].find((e) => e.getBoundingClientRect().left > 0); return [a.getBoundingClientRect().left + 60, a.pathname + a.search]; })()`);
+      await page.drag([px, top], [px, top]);
+      await page.until(`location.pathname + location.search === ${JSON.stringify(target)}`, "a tap to open the thing");
+
+      // The button of the assistant must not hide behind the menu at the bottom.
+      await page.go(`${CHECK.web}/shops`);
+      const ask = "[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Ask')";
+      await page.until(`!!${ask}`, "the button of the assistant");
+      same("Ask is above the menu", await page.evaluate(`${ask}.getBoundingClientRect().bottom < document.querySelector("#phone-bar").getBoundingClientRect().top`), true);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await call("PATCH", `/admin/listings/${old.id}/top?is_top=false`, { token: admin });
+      for (const l of was) await call("PATCH", `/admin/listings/${l.id}/top?is_top=true`, { token: admin });
+    }
+  }, { id: "F36" });
 
   await step("photos come over the internal network", async () => {
     // The public address does not answer inside the check site's frontend, so this photo has only one way.

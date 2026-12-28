@@ -399,6 +399,17 @@
       "verification": "npm run test -- tests/test_listings.py tests/test_listing_status.py",
       "state": "passing",
       "evidence": "evidence/F35.log"
+    },
+    {
+      "id": "F36",
+      "requirements": [
+        "FR-24",
+        "FR-25"
+      ],
+      "behavior": "Home page hero: things for sale move along the rope, chosen by a rule the admin can steer",
+      "verification": "npm run e2e -- F36",
+      "state": "passing",
+      "evidence": "evidence/F36.log"
     }
   ]
 }

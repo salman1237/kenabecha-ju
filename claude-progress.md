@@ -11,6 +11,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F12 is repaired: live chat comes back by itself after a Redis restart, sending never fails meanwhile, and what was sent arrives late but live.
 - All known repairs are done: F15 (shop owner and a teammate's listing), F16 (every refusal has a code), F17 (kinds of notifications), F18 (photos over the internal network), F20 (limits), F34 (no email to people who are online). No feature is open.
 - F35: listings no longer expire, and the 28 expired ones came back with migration `a0e94a4081af`.
+- F36: the home page starts with a moving rope (design A). Live since 2026-12-28.
 
 ## Next steps
 

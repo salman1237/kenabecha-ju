@@ -1,54 +1,65 @@
 import Link from "next/link";
 
-import { Clothesline } from "@/components/home/Clothesline";
+import { Rope } from "@/components/home/Clothesline";
 import { SearchBox } from "@/components/layout/SearchBox";
 import { MoreLink } from "@/components/ui/more-link";
 import { serverGet } from "@/lib/api/server";
+import { categoryName } from "@/lib/categories";
 import { getTexts } from "@/lib/i18n/server";
+import { ON_ROPE, pickForRope } from "@/lib/rope";
 import { sectionCopy, sectionDefaults } from "@/lib/sectionCopy";
-import type { Category, Listing, Page, Tag } from "@/types/api";
+import { cn } from "@/lib/utils";
+import type { Category, Listing, Page } from "@/types/api";
 
 import type { SectionProps } from "./types";
 
 export async function HeroSection({ section }: SectionProps) {
-  const [{ locale, t }, tags, popular, categories] = await Promise.all([
+  const [{ locale, t }, top, newest, categories] = await Promise.all([
     getTexts(),
-    serverGet<Tag[]>("/tags/trending"),
-    serverGet<Page<Listing>>("/listings?sort=popular&limit=12"),
+    serverGet<Page<Listing>>(`/listings?is_top=true&limit=${ON_ROPE}`),
+    serverGet<Page<Listing>>("/listings?limit=60"),
     serverGet<Category[]>("/categories"),
   ]);
   const copy = sectionCopy(section, locale, sectionDefaults("hero", t));
 
   return (
-    <section className="overflow-x-clip bg-pad text-on-pad">
-      <div className="wrap grid items-center pt-9 pb-7 md:min-h-[660px] md:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] md:gap-12 md:pt-24 md:pb-12">
-        <div className="md:pt-7">
+    <section className="overflow-x-clip bg-pad pb-6 text-on-pad md:pb-16">
+      <Rope
+        listings={pickForRope(top?.items ?? [], newest?.items ?? [])}
+        categories={categories ?? []}
+        action={
+          <MoreLink href="/listings" className="text-on-pad focus-visible:outline-pollen">
+            {copy("browseAll")}
+          </MoreLink>
+        }
+      />
+      <div className="wrap mt-3 grid grid-cols-1 gap-5 md:mt-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-end md:gap-[70px]">
+        <div>
           {copy("badge") && <p className="mb-3 font-medium text-on-pad2">{copy("badge")}</p>}
-          <h1 className="t-display">{copy("title")}</h1>
-          <p className="t-lead mt-5 max-w-[35rem] text-on-pad2!">{copy("subtitle")}</p>
-          <SearchBox
-            large
-            placeholder={copy("searchPlaceholder")}
-            buttonLabel={copy("searchButton")}
-            className="light mt-6 max-w-[600px] md:mt-[34px]"
-          />
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            {!!tags?.length && <span className="mr-1 text-on-pad2">{t.sections.trending}</span>}
-            {tags?.slice(0, 6).map((tag) => (
-              <Link
-                key={tag.id}
-                href={`/listings?tags=${encodeURIComponent(tag.name)}`}
-                className="inline-flex min-h-11 items-center rounded-full px-3.5 pt-0.5 text-[1rem] font-[520] shadow-[inset_0_0_0_1.5px_var(--pad-line)] transition-colors hover:bg-pad2 focus-visible:outline-pollen"
-              >
-                {tag.name}
-              </Link>
-            ))}
-            <MoreLink href="/listings" className="ml-1.5 text-on-pad focus-visible:outline-pollen">
-              {copy("browseAll")}
-            </MoreLink>
-          </div>
+          <h1 className="t-display max-md:text-[clamp(2.125rem,10.9vw,3.25rem)]! max-md:[font-stretch:106%] max-md:bn:text-[clamp(2.125rem,9.6vw,2.875rem)]!">
+            {copy("title")}
+          </h1>
         </div>
-        <Clothesline listings={popular?.items ?? []} categories={categories ?? []} />
+        <div>
+          {/* On a phone the things for sale say it already. */}
+          <p className="mb-5 text-lg text-on-pad2 max-md:hidden">{copy("subtitle")}</p>
+          <SearchBox large placeholder={copy("searchPlaceholder")} buttonLabel={copy("searchButton")} className="light" />
+          {!!categories?.length && (
+            <ul className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+              {categories.map((category, i) => (
+                // A phone scrolls through all of them. The others get one line.
+                <li key={category.id} className={cn("shrink-0", i > 3 && "md:hidden")}>
+                  <Link
+                    href={`/listings?category=${category.slug}`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-pad2 px-4 pt-0.5 text-[1rem] font-[540] whitespace-nowrap transition-colors hover:bg-pad-line focus-visible:-outline-offset-2 focus-visible:outline-pollen"
+                  >
+                    {categoryName(category.name, t)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );

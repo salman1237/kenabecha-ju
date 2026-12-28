@@ -9,7 +9,7 @@ const NAMES = [process.env.CHROME, "google-chrome", "google-chrome-stable", "chr
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** A browser of its own with one page, because a page in a background tab never draws. */
-export async function open({ width, height, dark = false, slow = false }) {
+export async function open({ width, height, dark = false, slow = false, motion = false }) {
   const chrome =
     NAMES.find((name) => name && spawnSync(name, ["--version"]).status === 0) ??
     stop("Chrome was not found", "the browser checks need a real browser", "install Chrome or Chromium, or set CHROME to its path");
@@ -80,7 +80,7 @@ export async function open({ width, height, dark = false, slow = false }) {
   }
   await tell("Emulation.setEmulatedMedia", {
     features: [
-      { name: "prefers-reduced-motion", value: "reduce" },
+      { name: "prefers-reduced-motion", value: motion ? "no-preference" : "reduce" },
       { name: "prefers-color-scheme", value: dark ? "dark" : "light" },
     ],
   });
@@ -128,6 +128,13 @@ export async function open({ width, height, dark = false, slow = false }) {
     /** Milliseconds until the largest text or picture was visible. */
     largestPaint: () =>
       evaluate("new Promise((r) => new PerformanceObserver((l) => r(l.getEntries().at(-1).startTime)).observe({ type: 'largest-contentful-paint', buffered: true }))"),
+    /** Presses the mouse at one place, moves it to another, and lets go. The same place twice is a click. */
+    async drag([x, y], [toX, toY]) {
+      const mouse = (type, px, py, buttons) => tell("Input.dispatchMouseEvent", { type, x: px, y: py, button: "left", buttons, clickCount: 1 });
+      await mouse("mousePressed", x, y, 1);
+      for (let i = 1; i <= 8 && (toX !== x || toY !== y); i++) await mouse("mouseMoved", x + ((toX - x) * i) / 8, y + ((toY - y) * i) / 8, 1);
+      await mouse("mouseReleased", toX, toY, 0);
+    },
     cookie: (name, value, url, options = {}) => tell("Network.setCookie", { name, value, url, ...options }),
     /** Problems since the last page load. */
     problems: () => [...new Set(problems)],

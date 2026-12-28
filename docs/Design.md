@@ -78,7 +78,9 @@ Take them from `frontend/components/ui`, never draw a second one.
 | Move | Time | Where |
 | --- | --- | --- |
 | swing | 0.95 s | A price tag when its card is touched, or a price changes |
-| settle | 3.4 s | The clothesline on the home page, once |
+| settle | 3.4 s | The clothesline of the login and "not found" pages, once |
+| along | 6 s for each thing | The rope on the home page moves along, for ever. A button stops it, a finger pulls it |
+| sway | 4.4 to 6 s | What hangs on that rope |
 | rise | 0.55 s, 50 ms apart | Cards and rows when they arrive |
 | grow, slide up, pop in | 0.26 to 0.6 s | Progress, sheets, menus and dialogs |
 
@@ -119,3 +121,7 @@ Names, numbers and drawings in the screens are samples. Real photos take the pla
 ## What this replaces, so it does not come back
 
 Inter next to Noto Sans Bengali, an emerald gradient on everything, emoji as icons, 9 to 11 px labels, 20 to 36 px controls, controls that only appear when a mouse passes over them, four different page widths.
+
+## The rope on the home page
+
+`frontend/lib/rope.ts` chooses what hangs there, at most ten things with a photo: first everything an admin marked as "Top", then the newest, at most two of each shop or person and those not side by side. Categories fill the free places. On a phone it is the first thing people see, so the subtitle is only on wide screens and the "Ask" button comes after the first screen.

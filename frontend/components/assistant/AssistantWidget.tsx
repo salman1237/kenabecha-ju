@@ -4,7 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { AssistantMessage } from "@/components/assistant/AssistantPanel";
 import { Button } from "@/components/ui/button";
@@ -33,11 +33,18 @@ function stored(): AssistantMessage[] {
   }
 }
 
+const onScroll = (tell: () => void) => {
+  addEventListener("scroll", tell, { passive: true });
+  return () => removeEventListener("scroll", tell);
+};
+
 export function AssistantWidget() {
   const path = usePathname();
   const phone = usePhone();
   const { t, locale } = useLanguage();
   const [open, setOpen] = useState(false);
+  /** On a phone the first screen of the home page is for the rope and the search. The button comes after it. */
+  const onFirstScreen = useSyncExternalStore(onScroll, () => scrollY < 240, () => true) && path === "/";
   /** null until the first "Ask" of this visit. */
   const [messages, setMessages] = useState<AssistantMessage[] | null>(null);
   const [streaming, setStreaming] = useState(false);
@@ -109,6 +116,7 @@ export function AssistantWidget() {
           "fixed right-4 bottom-[calc(var(--bar)+1.125rem)] z-30 shadow-float md:right-[max(1.5rem,calc((100vw-84rem)/2+2rem))] md:bottom-6",
           // Stays in the page, so that the focus can come back to it.
           open && "invisible",
+          onFirstScreen && "max-md:invisible max-md:opacity-0",
         )}
       >
         <Sparkles className="size-[22px]" aria-hidden="true" />
