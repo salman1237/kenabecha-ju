@@ -28,6 +28,8 @@ class NotificationType(str, enum.Enum):
     post_rejected = "post_rejected"
     shop_collaborator_invite = "shop_collaborator_invite"
     shop_collaborator_responded = "shop_collaborator_responded"
+    # Sent only by the redesign. The old version has to be able to read such rows.
+    warning = "warning"
 
 
 class Notification(UUIDPKMixin, CreatedAtMixin, Base):
