@@ -6,6 +6,7 @@ Layers: instructions, tools, environment, state, feedback.
 
 | Date | What failed | Layer | Fix |
 | --- | --- | --- | --- |
+| 2026-12-28 | The post journey failed right before going live: it pressed "Add items" while the button was still disabled, 1 time in 14 | Feedback | It waits until the button can be pressed. Found by repeating that moment and writing down the state at the press, after a first guess was wrong |
 | 2026-12-28 | People who were online got the "you were offline" email: 7 of 12, because each process knew only its own connections | Feedback | Shared in Redis; `npm run e2e` sends 12 messages to one connection and reads the mail log |
 | 2026-12-28 | A decision was saved although its message could not be: the audit log said "warned", the person knew nothing | Feedback | Record first, then `notify()`, which commits both; `test_without_the_message_nothing_is_decided` |
 | 2026-12-28 | The bookmark journey failed once in four runs: it read "saved" from before the removal and stopped waiting | Feedback | It waits for each change on the server, and also tries fast presses |

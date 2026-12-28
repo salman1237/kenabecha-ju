@@ -390,6 +390,8 @@ if (world) {
       await mate.until("!!document.querySelector('.post-editor')", "the editor");
       await mate.type("main form input", "The corner is open");
       await mate.type(".post-editor", "Come and look.");
+      // It cannot be pressed until the shop's items are there.
+      await mate.until("[...document.querySelectorAll('main button:not([disabled])')].some((b) => b.innerText.trim() === 'Add items')", "the items of the shop to load");
       await press(mate, "Add items");
       await mate.until("[...document.querySelectorAll('[data-slot=popover-content] li button')].some((b) => b.innerText.includes('Corner atlas'))", "the item to choose");
       await mate.evaluate("document.querySelector('[data-slot=popover-content] li button').click()");
