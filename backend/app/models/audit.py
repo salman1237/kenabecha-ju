@@ -28,6 +28,7 @@ class AuditAction:
     LISTING_REMOVED = "listing.removed"
     LISTING_TOP_CHANGED = "listing.top_changed"
     LISTING_FEATURED = "listing.featured"
+    LISTING_CATEGORY_CHANGED = "listing.category_changed"
     SHOP_REMOVED = "shop.removed"
     REPORT_RESOLVED = "report.resolved"
     SECTION_CREATED = "section.created"

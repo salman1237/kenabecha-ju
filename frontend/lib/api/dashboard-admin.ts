@@ -12,6 +12,13 @@ export function bulkRemoveListings(ids: string[]) {
   });
 }
 
+export function bulkSetListingCategory(ids: string[], categoryId: string) {
+  return apiFetch<BulkResult>("/admin/listings/bulk-category", {
+    method: "POST",
+    body: JSON.stringify({ ids, category_id: categoryId }),
+  });
+}
+
 export function bulkSetListingTop(ids: string[], isTop: boolean) {
   return apiFetch<BulkResult>("/admin/listings/bulk-top", {
     method: "POST",

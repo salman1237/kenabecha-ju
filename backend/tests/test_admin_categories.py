@@ -482,3 +482,56 @@ async def test_a_refused_delete_records_nothing(client, db, admin):
         .all()
     )
     assert list(entries) == []
+
+
+# --- putting listings into a category ----------------------------------------
+
+
+async def _sort_in(client, listings, category):
+    body = {"ids": [str(item.id) for item in listings], "category_id": str(category.id)}
+    return await client.post("/admin/listings/bulk-category", json=body)
+
+
+async def test_what_a_seller_named_themselves_can_be_browsed_afterwards(client, db, admin):
+    jewellery = await _category(db, "Jewellery")
+    earrings = await _category(db, "Earrings", parent=jewellery)
+    old = await _category(db, "Fashion")
+    seller = await make_user(db)
+    own_word = await make_listing(db, seller, title="Minakari", custom_category="My jewellery")
+    wrong = await make_listing(db, seller, title="Hoops", category_id=old.id)
+
+    res = await _sort_in(client, [own_word, wrong], earrings)
+    assert (res.status_code, len(res.json()["succeeded"]), res.json()["failed"]) == (200, 2, [])
+
+    found = (await client.get("/listings?category=jewellery")).json()["items"]
+    assert {i["title"] for i in found} == {"Minakari", "Hoops"}
+    assert all(i["category"]["name"] == "Earrings" and i["custom_category"] is None for i in found)
+    entries = (await db.execute(select(AuditLog).where(AuditLog.action == AuditAction.LISTING_CATEGORY_CHANGED))).scalars()
+    assert {(e.target_label, e.detail["from"], e.detail["to"]) for e in entries} == {
+        ("Minakari", "My jewellery", "Earrings"),
+        ("Hoops", "Fashion", "Earrings"),
+    }
+
+
+async def test_a_listing_that_is_there_already_leaves_no_entry(client, db, admin):
+    books = await _category(db, "Books")
+    listing = await make_listing(db, await make_user(db), category_id=books.id)
+    assert (await _sort_in(client, [listing], books)).json()["succeeded"] == [str(listing.id)]
+    assert not (await db.execute(select(AuditLog))).scalars().all()
+
+
+async def test_only_a_category_that_is_shown_can_be_chosen(client, db, admin):
+    hidden = await _category(db, "Retired", active=False)
+    listing = await make_listing(db, await make_user(db))
+    res = await _sort_in(client, [listing], hidden)
+    assert (res.status_code, res.json()["code"]) == (400, "unknown_category")
+
+
+async def test_moderators_may_sort_and_sellers_may_not(client, db):
+    books = await _category(db, "Books")
+    seller = await make_user(db)
+    listing = await make_listing(db, seller)
+    await login(client, seller)
+    assert (await _sort_in(client, [listing], books)).status_code == 403
+    await login(client, await make_user(db, role="moderator"))
+    assert (await _sort_in(client, [listing], books)).status_code == 200

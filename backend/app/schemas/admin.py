@@ -94,6 +94,10 @@ class BulkTopIn(BulkIdsIn):
     is_top: bool
 
 
+class BulkCategoryIn(BulkIdsIn):
+    category_id: uuid.UUID
+
+
 class BulkRejectIn(BulkIdsIn):
     reason: str
 

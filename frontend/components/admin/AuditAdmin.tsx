@@ -8,7 +8,9 @@ import {
   CircleX,
   EyeOff,
   Flag,
+  FolderInput,
   Lock,
+  type LucideIcon,
   Megaphone,
   Plus,
   Settings,
@@ -16,7 +18,6 @@ import {
   Star,
   Trash2,
   UserCheck,
-  type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -25,6 +26,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAdminList } from "@/hooks/useAdminList";
 import { listAuditActions, listAuditLog } from "@/lib/api/admin";
+import { categoryName } from "@/lib/categories";
 import type { Translations } from "@/messages/en";
 import type { AuditLogEntry, ReportReason, UserRole } from "@/types/api";
 
@@ -41,6 +43,7 @@ const ICONS: Record<string, LucideIcon> = {
   reactivated: UserCheck,
   role_changed: UserCheck,
   top_changed: Award,
+  category_changed: FolderInput,
   featured: Star,
   resolved: Flag,
 };
@@ -57,6 +60,8 @@ function detailOf({ action, detail }: AuditLogEntry, t: Translations): string {
   if (action === "user.role_changed")
     return `${t.roles[detail.from as UserRole] ?? detail.from} → ${t.roles[detail.to as UserRole] ?? detail.to}`;
   if (action === "listing.top_changed") return detail.is_top ? t.admin.on : t.admin.off;
+  if (action === "listing.category_changed")
+    return `${detail.from ? categoryName(String(detail.from), t) : t.admin.none} → ${categoryName(String(detail.to), t)}`;
   if (typeof detail.reason === "string") return detail.reason;
   if (typeof detail.report_reason === "string") {
     const reason = t.report[detail.report_reason as ReportReason] ?? detail.report_reason;

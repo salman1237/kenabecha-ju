@@ -410,6 +410,17 @@
       "verification": "npm run e2e -- F36",
       "state": "passing",
       "evidence": "evidence/F36.log"
+    },
+    {
+      "id": "F37",
+      "requirements": [
+        "FR-17",
+        "FR-19"
+      ],
+      "behavior": "Staff put items into the right category, one or many at once, and find those that have none",
+      "verification": "npm run test -- tests/test_admin_categories.py",
+      "state": "passing",
+      "evidence": "evidence/F37.log"
     }
   ]
 }

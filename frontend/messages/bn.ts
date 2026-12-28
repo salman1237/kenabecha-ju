@@ -1255,6 +1255,12 @@ export const bn: Translations = {
     siteSaved: "সেভ হয়েছে। পুরো সাইটে এখনই দেখাচ্ছে।",
     categorySaved: "ক্যাটাগরি সেভ হয়েছে",
     noteHint: "শুধু টিম দেখতে পায়।",
+    noCategory: "ক্যাটাগরি নেই",
+    changeCategory: "ক্যাটাগরি বদলান",
+    changeCategoryOf: "{title}-এর ক্যাটাগরি বদলান",
+    chooseCategory: "একটি ক্যাটাগরি বাছুন",
+    allOf: "{name}, সাবক্যাটাগরি ছাড়া",
+    sellerWrote: "বিক্রেতা লিখেছেন “{name}”।",
   },
   reportActions: {
     dismiss: {
@@ -1330,6 +1336,7 @@ export const bn: Translations = {
     post_rejected: "পোস্ট ফিরিয়ে দিয়েছেন",
     post_unpublished: "পোস্টের প্রকাশ বন্ধ করেছেন",
     post_deleted: "পোস্ট মুছেছেন",
+    listing_category_changed: "পণ্যের ক্যাটাগরি বদলেছেন",
   },
   homeParts: {
     hero: {

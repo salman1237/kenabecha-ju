@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorCode
+from app.models.category import Category
 from app.models.conversation import Message
 from app.core.search import LIKE_ESCAPE, like_contains
 from app.models.follow import ShopFollow
@@ -19,7 +20,7 @@ from app.models.shop import Shop
 from app.models.user import User, UserRole
 from app.schemas.admin import AdminStatsOut
 from app.models.audit import AuditAction
-from app.services import audit_service, auth_service, notification_service
+from app.services import audit_service, auth_service, category_service, notification_service
 
 settings = get_settings()
 
@@ -218,6 +219,31 @@ async def admin_remove_listing(
     return listing
 
 
+async def _set_listing_category(
+    db: AsyncSession, listing_id: uuid.UUID, category: Category, *, actor: User
+) -> Listing:
+    listing = await db.get(Listing, listing_id)
+    if listing is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
+    if listing.category_id == category.id:
+        return listing
+    before = listing.category.name if listing.category else listing.custom_category
+    listing.category = category
+    listing.custom_category = None
+    audit_service.record(
+        db,
+        actor=actor,
+        action=AuditAction.LISTING_CATEGORY_CHANGED,
+        target_type="listing",
+        target_id=listing.id,
+        target_label=listing.title,
+        # What the seller had written is nowhere else after this.
+        detail={"from": before, "to": category.name},
+    )
+    await db.commit()
+    return listing
+
+
 async def toggle_listing_top(
     db: AsyncSession, listing_id: uuid.UUID, is_top: bool, *, actor: User
 ) -> Listing:
@@ -384,6 +410,16 @@ async def bulk_set_listing_top(
 ) -> BulkResult:
     _check_size(ids)
     return await _run_each(ids, lambda listing_id: toggle_listing_top(db, listing_id, is_top, actor=actor))
+
+
+async def bulk_set_listing_category(
+    db: AsyncSession, ids: list[uuid.UUID], category_id: uuid.UUID, *, actor: User
+) -> BulkResult:
+    """For sellers who typed a name of their own, or picked the wrong one: buyers browse by category."""
+    _check_size(ids)
+    await category_service.ensure_exists(db, category_id)
+    category = await category_service.get(db, category_id)
+    return await _run_each(ids, lambda listing_id: _set_listing_category(db, listing_id, category, actor=actor))
 
 
 async def bulk_remove_shops(

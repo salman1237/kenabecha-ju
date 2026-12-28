@@ -32,6 +32,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 
 ## Acceptance details
 
+- **FR-17, categories:** a seller may type a category that is not in the list. Nobody finds such an item by category, so Admin, Listings shows it as "No category", and staff put it into one, alone or many at once.
 - **FR-1:** password 8 to 128 characters. The code has 6 digits, lasts 10 minutes, allows 5 tries, and can be sent again after 60 s. A reset link works once, for 60 minutes, and ends every session.
 - **FR-2:** opening a shop and personal listings need complete JU details. Selling for a shop as an invited team member does not.
 - **FR-4:** at most 8 photos (JPEG, PNG or WebP, 5 MB each) and 10 tags. A personal item needs a condition, a shop product never has one. Pickup needs an address.

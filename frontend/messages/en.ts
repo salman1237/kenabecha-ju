@@ -1258,6 +1258,12 @@ export const en = {
     siteSaved: "Saved. The whole site shows it now.",
     categorySaved: "Category saved",
     noteHint: "Only the team sees it.",
+    noCategory: "No category",
+    changeCategory: "Change category",
+    changeCategoryOf: "Change the category of {title}",
+    chooseCategory: "Choose a category",
+    allOf: "{name}, no subcategory",
+    sellerWrote: "The seller wrote “{name}”.",
   },
   reportActions: {
     dismiss: {
@@ -1333,6 +1339,7 @@ export const en = {
     post_rejected: "Rejected a post",
     post_unpublished: "Unpublished a post",
     post_deleted: "Deleted a post",
+    listing_category_changed: "Moved a listing to a category",
   },
   homeParts: {
     hero: {

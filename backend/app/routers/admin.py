@@ -19,6 +19,7 @@ from app.schemas.admin import (
     BulkIdsIn,
     BulkRejectIn,
     BulkResultOut,
+    BulkCategoryIn,
     BulkTopIn,
     DashboardOut,
     SetUserRoleIn,
@@ -236,6 +237,17 @@ async def bulk_set_listing_top(
 ) -> BulkResultOut:
     return BulkResultOut.model_validate(
         await admin_service.bulk_set_listing_top(db, payload.ids, payload.is_top, actor=actor)
+    )
+
+
+@router.post("/listings/bulk-category", response_model=BulkResultOut)
+async def bulk_set_listing_category(
+    payload: BulkCategoryIn,
+    db: AsyncSession = Depends(get_db),
+    actor: User = Depends(get_current_staff),
+) -> BulkResultOut:
+    return BulkResultOut.model_validate(
+        await admin_service.bulk_set_listing_category(db, payload.ids, payload.category_id, actor=actor)
     )
 
 

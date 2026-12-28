@@ -506,7 +506,7 @@ if (world) {
 
       await page.go(`${CHECK.web}/admin/listings`);
       await page.until(`!!${row("Desk lamp")}`, "the item in the list");
-      await page.evaluate(`[...${row("Desk lamp")}.querySelectorAll("button")].find((b) => b.innerText.trim() === "Promote").click()`);
+      await page.evaluate(`[...${row("Desk lamp")}.querySelectorAll("button")].find((b) => b.ariaLabel === "Promote: Desk lamp").click()`);
       await page.until("document.querySelectorAll('[role=dialog] [role=switch]').length === 2", "both ways to promote");
       await page.evaluate("document.querySelector('[role=dialog] [role=switch]').click()");
       await page.until(`/\\bTop\\b/.test(${row("Desk lamp")}.innerText)`, "the item to be on top");
@@ -780,6 +780,34 @@ if (world) {
       for (const l of was) await call("PATCH", `/admin/listings/${l.id}/top?is_top=true`, { token: admin });
     }
   }, { id: "F36" });
+
+  await step("an item whose seller typed a category of their own is found, moved, and can be browsed", async () => {
+    const item = await call("POST", "/listings", { token: seller, body: { title: "Clay mug", description: "Sample", price: "90", condition: "new", custom_category: "Pots", fulfillment_type: "pickup", pickup_address: "Gate" } });
+    const page = await openAs(CHECK, people.admin, { width: 1280 });
+    const pick = (select, value) => page.evaluate(`(() => { const s = ${select}; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, ${value}); s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    const rows = "[...document.querySelectorAll('tbody tr')]";
+    try {
+      await page.go(`${CHECK.web}/admin/listings`);
+      await page.until(`${rows}.some((r) => r.innerText.includes("Clay mug") && r.innerText.includes("“Pots”"))`, "the item without a category");
+      await pick("document.querySelector('main select[aria-label=Category]')", '"none"');
+      await page.until(`${rows}.length > 0 && ${rows}.every((r) => r.innerText.includes("No category"))`, "only those without a category");
+      await page.evaluate("document.querySelector('[aria-label=\"Change the category of Clay mug\"]').click()");
+      await page.until("document.querySelector('[role=dialog]')?.innerText.includes('The seller wrote “Pots”')", "the question");
+      const option = "[...document.querySelectorAll('#new-category option')].find((o) => o.innerText.trim() === 'Kitchen & Appliances')";
+      await pick("document.querySelector('#new-category')", `${option}.value`);
+      await page.until("!document.querySelector('[role=dialog] [type=submit]').disabled", "the button to save");
+      await page.evaluate("document.querySelector('[role=dialog] [type=submit]').click()");
+      await page.until(`!document.querySelector("[role=dialog]") && !${rows}.some((r) => r.innerText.includes("Clay mug"))`, "the item to leave this list");
+      const { items } = await call("GET", "/listings?category=hostel-living&limit=100");
+      same("found by its category", items.filter((l) => l.id === item.id).map((l) => [l.category.name, l.custom_category]), [["Kitchen & Appliances", null]]);
+      await page.go(`${CHECK.web}/admin/audit`);
+      await page.until("document.querySelector('tbody')?.innerText.includes('Pots → Kitchen & Appliances')", "the record");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await call("DELETE", `/listings/${item.id}`, { token: seller });
+    }
+  }, { id: "F37" });
 
   await step("photos come over the internal network", async () => {
     // The public address does not answer inside the check site's frontend, so this photo has only one way.

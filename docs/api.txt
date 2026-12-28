@@ -62,6 +62,8 @@ Body_upload_listing_image_listings__listing_id__images_post.file binary required
 Body_upload_shop_cover_shops__shop_id__cover_post.file binary required
 Body_upload_shop_logo_shops__shop_id__logo_post.file binary required
 Body_upload_site_logo_admin_navigation_site_info_logo_post.file binary required
+BulkCategoryIn.category_id uuid required
+BulkCategoryIn.ids list of uuid required
 BulkIdsIn.ids list of uuid required
 BulkRejectIn.ids list of uuid required
 BulkRejectIn.reason string required
@@ -554,6 +556,9 @@ POST /admin/categories takes CategoryCreate
 POST /admin/categories/reorder
 POST /admin/categories/reorder answers 200 list of AdminCategoryOut
 POST /admin/categories/reorder takes CategoryOrderIn
+POST /admin/listings/bulk-category
+POST /admin/listings/bulk-category answers 200 BulkResultOut
+POST /admin/listings/bulk-category takes BulkCategoryIn
 POST /admin/listings/bulk-remove
 POST /admin/listings/bulk-remove answers 200 BulkResultOut
 POST /admin/listings/bulk-remove takes BulkIdsIn
