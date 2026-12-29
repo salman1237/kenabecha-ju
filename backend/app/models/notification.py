@@ -29,6 +29,7 @@ class NotificationType(str, enum.Enum):
     shop_collaborator_invite = "shop_collaborator_invite"
     shop_collaborator_responded = "shop_collaborator_responded"
     warning = "warning"
+    announcement = "announcement"
 
 
 class Notification(UUIDPKMixin, CreatedAtMixin, Base):
@@ -47,6 +48,10 @@ class Notification(UUIDPKMixin, CreatedAtMixin, Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     body: Mapped[str | None] = mapped_column(Text)
     link_url: Mapped[str | None] = mapped_column(Text)
+    #: Only what an admin writes to people has these. Everything else is in one language.
+    title_bn: Mapped[str | None] = mapped_column(String(200))
+    body_bn: Mapped[str | None] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(Text)
     related_listing_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("listings.id", ondelete="CASCADE")
     )

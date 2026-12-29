@@ -202,7 +202,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
 
   privacy: {
     en: {
-      updated: "28 December 2026",
+      updated: "29 December 2026",
       intro:
         "This explains what KenaBecha JU collects, why, and what you can do about it. It reflects what the software actually does.",
       sections: [
@@ -216,6 +216,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
               "**Your activity:** listings, shops, messages, ratings and reports you create.",
               "**Listing views:** so sellers can see how a listing is performing. Views are counted once per viewer per day. For signed-out visitors this uses a salted hash of IP address and browser, which cannot be reversed to identify a person or confirm that a given address viewed a given listing.",
               "**Session data:** login tokens, and the IP and browser attached to a session so you can spot unfamiliar logins.",
+              "**Phones with our app:** the address that Google gives the phone for notifications, the language of the app, and whether you want news. We keep this also when nobody is logged in. Then it is not connected to any name.",
             ],
           ],
         },
@@ -231,7 +232,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "why",
           title: "Why we use it",
           body: [
-            "To run your account, show your listings to buyers, deliver messages and notifications, count views for sellers, keep the marketplace free of scams and abuse, and email you about your account (verification, password resets, and messages you missed while offline).",
+            "To run your account, show your listings to buyers, deliver messages and notifications, count views for sellers, keep the marketplace free of scams and abuse, and email you about your account (verification, password resets, and messages you missed while offline). We also send news and offers of KenaBecha to phones with the app. You can switch them off in the app, and still get your messages.",
           ],
         },
         {
@@ -285,7 +286,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
       ],
     },
     bn: {
-      updated: "২৮ ডিসেম্বর ২০২৬",
+      updated: "২৯ ডিসেম্বর ২০২৬",
       intro:
         "কেনাবেচা জাবি কোন তথ্য নেয়, কেন নেয় এবং আপনি এ ব্যাপারে কী করতে পারেন, এখানে তা বলা আছে। সফটওয়্যারটি আসলে যা করে, এখানে ঠিক তা-ই লেখা।",
       sections: [
@@ -299,6 +300,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
               "**আপনার কার্যক্রম:** আপনার তৈরি পণ্য, দোকান, মেসেজ, রেটিং ও রিপোর্ট।",
               "**পণ্য দেখার সংখ্যা:** যাতে বিক্রেতা বুঝতে পারেন পণ্যটি কতজন দেখছেন। একজন দর্শক দিনে একবারই গোনা হয়। লগইন না করা দর্শকের ক্ষেত্রে আইপি ঠিকানা ও ব্রাউজারের একটি সল্টেড হ্যাশ ব্যবহার করা হয়, যা থেকে কোনো ব্যক্তিকে চেনা যায় না, কোন ঠিকানা থেকে কোন পণ্য দেখা হয়েছে তাও জানা যায় না।",
               "**সেশনের তথ্য:** লগইন টোকেন এবং সেশনের আইপি ও ব্রাউজার, যাতে অচেনা লগইন আপনার চোখে পড়ে।",
+              "**অ্যাপ আছে এমন ফোন:** নোটিফিকেশনের জন্য Google ফোনটিকে যে ঠিকানা দেয়, অ্যাপের ভাষা, এবং আপনি খবর চান কি না। কেউ লগইন করা না থাকলেও এটুকু রাখা হয়। তখন তা কোনো নামের সঙ্গে যুক্ত থাকে না।",
             ],
           ],
         },
@@ -314,7 +316,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "why",
           title: "কেন ব্যবহার করি",
           body: [
-            "আপনার অ্যাকাউন্ট চালাতে, ক্রেতাদের আপনার পণ্য দেখাতে, মেসেজ ও নোটিফিকেশন পৌঁছে দিতে, বিক্রেতার জন্য দেখার সংখ্যা গুনতে, মার্কেটপ্লেসকে প্রতারণা ও অপব্যবহার থেকে মুক্ত রাখতে এবং অ্যাকাউন্ট সম্পর্কে আপনাকে ইমেইল করতে (যাচাই, পাসওয়ার্ড রিসেট এবং অফলাইনে থাকার সময় আসা মেসেজ)।",
+            "আপনার অ্যাকাউন্ট চালাতে, ক্রেতাদের আপনার পণ্য দেখাতে, মেসেজ ও নোটিফিকেশন পৌঁছে দিতে, বিক্রেতার জন্য দেখার সংখ্যা গুনতে, মার্কেটপ্লেসকে প্রতারণা ও অপব্যবহার থেকে মুক্ত রাখতে এবং অ্যাকাউন্ট সম্পর্কে আপনাকে ইমেইল করতে (যাচাই, পাসওয়ার্ড রিসেট এবং অফলাইনে থাকার সময় আসা মেসেজ)। অ্যাপ আছে এমন ফোনে আমরা KenaBecha-র খবর ও অফারও পাঠাই। অ্যাপেই তা বন্ধ করা যায়, আপনার মেসেজ তখনও আসবে।",
           ],
         },
         {

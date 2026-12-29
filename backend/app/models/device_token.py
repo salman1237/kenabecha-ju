@@ -1,7 +1,7 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -22,8 +22,12 @@ class DeviceToken(UUIDPKMixin, CreatedAtMixin, Base):
         Index("ix_device_tokens_user_id", "user_id"),
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    # Empty: the app is on this phone, but nobody is logged in. It gets only what goes to everybody.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     fcm_token: Mapped[str] = mapped_column(String(300), nullable=False)
     platform: Mapped[str] = mapped_column(String(20), nullable=False, default="android")
+    language: Mapped[str] = mapped_column(String(2), nullable=False, default="en", server_default="en")
+    #: Whether this phone wants news and offers. Chats and the like come either way.
+    news: Mapped[bool] = mapped_column(nullable=False, default=True, server_default=true())
 
-    user: Mapped["User"] = relationship()
+    user: Mapped["User | None"] = relationship()

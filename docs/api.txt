@@ -58,10 +58,56 @@ Body_add_image_posts__post_id__images_post.file binary required
 Body_send_attachment_conversations__conversation_id__attachments_post.caption string
 Body_send_attachment_conversations__conversation_id__attachments_post.file binary required
 Body_update_avatar_auth_avatar_post.file binary required
+Body_upload_image_admin_broadcasts_image_post.file binary required
 Body_upload_listing_image_listings__listing_id__images_post.file binary required
 Body_upload_shop_cover_shops__shop_id__cover_post.file binary required
 Body_upload_shop_logo_shops__shop_id__logo_post.file binary required
 Body_upload_site_logo_admin_navigation_site_info_logo_post.file binary required
+BroadcastAudience = everybody
+BroadcastAudience = person
+BroadcastAudience = shop_owners
+BroadcastImageOut.image_url string required
+BroadcastIn.audience BroadcastAudience required
+BroadcastIn.body_bn string required
+BroadcastIn.body_en string required
+BroadcastIn.image_url null or string
+BroadcastIn.key uuid required
+BroadcastIn.link BroadcastLinkIn or null
+BroadcastIn.person_email email or null
+BroadcastIn.title_bn string required
+BroadcastIn.title_en string required
+BroadcastLinkIn.id uuid required
+BroadcastLinkIn.kind string required
+BroadcastList.items list of BroadcastOut required
+BroadcastList.left_today integer required
+BroadcastList.total integer required
+BroadcastOut.audience BroadcastAudience required
+BroadcastOut.body_bn string required
+BroadcastOut.body_en string required
+BroadcastOut.created_at date-time required
+BroadcastOut.delivered integer required
+BroadcastOut.id uuid required
+BroadcastOut.image_url null or string required
+BroadcastOut.link_label null or string required
+BroadcastOut.link_url null or string required
+BroadcastOut.people integer required
+BroadcastOut.person_email null or string required
+BroadcastOut.phones integer required
+BroadcastOut.sender_email null or string required
+BroadcastOut.state string required
+BroadcastOut.title_bn string required
+BroadcastOut.title_en string required
+BroadcastReach.people integer required
+BroadcastReach.phones integer required
+BroadcastReach.visitors integer required
+BroadcastTestOut.delivered integer required
+BroadcastTestOut.phones integer required
+BroadcastWords.body_bn string required
+BroadcastWords.body_en string required
+BroadcastWords.image_url null or string
+BroadcastWords.link BroadcastLinkIn or null
+BroadcastWords.title_bn string required
+BroadcastWords.title_en string required
 BulkCategoryIn.category_id uuid required
 BulkCategoryIn.ids list of uuid required
 BulkIdsIn.ids list of uuid required
@@ -149,6 +195,9 @@ DELETE /listings/{listing_id}/restock-request answers 204
 DELETE /notifications/device-token
 DELETE /notifications/device-token ?token string required
 DELETE /notifications/device-token answers 204
+DELETE /notifications/phone
+DELETE /notifications/phone ?token string required
+DELETE /notifications/phone answers 204
 DELETE /posts/{post_id}
 DELETE /posts/{post_id} answers 204
 DELETE /posts/{post_id}/images/{image_id}
@@ -206,6 +255,14 @@ GET /admin/audit ?offset integer
 GET /admin/audit answers 200 Page_AuditLogOut_
 GET /admin/audit/actions
 GET /admin/audit/actions answers 200 list of string
+GET /admin/broadcasts
+GET /admin/broadcasts ?limit integer
+GET /admin/broadcasts ?offset integer
+GET /admin/broadcasts answers 200 BroadcastList
+GET /admin/broadcasts/reach
+GET /admin/broadcasts/reach ?audience BroadcastAudience required
+GET /admin/broadcasts/reach ?person_email null or string
+GET /admin/broadcasts/reach answers 200 BroadcastReach
 GET /admin/categories
 GET /admin/categories answers 200 list of AdminCategoryOut
 GET /admin/dashboard
@@ -495,12 +552,16 @@ NewsletterSubscribeRequest.email email required
 NotificationList.items list of NotificationOut required
 NotificationList.unread_count integer required
 NotificationOut.body null or string required
+NotificationOut.body_bn null or string
 NotificationOut.created_at date-time required
 NotificationOut.id uuid required
+NotificationOut.image_url null or string
 NotificationOut.is_read boolean required
 NotificationOut.link_url null or string required
 NotificationOut.title string required
+NotificationOut.title_bn null or string
 NotificationOut.type NotificationType required
+NotificationType = announcement
 NotificationType = listing_removed
 NotificationType = listing_reported
 NotificationType = new_message
@@ -552,6 +613,15 @@ PATCH /posts/{post_id} takes PostUpdate
 PATCH /shops/{shop_id}
 PATCH /shops/{shop_id} answers 200 ShopOut
 PATCH /shops/{shop_id} takes ShopUpdate
+POST /admin/broadcasts
+POST /admin/broadcasts answers 201 BroadcastOut
+POST /admin/broadcasts takes BroadcastIn
+POST /admin/broadcasts/image
+POST /admin/broadcasts/image answers 200 BroadcastImageOut
+POST /admin/broadcasts/image takes Body_upload_image_admin_broadcasts_image_post
+POST /admin/broadcasts/test
+POST /admin/broadcasts/test answers 200 BroadcastTestOut
+POST /admin/broadcasts/test takes BroadcastWords
 POST /admin/categories
 POST /admin/categories answers 201 AdminCategoryOut
 POST /admin/categories takes CategoryCreate
@@ -739,6 +809,9 @@ PUT /admin/navigation/controls takes NavbarControlsIn
 PUT /admin/navigation/site-info
 PUT /admin/navigation/site-info answers 200 SiteInfoOut
 PUT /admin/navigation/site-info takes SiteInfoIn
+PUT /notifications/phone
+PUT /notifications/phone answers 204
+PUT /notifications/phone takes PhoneIn
 PageSectionCreate.section_type SectionType required
 PageSectionOrderIn.section_ids list of uuid required
 PageSectionOut.id uuid required
@@ -770,6 +843,10 @@ Page_ShopOut_.items list of ShopOut required
 Page_ShopOut_.limit integer required
 Page_ShopOut_.offset integer required
 Page_ShopOut_.total integer required
+PhoneIn.fcm_token string required
+PhoneIn.language string
+PhoneIn.news boolean
+PhoneIn.platform string
 PostCreate.description_html string required
 PostCreate.listing_ids list of uuid
 PostCreate.shop_id uuid required

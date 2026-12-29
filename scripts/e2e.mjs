@@ -728,6 +728,48 @@ if (world) {
     }
   }, { id: "F39" });
 
+  await step("the admin writes to everybody: it opens a shop, asks first, and people read it in their language", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const says = (text) => page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
+    const press = (text, where = "main") =>
+      page.evaluate(`[...document.querySelectorAll('${where} button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(text)})).click()`);
+    const bell = async () => (await call("GET", "/notifications", { token: buyer })).items.filter((n) => n.type === "announcement");
+    let reader;
+    try {
+      // A phone with the app on it where nobody is logged in.
+      await call("PUT", "/notifications/phone", { body: { fcm_token: "e2e-visitor-phone-0123456789" } });
+      await page.go(`${CHECK.web}/admin/notifications`);
+      await says("1 phone. Nobody is logged in on 1 of these phones.");
+      await page.evaluate("document.querySelector('#title_en').form.requestSubmit()");
+      await says("Fill this in.");
+      await page.type("#title_en", "Sale today");
+      await page.type("#title_bn", "আজ ছাড়");
+      await page.type("#body_en", "Everything for less");
+      await page.type("#body_bn", "সব কিছু কম দামে");
+      await press("A shop");
+      await page.until("!!document.querySelector('main fieldset ul button')", "the shops to choose from");
+      const shop = await page.evaluate("(() => { const b = document.querySelector('main fieldset ul button'); b.click(); return b.innerText.trim(); })()");
+      await page.evaluate("document.querySelector('#title_en').form.requestSubmit()");
+      await says("Send it to Everybody?");
+      same("before the answer", (await bell()).length, 0);
+      await press("Send", "[role=alertdialog]");
+      await says("0 of 1 phones reached");
+      await says(shop);
+      const [got] = await bell();
+      same("what people get", [got.title, got.title_bn, got.link_url.startsWith("/shops/")], ["Sale today", "আজ ছাড়", true]);
+      reader = await openAs(CHECK, people.buyer, { width: 390, locale: "bn" });
+      await reader.go(`${CHECK.web}/`);
+      await reader.until("!!document.querySelector('header button[aria-label*=\"নোটিফিকেশন\"]')", "the bell");
+      await reader.evaluate("document.querySelector('header button[aria-label*=\"নোটিফিকেশন\"]').click()");
+      await reader.until("document.body.innerText.includes('সব কিছু কম দামে')", "the message in Bangla");
+      same("problems in the browser", [...page.problems(), ...reader.problems()].filter((p) => !expected.test(p)), []);
+    } finally {
+      await call("DELETE", "/notifications/phone?token=e2e-visitor-phone-0123456789");
+      await reader?.close();
+      await page.close();
+    }
+  }, { id: "F40" });
+
   await step("a wrong link shows the empty place on the line, in both languages, with a way back", async () => {
     for (const locale of ["en", "bn"]) {
       const page = await openAs(CHECK, null, { width: 390, locale });

@@ -2,6 +2,7 @@ import asyncio
 import base64
 import json
 import logging
+from dataclasses import dataclass
 
 import firebase_admin
 from firebase_admin import credentials, messaging
@@ -82,3 +83,57 @@ def send_push_to_tokens(tokens: list[str], title: str, body: str, link_url: str 
 
     if stale_tokens:
         asyncio.run(_delete_stale_tokens(stale_tokens))
+
+
+#: What Google takes in one call.
+BATCH = 500
+
+
+@dataclass(frozen=True)
+class News:
+    """One message to many phones, in the language of each."""
+
+    title: dict[str, str]
+    body: dict[str, str]
+    link_url: str | None
+    #: A full address: the phone loads it by itself.
+    image: str | None
+
+
+def send_news(phones: list[tuple[str, str]], news: News) -> tuple[int, list[str]]:
+    """Sends to (token, language) pairs. Answers how many Google took, and which phones do not have the app any more.
+    Blocking, so call it in a thread."""
+    app = _get_app()
+    if app is None:
+        logger.info("=== DEV PUSH (no Firebase configured) ===\nnews -> %d device(s)", len(phones))
+        return 0, []
+
+    # Its own channel, so that a person can silence it in the phone without silencing chats. An app that does not
+    # know the channel uses its usual one.
+    android = messaging.AndroidConfig(notification=messaging.AndroidNotification(channel_id="offers"))
+    delivered, gone = 0, []
+    for start in range(0, len(phones), BATCH):
+        part = phones[start : start + BATCH]
+        messages = [
+            messaging.Message(
+                token=token,
+                notification=messaging.Notification(
+                    title=news.title[language], body=news.body[language], image=news.image
+                ),
+                data={"link_url": news.link_url or "", "kind": "announcement"},
+                android=android,
+            )
+            for token, language in part
+        ]
+        try:
+            answers = messaging.send_each(messages, app=app).responses
+        except FirebaseError:
+            logger.exception("News could not be sent to %d phones", len(part))
+            continue
+        delivered += sum(a.success for a in answers)
+        for (token, _), answer in zip(part, answers, strict=True):
+            if isinstance(answer.exception, messaging.UnregisteredError | messaging.SenderIdMismatchError):
+                gone.append(token)
+            elif answer.exception is not None:
+                logger.warning("News refused for a phone: %s", type(answer.exception).__name__)
+    return delivered, gone

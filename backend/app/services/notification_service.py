@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import BackgroundTasks, status
 from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, ErrorCode
@@ -102,19 +103,36 @@ async def notify(
     return notification
 
 
+async def save_phone(
+    db: AsyncSession,
+    user: User | None,
+    fcm_token: str,
+    platform: str,
+    *,
+    language: str | None = None,
+    news: bool | None = None,
+) -> None:
+    """By token, not by person: after another login, or none, the same phone must not get the messages of the one
+    before. In one statement, because an app can tell its address twice at the same moment."""
+    values = {"user_id": user.id if user else None, "platform": platform}
+    if language is not None:
+        values["language"] = language
+    if news is not None:
+        values["news"] = news
+    await db.execute(
+        insert(DeviceToken)
+        .values(id=uuid.uuid4(), fcm_token=fcm_token, **values)
+        .on_conflict_do_update(constraint="uq_device_tokens_fcm_token", set_=values)
+    )
+    await db.commit()
+
+
 async def register_device_token(db: AsyncSession, user: User, fcm_token: str, platform: str) -> None:
-    # Upsert by token, not by (user, token): the same physical device can be
-    # re-registered under a different account after a logout/login, and the
-    # old row must move to the new owner rather than sit around double-
-    # pushing to both accounts.
-    existing = (
-        await db.execute(select(DeviceToken).where(DeviceToken.fcm_token == fcm_token))
-    ).scalar_one_or_none()
-    if existing is not None:
-        existing.user_id = user.id
-        existing.platform = platform
-    else:
-        db.add(DeviceToken(user_id=user.id, fcm_token=fcm_token, platform=platform))
+    await save_phone(db, user, fcm_token, platform)
+
+
+async def forget_phone(db: AsyncSession, fcm_token: str) -> None:
+    await db.execute(delete(DeviceToken).where(DeviceToken.fcm_token == fcm_token))
     await db.commit()
 
 

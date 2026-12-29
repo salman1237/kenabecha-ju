@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_broadcasts.py
+2026-12-29T09:15:14.229Z  commit 0c1796a + uncommitted changes
+
+ok    tests      7.9 s
+23 tests passed

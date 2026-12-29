@@ -19,6 +19,10 @@ export function getShops(limit: number = 6) {
   return apiFetch<Shop[]>(`/shops?limit=${limit}`);
 }
 
+export function searchShops(q: string, limit = 6) {
+  return apiFetch<Shop[]>(`/shops?q=${encodeURIComponent(q)}&limit=${limit}`);
+}
+
 export function getShopBySlug(slug: string) {
   return apiFetch<Shop>(`/shops/${slug}`);
 }

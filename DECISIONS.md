@@ -4,6 +4,10 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-29 | A phone with the app is known also without a login (`device_tokens.user_id` may be empty, `PUT /notifications/phone`) | The owner wants news to reach everybody who has the app. Such a phone gets only what goes to everybody. A login that ran out is refused there, so nobody becomes a visitor by accident |
+| 2026-12-29 | What an admin writes is one row in `broadcasts`, plus one notification per person. Sending to phones happens after the answer, in the same process, without a retry | A few thousand phones take seconds, and there is no queue on the server. If a deploy cuts it off the history says "Stopped halfway"; sending again by itself could reach people twice |
+| 2026-12-29 | At most 3 messages a day to a group, their own Android channel, and a switch per phone | One push too many and people switch all of them off, chats too |
+| 2026-12-29 | Phones load the picture of a push through the resizer of the site (`/_next/image`, 828 wide) | Uploads may have 5 MB, Android takes no picture above 1 MB |
 | 2026-12-28 | The oldest phone app that works is a setting in Admin (`site_info.app_min_version`), not a value in the code | It has to be changed at the moment a new app is in the store, without a deploy. In `GET /navigation`, because the app asks for that at every start anyway |
 | 2026-12-28 | Deleting an account empties its row (`users.deleted_at`) instead of removing it. Chats and ratings stay, with "Deleted account" for a name | Every chat and rating hangs on that row and belongs to somebody else as well. The API says `is_deleted`, so both apps can write it in Bangla |
 | 2026-12-28 | Who only uses Google sets a password by email before deleting | One way to prove who it is, for the website and the phone app, and it can be tested without Google's keys |

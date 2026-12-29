@@ -16,7 +16,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 | FR-10 | Run a shop as a team: invite by email, everyone manages its listings and answers its buyers |
 | FR-11 | Shop posts with formatted text, photos and linked products, public after a moderator approves them |
 | FR-12 | Chat about a listing, live: text, photos, typing, read marks, unread counts |
-| FR-13 | Notifications in the app, by email when offline, by push in the phone app |
+| FR-13 | Notifications in the app, by email when offline, by push in the phone app. News from the team also reaches phones without a login |
 | FR-14 | Rate a seller or shop after a real deal |
 | FR-15 | Report a listing, shop or person. An admin dismisses, removes, warns or bans |
 | FR-16 | A shopping assistant that answers in chat and shows only real items and shops |
@@ -49,6 +49,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-17:** many at once means at most 100. Each one is handled on its own, and the answer says which ones failed.
 - **FR-18:** nobody changes their own role. The last active admin cannot be removed. Losing a role or being deactivated ends every session.
 - **FR-19:** a new landing page section starts hidden. A category with items or children asks where they should move before it is deleted.
+- **FR-19, notifications:** in Admin, Notifications, an admin writes in both languages to everybody, to shop owners or to one person. A picture, and a shop or an item that opens on a touch, are optional. It goes into the bell and to phones, also to phones where nobody is logged in (only what is for everybody). At most 3 a day to a group. The same message sent twice arrives once. Nobody gets an email. A phone can switch these off and keep chats.
 - **FR-23, old apps:** in Admin, Navigation, "Phone app", an admin names the oldest version that still works. An older app shows only the way to the new one. Empty means that every version works. It asks first, because it locks people out. The app reads it from `site_info` in `GET /navigation`.
 - **FR-21:** `frontend/messages/en.ts` and `frontend/messages/bn.ts` have the same keys, enforced by the compiler.
 

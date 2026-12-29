@@ -16,6 +16,8 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F38: people delete their own account in Settings (`POST /auth/me/delete`). No migration. Needed by the phone app for the Play Store. Live since 2026-12-28.
 - F39: an admin can stop old versions of the phone app (Admin, Navigation, "Phone app"). No migration. Live since 2026-12-29, the field is empty: every version works.
 
+- F40: Admin, Notifications. An admin writes in both languages, with a picture and a shop or an item to open, to everybody, to shop owners or to one person. Phones without a login get what goes to everybody. One new migration (`4a9713e770c1`). Not live yet. The phone app needs it for A57.
+
 ## Next steps
 
 1. The redesign is live since 2026-12-28 06:50 UTC (`36999b4` on `main`). Left from `docs/Going_Live.md`: the owner tests by hand, hides the weekly email section and chooses the logo.
@@ -30,6 +32,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 ## Not verified
 
+- A push with a picture on a real phone, and one from the admin page through Google: the checks have no key.
 - The email after deleting an account (no mail server in the checks), and the hint for people who only use Google in a real browser.
 - How an installed phone app shows the new refusals: 429 for more than 40 messages a minute or 80 photos in 10 minutes, 413 for a request above 6 MB.
 - Google sign-in, real email, push to phones and the assistant's answers: they need keys that the checks do not have.

@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  BellRing,
   ChartLine,
   Flag,
   FolderTree,
@@ -64,6 +65,7 @@ function useGroups(waiting: Waiting | null): { title?: string; items: Item[] }[]
         { href: "/admin/sections", label: t.admin.landing, icon: LayoutTemplate, adminOnly: true },
         { href: "/admin/categories", label: t.admin.categories, icon: FolderTree, adminOnly: true },
         { href: "/admin/navigation", label: t.admin.navigation, icon: Navigation, adminOnly: true },
+        { href: "/admin/notifications", label: t.broadcasts.title, icon: BellRing, adminOnly: true },
         { href: "/admin/site", label: t.admin.site, icon: Megaphone, adminOnly: true },
       ],
     },

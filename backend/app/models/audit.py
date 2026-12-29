@@ -39,6 +39,7 @@ class AuditAction:
     CATEGORY_UPDATED = "category.updated"
     CATEGORY_DELETED = "category.deleted"
     CATEGORIES_REORDERED = "category.reordered"
+    BROADCAST_SENT = "broadcast.sent"
     NAV_MENU_CREATED = "nav_menu.created"
     NAV_MENU_UPDATED = "nav_menu.updated"
     NAV_MENU_DELETED = "nav_menu.deleted"

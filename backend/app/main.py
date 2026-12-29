@@ -17,6 +17,7 @@ from app.db.session import get_db
 from app.websocket.manager import manager
 from app.routers import (
     admin,
+    admin_broadcasts,
     admin_categories,
     navigation,
     assistant,
@@ -107,6 +108,7 @@ app.include_router(admin_categories.router)
 app.include_router(navigation.public_router)
 app.include_router(navigation.admin_router)
 app.include_router(notifications.router)
+app.include_router(admin_broadcasts.router)
 app.include_router(dashboard.router)
 app.include_router(posts.router)
 

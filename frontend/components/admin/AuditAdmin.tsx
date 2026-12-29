@@ -4,6 +4,7 @@ import {
   ArrowUpDown,
   Award,
   Ban,
+  BellRing,
   CircleCheck,
   CircleX,
   EyeOff,
@@ -46,6 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
   category_changed: FolderInput,
   featured: Star,
   resolved: Flag,
+  sent: BellRing,
 };
 
 const iconOf = (action: string) =>

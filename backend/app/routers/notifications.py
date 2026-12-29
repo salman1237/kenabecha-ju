@@ -3,10 +3,11 @@ import uuid
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, get_user_or_visitor
+from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.notification import DeviceTokenIn, NotificationList, NotificationOut
+from app.schemas.notification import DeviceTokenIn, NotificationList, NotificationOut, PhoneIn
 from app.services import notification_service
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -45,3 +46,24 @@ async def unregister_device_token(
     token: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> None:
     await notification_service.unregister_device_token(db, user, token)
+
+
+# A whole campus can share one address, so this only stops a script that fills the table.
+@router.put(
+    "/phone",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(rate_limit("phone", times=1000, seconds=3600))],
+)
+async def save_phone(
+    payload: PhoneIn, user: User | None = Depends(get_user_or_visitor), db: AsyncSession = Depends(get_db)
+) -> None:
+    """Also without a login: such a phone gets what goes to everybody, and nothing about a person."""
+    await notification_service.save_phone(
+        db, user, payload.fcm_token, payload.platform, language=payload.language, news=payload.news
+    )
+
+
+@router.delete("/phone", status_code=status.HTTP_204_NO_CONTENT)
+async def forget_phone(token: str, db: AsyncSession = Depends(get_db)) -> None:
+    """Whoever knows the token is the phone itself, so no login is needed."""
+    await notification_service.forget_phone(db, token)

@@ -442,6 +442,17 @@
       "verification": "npm run test -- tests/test_navigation.py -k app",
       "state": "passing",
       "evidence": "evidence/F39.log"
+    },
+    {
+      "id": "F40",
+      "requirements": [
+        "FR-13",
+        "FR-19"
+      ],
+      "behavior": "An admin sends a message with a picture and a link to phones and to the bell, also to phones where nobody is logged in",
+      "verification": "npm run test -- tests/test_broadcasts.py",
+      "state": "passing",
+      "evidence": "evidence/F40.log"
     }
   ]
 }

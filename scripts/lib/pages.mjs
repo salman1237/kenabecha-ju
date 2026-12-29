@@ -49,6 +49,7 @@ export const PAGES = {
     "/admin/sections",
     "/admin/posts",
     "/admin/navigation",
+    "/admin/notifications",
   ],
 };
 export const ROUTES = Object.values(PAGES).flat();

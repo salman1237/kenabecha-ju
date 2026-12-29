@@ -87,6 +87,7 @@ class ErrorCode:
     WRONG_PASSWORD = "wrong_password"
     NO_PASSWORD_YET = "no_password_yet"
     PERSON_GONE = "person_gone"
+    BROADCASTS_USED_UP = "broadcasts_used_up"
 
 
 class AppError(HTTPException):

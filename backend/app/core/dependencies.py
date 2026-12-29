@@ -64,6 +64,18 @@ async def get_optional_user(
     return user if user is not None and user.is_active else None
 
 
+async def get_user_or_visitor(
+    access_token: str | None = Cookie(default=None, alias=ACCESS_TOKEN_COOKIE),
+    authorization: str | None = Header(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    """None only for a caller who claims no login. One that ran out is refused, so that the caller renews it instead
+    of being written down as a visitor."""
+    if resolve_access_token(access_token, authorization) is None:
+        return None
+    return await get_current_user(access_token, authorization, db)
+
+
 async def get_seller(user: User = Depends(get_current_user)) -> User:
     """Gate for actions that require the full JU-verification profile — opening a
     shop or listing an item. Google-lite buyers hit this until they complete it."""

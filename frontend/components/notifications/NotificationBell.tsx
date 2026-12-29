@@ -5,6 +5,7 @@ import {
   CheckCheck,
   CircleX,
   Flag,
+  Megaphone,
   MessageCircle,
   Newspaper,
   Package,
@@ -24,6 +25,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SmartImage } from "@/components/ui/SmartImage";
 import type { Tone } from "@/components/ui/status";
 import { useLanguage } from "@/context/LanguageContext";
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from "@/lib/api/notifications";
@@ -45,13 +47,14 @@ const LOOKS: Record<Notification["type"], [LucideIcon, Tone]> = {
   listing_reported: [Flag, "no"],
   shop_reported: [Flag, "no"],
   warning: [TriangleAlert, "no"],
+  announcement: [Megaphone, "hot"],
 };
 
 const rowClass =
   "grid w-full grid-cols-[2.75rem_minmax(0,1fr)_0.75rem] items-start gap-3.5 px-5 py-3.5 text-left transition-colors hover:bg-page";
 
 export function NotificationBell() {
-  const { t, fmt } = useLanguage();
+  const { t, fmt, locale } = useLanguage();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notification[] | null>(null);
   const [unread, setUnread] = useState(0);
@@ -135,12 +138,20 @@ export function NotificationBell() {
           <ul className="pb-2.5">
             {items.map((n) => {
               const [icon, tone] = LOOKS[n.type] ?? [Bell, "info"];
+              const title = (locale === "bn" && n.title_bn) || n.title;
+              const body = (locale === "bn" && n.body_bn) || n.body;
+              const whole = n.type === "warning" || n.type === "announcement";
               const row = (
                 <>
                   <IconTile icon={icon} tone={tone} />
                   <span className="min-w-0">
-                    <span className={cn("block leading-snug", !n.is_read && "font-semibold")}>{n.title}</span>
-                    {n.body && <span className={cn("block text-ink2", n.type === "warning" ? "wrap-break-word" : "truncate")}>{n.body}</span>}
+                    <span className={cn("block leading-snug", !n.is_read && "font-semibold")}>{title}</span>
+                    {body && <span className={cn("block text-ink2", whole ? "wrap-break-word" : "truncate")}>{body}</span>}
+                    {n.image_url && (
+                      <span className="relative my-2 block aspect-2/1 overflow-hidden rounded-[13px]">
+                        <SmartImage src={n.image_url} alt="" sizes="340px" />
+                      </span>
+                    )}
                     <span className="block text-sm text-ink2">{fmt.relativeTime(n.created_at)}</span>
                   </span>
                   {!n.is_read && (

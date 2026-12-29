@@ -387,7 +387,8 @@ export type NotificationType =
   | "post_rejected"
   | "shop_collaborator_invite"
   | "shop_collaborator_responded"
-  | "warning";
+  | "warning"
+  | "announcement";
 
 export interface Notification {
   id: string;
@@ -395,8 +396,42 @@ export interface Notification {
   title: string;
   body: string | null;
   link_url: string | null;
+  /** Only what an admin wrote to people has these three. */
+  title_bn: string | null;
+  body_bn: string | null;
+  image_url: string | null;
   is_read: boolean;
   created_at: string;
+}
+
+export type BroadcastAudience = "everybody" | "shop_owners" | "person";
+
+/** A message that an admin sent to many people at once. */
+export interface Broadcast {
+  id: string;
+  created_at: string;
+  audience: BroadcastAudience;
+  person_email: string | null;
+  sender_email: string | null;
+  title_en: string;
+  title_bn: string;
+  body_en: string;
+  body_bn: string;
+  image_url: string | null;
+  link_url: string | null;
+  link_label: string | null;
+  people: number;
+  phones: number;
+  /** How many phones Google took it for. */
+  delivered: number;
+  state: "sending" | "sent" | "stopped";
+}
+
+export interface BroadcastReach {
+  people: number;
+  phones: number;
+  /** Of these phones, the ones where nobody is logged in. */
+  visitors: number;
 }
 
 export interface NotificationList {
