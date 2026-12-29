@@ -11,7 +11,7 @@ export interface BroadcastWords {
 }
 
 export function listBroadcasts(offset = 0) {
-  return apiFetch<Page<Broadcast> & { left_today: number }>(`/admin/broadcasts?limit=20&offset=${offset}`);
+  return apiFetch<Page<Broadcast> & { left_today: number; waiting: Broadcast[] }>(`/admin/broadcasts?limit=20&offset=${offset}`);
 }
 
 /** How many people and phones a message would reach now. */
@@ -35,7 +35,24 @@ export function testBroadcast(words: BroadcastWords) {
   });
 }
 
+export type BroadcastPayload = BroadcastWords & {
+  key: string;
+  audience: BroadcastAudience;
+  person_email: string | null;
+  /** Null means now. */
+  send_at: string | null;
+};
+
 /** The same `key` twice sends once. */
-export function sendBroadcast(payload: BroadcastWords & { key: string; audience: BroadcastAudience; person_email: string | null }) {
+export function sendBroadcast(payload: BroadcastPayload) {
   return apiFetch<Broadcast>("/admin/broadcasts", { method: "POST", body: JSON.stringify(payload) });
+}
+
+/** Only while it waits. */
+export function changeBroadcast(id: string, payload: BroadcastPayload) {
+  return apiFetch<Broadcast>(`/admin/broadcasts/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+}
+
+export function cancelBroadcast(id: string) {
+  return apiFetch<void>(`/admin/broadcasts/${id}`, { method: "DELETE" });
 }

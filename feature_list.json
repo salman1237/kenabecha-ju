@@ -453,6 +453,28 @@
       "verification": "npm run test -- tests/test_broadcasts.py",
       "state": "passing",
       "evidence": "evidence/F40.log"
+    },
+    {
+      "id": "F41",
+      "requirements": [
+        "FR-13",
+        "FR-19"
+      ],
+      "behavior": "An admin writes a notification now and it goes out by itself at a chosen time. Until then it can be changed or cancelled",
+      "verification": "npm run test -- tests/test_broadcast_schedule.py",
+      "state": "passing",
+      "evidence": "evidence/F41.log"
+    },
+    {
+      "id": "F42",
+      "requirements": [
+        "FR-13",
+        "FR-19"
+      ],
+      "behavior": "An admin sees how many people opened each notification, from the phone and from the bell",
+      "verification": "npm run test -- tests/test_broadcast_opens.py",
+      "state": "passing",
+      "evidence": "evidence/F42.log"
     }
   ]
 }

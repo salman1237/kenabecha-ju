@@ -1,5 +1,5 @@
 from app.models.audit import AuditLog
-from app.models.broadcast import Broadcast, BroadcastAudience
+from app.models.broadcast import Broadcast, BroadcastAudience, BroadcastOpen
 from app.models.category import Category
 from app.models.conversation import Conversation, Message
 from app.models.device_token import DeviceToken
@@ -34,6 +34,7 @@ __all__ = [
     "AuditLog",
     "Broadcast",
     "BroadcastAudience",
+    "BroadcastOpen",
     "Category",
     "Conversation",
     "Message",

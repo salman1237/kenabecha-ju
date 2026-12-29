@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_broadcast_schedule.py
+2026-12-29T10:10:44.410Z  commit 180769b + uncommitted changes
+
+ok    tests      8.1 s
+19 tests passed

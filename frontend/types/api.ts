@@ -424,7 +424,16 @@ export interface Broadcast {
   phones: number;
   /** How many phones Google took it for. */
   delivered: number;
-  state: "sending" | "sent" | "stopped";
+  state: "waiting" | "sending" | "sent" | "stopped" | "skipped";
+  link_kind: "shop" | "listing" | null;
+  link_id: string | null;
+  /** Null: it went out at once. */
+  send_at: string | null;
+  /** Null: it still waits. */
+  started_at: string | null;
+  skipped: "link_gone" | "person_gone" | "sender_gone" | "too_late" | null;
+  /** People, and phones without a login, that opened it. */
+  opened: number;
 }
 
 export interface BroadcastReach {

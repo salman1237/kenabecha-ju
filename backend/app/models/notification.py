@@ -62,6 +62,7 @@ class Notification(UUIDPKMixin, CreatedAtMixin, Base):
     related_post_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("shop_posts.id", ondelete="CASCADE")
     )
+    broadcast_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("broadcasts.id", ondelete="CASCADE"), index=True)
     is_read: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     user: Mapped["User"] = relationship()

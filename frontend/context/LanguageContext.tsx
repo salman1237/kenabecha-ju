@@ -10,6 +10,7 @@ import {
   type Locale,
 } from "@/lib/i18n/config";
 import {
+  formatCampusTime,
   formatCount,
   formatCurrency,
   formatDate,
@@ -44,6 +45,7 @@ interface LanguageContextValue {
     /** Without the year, for a day that comes without a time. */
     shortDate: (day: string) => string;
     dateTime: (iso: string) => string;
+    campusTime: (iso: string) => string;
     relativeTime: (iso: string) => string;
     time: (iso: string) => string;
     /** Today, Yesterday, Monday, then the date. */
@@ -98,6 +100,7 @@ export function LanguageProvider({
         date: (iso) => formatDate(iso, locale),
         shortDate: (day) => formatShortDate(day, locale),
         dateTime: (iso) => formatDateTime(iso, locale),
+        campusTime: (iso) => formatCampusTime(iso, locale),
         relativeTime: (iso) => formatRelativeTime(iso, locale),
         time: (iso) => formatTime(iso, locale),
         day: (iso) => formatDay(iso, locale),

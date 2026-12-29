@@ -232,7 +232,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "why",
           title: "Why we use it",
           body: [
-            "To run your account, show your listings to buyers, deliver messages and notifications, count views for sellers, keep the marketplace free of scams and abuse, and email you about your account (verification, password resets, and messages you missed while offline). We also send news and offers of KenaBecha to phones with the app. You can switch them off in the app, and still get your messages.",
+            "To run your account, show your listings to buyers, deliver messages and notifications, count views for sellers, keep the marketplace free of scams and abuse, and email you about your account (verification, password resets, and messages you missed while offline). We also send news and offers of KenaBecha to phones with the app. You can switch them off in the app, and still get your messages. We count how many people open them, but not who.",
           ],
         },
         {
@@ -316,7 +316,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "why",
           title: "কেন ব্যবহার করি",
           body: [
-            "আপনার অ্যাকাউন্ট চালাতে, ক্রেতাদের আপনার পণ্য দেখাতে, মেসেজ ও নোটিফিকেশন পৌঁছে দিতে, বিক্রেতার জন্য দেখার সংখ্যা গুনতে, মার্কেটপ্লেসকে প্রতারণা ও অপব্যবহার থেকে মুক্ত রাখতে এবং অ্যাকাউন্ট সম্পর্কে আপনাকে ইমেইল করতে (যাচাই, পাসওয়ার্ড রিসেট এবং অফলাইনে থাকার সময় আসা মেসেজ)। অ্যাপ আছে এমন ফোনে আমরা KenaBecha-র খবর ও অফারও পাঠাই। অ্যাপেই তা বন্ধ করা যায়, আপনার মেসেজ তখনও আসবে।",
+            "আপনার অ্যাকাউন্ট চালাতে, ক্রেতাদের আপনার পণ্য দেখাতে, মেসেজ ও নোটিফিকেশন পৌঁছে দিতে, বিক্রেতার জন্য দেখার সংখ্যা গুনতে, মার্কেটপ্লেসকে প্রতারণা ও অপব্যবহার থেকে মুক্ত রাখতে এবং অ্যাকাউন্ট সম্পর্কে আপনাকে ইমেইল করতে (যাচাই, পাসওয়ার্ড রিসেট এবং অফলাইনে থাকার সময় আসা মেসেজ)। অ্যাপ আছে এমন ফোনে আমরা KenaBecha-র খবর ও অফারও পাঠাই। অ্যাপেই তা বন্ধ করা যায়, আপনার মেসেজ তখনও আসবে। কতজন এগুলো খোলেন তা আমরা গুনি, কে খুলেছেন তা নয়।",
           ],
         },
         {

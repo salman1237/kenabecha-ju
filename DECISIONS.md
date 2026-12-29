@@ -4,6 +4,9 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-29 | Planned notifications are sent by a loop inside every server process, which looks each 15 seconds. The row is locked, and marked in the same transaction | No queue and no cron on the server. Four processes look, one gets it, and a restart loses nothing |
+| 2026-12-29 | Planning is in campus time, also when the computer is set to another zone | "Friday at ten" means the students' Friday |
+| 2026-12-29 | Who opened a notification is kept only as a hash of person and message (`broadcast_opens`) | The team needs the number, not the names |
 | 2026-12-29 | A phone with the app is known also without a login (`device_tokens.user_id` may be empty, `PUT /notifications/phone`) | The owner wants news to reach everybody who has the app. Such a phone gets only what goes to everybody. A login that ran out is refused there, so nobody becomes a visitor by accident |
 | 2026-12-29 | What an admin writes is one row in `broadcasts`, plus one notification per person. Sending to phones happens after the answer, in the same process, without a retry | A few thousand phones take seconds, and there is no queue on the server. If a deploy cuts it off the history says "Stopped halfway"; sending again by itself could reach people twice |
 | 2026-12-29 | At most 3 messages a day to a group, their own Android channel, and a switch per phone | One push too many and people switch all of them off, chats too |

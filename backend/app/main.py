@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -39,6 +40,7 @@ from app.routers import (
     users,
     ws,
 )
+from app.services import broadcast_service
 
 setup_logging()
 settings = get_settings()
@@ -53,7 +55,9 @@ async def lifespan(_app: FastAPI):
     # backend's worker processes) starts here rather than at import time.
     manager.start_heartbeat()
     await manager.start_pubsub()
+    clock = asyncio.create_task(broadcast_service.watch_the_clock())
     yield
+    clock.cancel()
     await manager.stop_heartbeat()
     await manager.stop_pubsub()
 

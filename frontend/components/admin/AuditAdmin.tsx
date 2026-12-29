@@ -48,6 +48,8 @@ const ICONS: Record<string, LucideIcon> = {
   featured: Star,
   resolved: Flag,
   sent: BellRing,
+  scheduled: BellRing,
+  cancelled: CircleX,
 };
 
 const iconOf = (action: string) =>

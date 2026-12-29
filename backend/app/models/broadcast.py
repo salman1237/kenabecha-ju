@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text, column
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -23,7 +23,10 @@ class Broadcast(UUIDPKMixin, CreatedAtMixin, Base):
     """A message that an admin sent to many people at once."""
 
     __tablename__ = "broadcasts"
-    __table_args__ = (Index("ix_broadcasts_created_at", "created_at"),)
+    __table_args__ = (
+        Index("ix_broadcasts_created_at", "created_at"),
+        Index("ix_broadcasts_waiting", "send_at", postgresql_where=column("started_at").is_(None)),
+    )
 
     #: Chosen by the page before sending, so that a second press or a retry finds the first one.
     key: Mapped[uuid.UUID] = mapped_column(unique=True, nullable=False)
@@ -40,6 +43,14 @@ class Broadcast(UUIDPKMixin, CreatedAtMixin, Base):
     link_url: Mapped[str | None] = mapped_column(Text)
     #: The name of the shop or the item as it was then.
     link_label: Mapped[str | None] = mapped_column(String(200))
+    link_kind: Mapped[str | None] = mapped_column(String(10))
+    link_id: Mapped[uuid.UUID | None] = mapped_column()
+    #: Empty: it went out at once.
+    send_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Empty: it still waits, and can be changed or cancelled.
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Why it did not go out when its time came. One of `SKIPPED` in the schema.
+    skipped: Mapped[str | None] = mapped_column(String(20))
     people: Mapped[int] = mapped_column(nullable=False)
     phones: Mapped[int] = mapped_column(nullable=False)
     #: How many phones Google took it for.
@@ -48,3 +59,13 @@ class Broadcast(UUIDPKMixin, CreatedAtMixin, Base):
 
     sender: Mapped["User | None"] = relationship(foreign_keys=[sender_id])
     person: Mapped["User | None"] = relationship(foreign_keys=[person_id])
+
+
+class BroadcastOpen(CreatedAtMixin, Base):
+    """One person, or one phone without a login, opened it. Counted once, whether from the phone or from the bell."""
+
+    __tablename__ = "broadcast_opens"
+
+    broadcast_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("broadcasts.id", ondelete="CASCADE"), primary_key=True)
+    #: A hash, because only the number is wanted and not who it was.
+    viewer: Mapped[str] = mapped_column(String(64), primary_key=True)

@@ -39,3 +39,11 @@ class PhoneIn(BaseModel):
     platform: Literal["android", "ios"] = "android"
     language: Literal["en", "bn"] = "en"
     news: bool = True
+
+
+class OpenedIn(BaseModel):
+    """Somebody touched a message of the team on their phone."""
+
+    broadcast_id: uuid.UUID
+    #: Only needed when nobody is logged in.
+    fcm_token: str | None = Field(default=None, max_length=300)

@@ -770,6 +770,75 @@ if (world) {
     }
   }, { id: "F40" });
 
+  await step("the admin plans a message: it waits, is changed, goes out by itself, and is counted when somebody opens it", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const says = (text) => page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
+    const press = (text, where = "main") =>
+      page.evaluate(`[...document.querySelectorAll('${where} button')].find((b) => b.innerText.trim() === ${JSON.stringify(text)}).click()`);
+    const submit = () => page.evaluate("document.querySelector('#title_en').form.requestSubmit()");
+    /** What a person picks in the field for date and time, on campus. */
+    const at = (ms) => page.evaluate(`(() => {
+      const field = document.querySelector("#send-at");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, ${JSON.stringify(new Date(Date.now() + ms + 6 * 3600_000).toISOString().slice(0, 16))});
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    const list = () => call("GET", "/admin/broadcasts", { token: admin });
+    let reader;
+    try {
+      await page.go(`${CHECK.web}/admin/notifications`);
+      await says("in the bell");
+      await page.type("#title_en", "Planned words");
+      await page.type("#title_bn", "আগে লেখা");
+      await page.type("#body_en", "For later");
+      await page.type("#body_bn", "পরের জন্য");
+      await press("Shop owners");
+      await says("1 person in the bell");
+      await press("Later");
+      await submit();
+      await says("Choose a time that is still to come");
+      await at(3 * 3600_000);
+      await submit();
+      await says("Send it to Shop owners later?");
+      await press("Schedule", "[role=alertdialog]");
+      await page.until("!!document.querySelector('#waiting')", "the list of what waits");
+      same("waiting", (await list()).waiting.map((w) => w.title_en), ["Planned words"]);
+
+      await press("Change");
+      await says("Change the notification");
+      same("the words are there again", await page.evaluate("document.querySelector('#body_bn').value"), "পরের জন্য");
+      await page.evaluate("document.querySelector('#title_en').select()");
+      await page.type("#title_en", "Better words");
+      // The field knows only minutes. The next one, unless it is nearly here: then it could go out before we look.
+      await at(new Date().getSeconds() < 40 ? 60_000 : 120_000);
+      await submit();
+      await says("Send it to Shop owners later?");
+      await press("Schedule", "[role=alertdialog]");
+      await page.until("document.querySelector('#waiting')?.closest('section').innerText.includes('Better words')", "the new words to wait");
+
+      // At most 80 seconds until its time, and the server looks every 15 seconds.
+      const mine = async () => (await call("GET", "/notifications", { token: seller })).items.find((n) => n.title === "Better words");
+      for (let i = 0; i < 110 && !(await mine()); i++) await new Promise((done) => setTimeout(done, 1000));
+      same("it went out by itself", !!(await mine()), true);
+      same("nothing waits any more", (await list()).waiting.length, 0);
+
+      reader = await openAs(CHECK, people.seller, { width: 390 });
+      await reader.go(`${CHECK.web}/`);
+      const bell = "document.querySelector('header button[aria-label^=\"Notifications\"]')";
+      await reader.until(`!!${bell}`, "the bell");
+      await reader.evaluate(`${bell}.click()`);
+      const row = "[...document.querySelectorAll('li button')].find((b) => b.innerText.includes('Better words'))";
+      await reader.until(`!!${row}`, "the message in the bell");
+      await reader.evaluate(`${row}.click()`);
+      for (let i = 0; i < 40 && !(await list()).items[0].opened; i++) await new Promise((done) => setTimeout(done, 100));
+      await page.go(`${CHECK.web}/admin/notifications`);
+      await says("Opened by 1");
+      same("problems in the browser", [...page.problems(), ...reader.problems()].filter((p) => !expected.test(p)), []);
+    } finally {
+      await reader?.close();
+      await page.close();
+    }
+  }, { id: "F41" });
+
   await step("a wrong link shows the empty place on the line, in both languages, with a way back", async () => {
     for (const locale of ["en", "bn"]) {
       const page = await openAs(CHECK, null, { width: 390, locale });

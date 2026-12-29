@@ -7,8 +7,8 @@ from app.core.dependencies import get_current_user, get_user_or_visitor
 from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.notification import DeviceTokenIn, NotificationList, NotificationOut, PhoneIn
-from app.services import notification_service
+from app.schemas.notification import DeviceTokenIn, NotificationList, NotificationOut, OpenedIn, PhoneIn
+from app.services import notification_service, open_service
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -67,3 +67,14 @@ async def save_phone(
 async def forget_phone(token: str, db: AsyncSession = Depends(get_db)) -> None:
     """Whoever knows the token is the phone itself, so no login is needed."""
     await notification_service.forget_phone(db, token)
+
+
+@router.post(
+    "/opened",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(rate_limit("opened", times=1000, seconds=3600))],
+)
+async def message_opened(
+    payload: OpenedIn, user: User | None = Depends(get_user_or_visitor), db: AsyncSession = Depends(get_db)
+) -> None:
+    await open_service.opened_on_phone(db, user, payload.broadcast_id, payload.fcm_token)

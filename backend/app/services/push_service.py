@@ -98,6 +98,8 @@ class News:
     link_url: str | None
     #: A full address: the phone loads it by itself.
     image: str | None
+    #: Empty for a test, which nobody counts.
+    broadcast_id: str = ""
 
 
 def send_news(phones: list[tuple[str, str]], news: News) -> tuple[int, list[str]]:
@@ -120,7 +122,7 @@ def send_news(phones: list[tuple[str, str]], news: News) -> tuple[int, list[str]
                 notification=messaging.Notification(
                     title=news.title[language], body=news.body[language], image=news.image
                 ),
-                data={"link_url": news.link_url or "", "kind": "announcement"},
+                data={"link_url": news.link_url or "", "kind": "announcement", "broadcast_id": news.broadcast_id},
                 android=android,
             )
             for token, language in part

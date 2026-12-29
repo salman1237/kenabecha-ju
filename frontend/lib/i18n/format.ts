@@ -56,6 +56,19 @@ export function formatDateTime(iso: string, locale: Locale): string {
   });
 }
 
+/** "Fri, Jan 1, 2027, 10:00 AM" on campus, wherever the reader is. */
+export function formatCampusTime(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(INTL_LOCALE[locale], {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Dhaka",
+  });
+}
+
 /** The hour at which each part of the Bangla day begins. */
 const BANGLA_DAY = [
   [20, "রাত"],

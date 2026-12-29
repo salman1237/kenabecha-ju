@@ -74,6 +74,7 @@ BroadcastIn.image_url null or string
 BroadcastIn.key uuid required
 BroadcastIn.link BroadcastLinkIn or null
 BroadcastIn.person_email email or null
+BroadcastIn.send_at date-time or null
 BroadcastIn.title_bn string required
 BroadcastIn.title_en string required
 BroadcastLinkIn.id uuid required
@@ -81,6 +82,7 @@ BroadcastLinkIn.kind string required
 BroadcastList.items list of BroadcastOut required
 BroadcastList.left_today integer required
 BroadcastList.total integer required
+BroadcastList.waiting list of BroadcastOut
 BroadcastOut.audience BroadcastAudience required
 BroadcastOut.body_bn string required
 BroadcastOut.body_en string required
@@ -88,12 +90,18 @@ BroadcastOut.created_at date-time required
 BroadcastOut.delivered integer required
 BroadcastOut.id uuid required
 BroadcastOut.image_url null or string required
+BroadcastOut.link_id null or uuid
+BroadcastOut.link_kind null or string
 BroadcastOut.link_label null or string required
 BroadcastOut.link_url null or string required
+BroadcastOut.opened integer
 BroadcastOut.people integer required
 BroadcastOut.person_email null or string required
 BroadcastOut.phones integer required
+BroadcastOut.send_at date-time or null
 BroadcastOut.sender_email null or string required
+BroadcastOut.skipped null or string
+BroadcastOut.started_at date-time or null
 BroadcastOut.state string required
 BroadcastOut.title_bn string required
 BroadcastOut.title_en string required
@@ -171,6 +179,8 @@ ConversationOut.last_message_preview null or string required
 ConversationOut.listing ConversationListingOut required
 ConversationOut.shop ListingShopOut or null required
 ConversationOut.unread_count integer required
+DELETE /admin/broadcasts/{broadcast_id}
+DELETE /admin/broadcasts/{broadcast_id} answers 204
 DELETE /admin/categories/{category_id}
 DELETE /admin/categories/{category_id} ?move_to null or uuid
 DELETE /admin/categories/{category_id} answers 204
@@ -574,6 +584,8 @@ NotificationType = shop_new_post
 NotificationType = shop_removed
 NotificationType = shop_reported
 NotificationType = warning
+OpenedIn.broadcast_id uuid required
+OpenedIn.fcm_token null or string
 PATCH /admin/categories/{category_id}
 PATCH /admin/categories/{category_id} answers 200 AdminCategoryOut
 PATCH /admin/categories/{category_id} takes CategoryUpdate
@@ -764,6 +776,9 @@ POST /listings/{listing_id}/restock-request answers 200 ListingOut
 POST /notifications/device-token
 POST /notifications/device-token answers 204
 POST /notifications/device-token takes DeviceTokenIn
+POST /notifications/opened
+POST /notifications/opened answers 204
+POST /notifications/opened takes OpenedIn
 POST /notifications/read-all
 POST /notifications/read-all answers 204
 POST /notifications/{notification_id}/read
@@ -803,6 +818,9 @@ PUT /admin/announcement takes AnnouncementIn
 PUT /admin/assistant
 PUT /admin/assistant answers 200 AssistantSettingsOut
 PUT /admin/assistant takes AssistantSettingsIn
+PUT /admin/broadcasts/{broadcast_id}
+PUT /admin/broadcasts/{broadcast_id} answers 200 BroadcastOut
+PUT /admin/broadcasts/{broadcast_id} takes BroadcastIn
 PUT /admin/navigation/controls
 PUT /admin/navigation/controls answers 200 object
 PUT /admin/navigation/controls takes NavbarControlsIn

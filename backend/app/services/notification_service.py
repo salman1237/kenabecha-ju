@@ -10,7 +10,7 @@ from app.models.device_token import DeviceToken
 from app.models.notification import Notification, NotificationType
 from app.models.user import User
 from app.schemas.notification import NotificationOut
-from app.services import push_service
+from app.services import open_service, push_service
 from app.services.email_service import send_email
 from app.websocket.manager import manager
 
@@ -162,6 +162,8 @@ async def mark_read(db: AsyncSession, notification_id: uuid.UUID, user: User) ->
     if notification is None or notification.user_id != user.id:
         raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Notification not found")
     notification.is_read = True
+    if notification.broadcast_id is not None:
+        await open_service.record(db, notification.broadcast_id, user.id)
     await db.commit()
     await db.refresh(notification)
     return notification

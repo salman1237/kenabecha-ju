@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, Send, Smartphone, X } from "lucide-react";
+import { CalendarClock, ImagePlus, Send, Smartphone, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -16,14 +16,16 @@ import { SmartImage } from "@/components/ui/SmartImage";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDebounce } from "@/hooks/useDebounce";
-import { getBroadcastReach, sendBroadcast, testBroadcast, uploadBroadcastImage } from "@/lib/api/broadcasts";
+import { changeBroadcast, getBroadcastReach, sendBroadcast, testBroadcast, uploadBroadcastImage } from "@/lib/api/broadcasts";
+import { fromCampus, toCampus } from "@/lib/campus-time";
 import { translateApiError } from "@/lib/i18n/errors";
-import type { BroadcastAudience, BroadcastReach } from "@/types/api";
+import type { Broadcast, BroadcastAudience, BroadcastReach } from "@/types/api";
 
 /** What the server takes. */
 const TITLE = 80;
 const BODY = 300;
 const MOST_A_DAY = 3;
+const DAYS_AHEAD = 60;
 const NOTHING = { title_en: "", title_bn: "", body_en: "", body_bn: "" };
 type Words = typeof NOTHING;
 const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text);
@@ -50,14 +52,37 @@ function OnThePhone({ title, body, image }: { title: string; body: string; image
   );
 }
 
-export function BroadcastForm({ left, onSent }: { left: number | null; onSent: () => void }) {
+const targetOf = (b?: Broadcast): Target | null =>
+  b?.link_kind && b.link_id ? { kind: b.link_kind, id: b.link_id, name: b.link_label ?? "", image: null } : null;
+
+/** Writes a new one, or changes one that waits. Give it a `key` per message, so that it starts with the right words. */
+export function BroadcastForm({
+  left,
+  waiting,
+  onSent,
+  onLeave,
+}: {
+  left: number | null;
+  /** The one to change. */
+  waiting?: Broadcast;
+  onSent: () => void;
+  onLeave: () => void;
+}) {
   const { t, fmt, locale } = useLanguage();
-  const [words, setWords] = useState<Words>(NOTHING);
-  const [image, setImage] = useState<string | null>(null);
-  const [opens, setOpens] = useState<TargetKind | null>(null);
-  const [target, setTarget] = useState<Target | null>(null);
-  const [audience, setAudience] = useState<BroadcastAudience>("everybody");
-  const [email, setEmail] = useState("");
+  const [words, setWords] = useState<Words>(
+    waiting
+      ? { title_en: waiting.title_en, title_bn: waiting.title_bn, body_en: waiting.body_en, body_bn: waiting.body_bn }
+      : NOTHING,
+  );
+  const [image, setImage] = useState(waiting?.image_url ?? null);
+  const [opens, setOpens] = useState<TargetKind | null>(waiting?.link_kind ?? null);
+  const [target, setTarget] = useState(targetOf(waiting));
+  const [audience, setAudience] = useState<BroadcastAudience>(waiting?.audience ?? "everybody");
+  const [email, setEmail] = useState(waiting?.person_email ?? "");
+  const [later, setLater] = useState(!!waiting);
+  const [time, setTime] = useState(waiting?.send_at ? toCampus(waiting.send_at) : "");
+  /** When the page was opened. The server looks again. */
+  const [opened] = useState(() => Date.now());
   const [reach, setReach] = useState<{ of: string; is?: BroadcastReach; wrong?: string } | null>(null);
   const [tried, setTried] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -84,7 +109,10 @@ export function BroadcastForm({ left, onSent }: { left: number | null; onSent: (
   const missing = (key: keyof Words) => (tried && !words[key].trim() ? t.fieldErrors.required : undefined);
   const wordsDone = Object.values(words).every((text) => text.trim()) && (!opens || !!target);
   const who = { everybody: t.broadcasts.everybody, shop_owners: t.broadcasts.shopOwners, person: email.trim() };
-  const usedUp = left === 0 && audience !== "person";
+  const usedUp = !later && left === 0 && audience !== "person";
+  const sendAt = later ? fromCampus(time) : null;
+  const until = opened + DAYS_AHEAD * 86_400_000;
+  const timeWrong = later && (!sendAt || Date.parse(sendAt) <= opened || Date.parse(sendAt) > until);
 
   const message = () => ({
     title_en: words.title_en.trim(),
@@ -117,16 +145,19 @@ export function BroadcastForm({ left, onSent }: { left: number | null; onSent: (
   };
 
   const send = async () => {
-    const payload = { ...message(), audience, person_email: audience === "person" ? email.trim() : null };
+    const payload = { ...message(), audience, person_email: audience === "person" ? email.trim() : null, send_at: sendAt };
     const text = JSON.stringify(payload);
     if (last.current.message !== text) last.current = { message: text, key: crypto.randomUUID() };
-    await sendBroadcast({ ...payload, key: last.current.key });
-    toast.success(t.broadcasts.sent);
+    const full = { ...payload, key: last.current.key };
+    await (waiting ? changeBroadcast(waiting.id, full) : sendBroadcast(full));
+    toast.success(sendAt ? t.broadcasts.scheduled.replace("{time}", fmt.campusTime(sendAt)) : t.broadcasts.sent);
     last.current = { message: "", key: "" };
     setWords(NOTHING);
     setImage(null);
     setOpens(null);
     setTarget(null);
+    setLater(false);
+    setTime("");
     setTried(false);
     onSent();
   };
@@ -162,7 +193,7 @@ export function BroadcastForm({ left, onSent }: { left: number | null; onSent: (
   return (
     <Panel aria-labelledby="write">
       <h2 id="write" className="t-h2">
-        {t.broadcasts.write}
+        {waiting ? t.broadcasts.changing : t.broadcasts.write}
       </h2>
       <div className="mt-5 grid items-start gap-x-10 gap-y-7 xl:grid-cols-[minmax(0,1fr)_360px]">
         <form
@@ -171,7 +202,7 @@ export function BroadcastForm({ left, onSent }: { left: number | null; onSent: (
           onSubmit={(e) => {
             e.preventDefault();
             setTried(true);
-            if (wordsDone && now?.is) setAsking(true);
+            if (wordsDone && !timeWrong && now?.is) setAsking(true);
           }}
         >
           <div className="grid gap-x-5 gap-y-[18px] md:grid-cols-2">
@@ -276,16 +307,50 @@ export function BroadcastForm({ left, onSent }: { left: number | null; onSent: (
             </div>
           </FieldGroup>
 
+          <FieldGroup label={t.broadcasts.when}>
+            <div className="flex flex-wrap gap-2">
+              <Chip pressed={!later} onClick={() => setLater(false)}>
+                {t.broadcasts.sendNow}
+              </Chip>
+              <Chip pressed={later} onClick={() => setLater(true)}>
+                {t.broadcasts.sendLater}
+              </Chip>
+            </div>
+            {later && (
+              <FormField
+                label={t.broadcasts.time}
+                htmlFor="send-at"
+                className="mt-4 max-w-sm"
+                error={tried && timeWrong ? fmt.count(DAYS_AHEAD, t.broadcasts.timeWrong) : undefined}
+                hint={fmt.count(DAYS_AHEAD, t.broadcasts.timeHint)}
+              >
+                <Input
+                  id="send-at"
+                  type="datetime-local"
+                  min={toCampus(opened)}
+                  max={toCampus(until)}
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </FormField>
+            )}
+          </FieldGroup>
+
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={usedUp || busy === "picture"}>
-              <Send aria-hidden="true" />
-              {t.broadcasts.send}
+              {later ? <CalendarClock aria-hidden="true" /> : <Send aria-hidden="true" />}
+              {later ? t.broadcasts.schedule : t.broadcasts.send}
             </Button>
             <Button type="button" variant="outline" loading={busy === "test"} disabled={busy === "picture"} onClick={test}>
               {busy !== "test" && <Smartphone aria-hidden="true" />}
               {t.broadcasts.test}
             </Button>
-            {left !== null && audience !== "person" && (
+            {waiting && (
+              <Button type="button" variant="ghost" onClick={onLeave}>
+                {t.broadcasts.stopChanging}
+              </Button>
+            )}
+            {!later && left !== null && audience !== "person" && (
               <p className="basis-full text-sm text-ink2">
                 {usedUp ? fmt.count(MOST_A_DAY, t.broadcasts.noneLeft) : fmt.count(left, t.broadcasts.left)}
               </p>
@@ -303,12 +368,13 @@ export function BroadcastForm({ left, onSent }: { left: number | null; onSent: (
         open={asking}
         onOpenChange={setAsking}
         variant="default"
-        title={t.broadcasts.sendQuestion.replace("{who}", who[audience])}
-        body={t.broadcasts.sendBody
+        title={(sendAt ? t.broadcasts.scheduleQuestion : t.broadcasts.sendQuestion).replace("{who}", who[audience])}
+        body={(sendAt ? t.broadcasts.scheduleBody : t.broadcasts.sendBody)
           .replace("{title}", shown[0])
+          .replace("{time}", sendAt ? fmt.campusTime(sendAt) : "")
           .replace("{people}", fmt.count(now?.is?.people ?? 0, t.broadcasts.people))
           .replace("{phones}", fmt.count(now?.is?.phones ?? 0, t.broadcasts.phones))}
-        action={t.broadcasts.send}
+        action={sendAt ? t.broadcasts.schedule : t.broadcasts.send}
         onConfirm={send}
       />
     </Panel>

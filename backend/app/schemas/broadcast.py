@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field, StringConstraints
 
 from app.models.broadcast import BroadcastAudience
 
@@ -31,6 +31,8 @@ class BroadcastIn(BroadcastWords):
     key: uuid.UUID
     audience: BroadcastAudience
     person_email: EmailStr | None = None
+    #: Empty means now.
+    send_at: AwareDatetime | None = None
 
 
 class BroadcastOut(BaseModel):
@@ -49,11 +51,21 @@ class BroadcastOut(BaseModel):
     people: int
     phones: int
     delivered: int
-    state: Literal["sending", "sent", "stopped"]
+    state: Literal["waiting", "sending", "sent", "stopped", "skipped"]
+    #: What `link` was, to fill the form again.
+    link_kind: Literal["shop", "listing"] | None = None
+    link_id: uuid.UUID | None = None
+    send_at: datetime | None = None
+    started_at: datetime | None = None
+    skipped: Literal["link_gone", "person_gone", "sender_gone", "too_late"] | None = None
+    #: People, and phones without a login, that opened it.
+    opened: int = 0
 
 
 class BroadcastList(BaseModel):
     items: list[BroadcastOut]
+    #: Not sent yet, the next one first. `items` and `total` leave these out.
+    waiting: list[BroadcastOut] = []
     total: int
     #: How many more may go to a group today.
     left_today: int
