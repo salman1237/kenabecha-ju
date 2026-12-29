@@ -51,3 +51,5 @@ class ConversationOut(BaseModel):
     last_message_at: datetime | None
     unread_count: int
     created_at: datetime
+    #: One of the two blocked the other, so nobody can write. Not looked up in the list of all chats.
+    blocked: bool | None = None

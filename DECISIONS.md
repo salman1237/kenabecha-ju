@@ -4,6 +4,8 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-29 | Blocking closes the chat in both directions and says nothing about who did it | Google Play wants it for apps with chat. Who blocks should not have to fear an answer elsewhere |
+| 2026-12-29 | The terms stand next to the Google button on the login page, too | A first login with Google makes an account, and everybody has to agree before they can post |
 | 2026-12-29 | Planned notifications are sent by a loop inside every server process, which looks each 15 seconds. The row is locked, and marked in the same transaction | No queue and no cron on the server. Four processes look, one gets it, and a restart loses nothing |
 | 2026-12-29 | Planning is in campus time, also when the computer is set to another zone | "Friday at ten" means the students' Friday |
 | 2026-12-29 | Who opened a notification is kept only as a hash of person and message (`broadcast_opens`) | The team needs the number, not the names |

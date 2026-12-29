@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError, ErrorCode
 from app.core.security import verify_password
 from app.models.conversation import Conversation
+from app.models.block import UserBlock
 from app.models.device_token import DeviceToken
 from app.models.follow import ShopFollow
 from app.models.listing import Listing, ListingImage, ListingRestockRequest, ListingStatus
@@ -64,6 +65,8 @@ async def delete_own_account(
         (ShopCollaborator, ShopCollaborator.user_id),
         (Notification, Notification.user_id),
         (DeviceToken, DeviceToken.user_id),
+        (UserBlock, UserBlock.blocker_id),
+        (UserBlock, UserBlock.blocked_id),
         (AuthToken, AuthToken.user_id),
         (RefreshToken, RefreshToken.user_id),
     ):

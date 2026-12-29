@@ -227,6 +227,12 @@ export interface ConversationListing {
   image_url: string | null;
 }
 
+export interface BlockedUser {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+}
+
 export interface Conversation {
   id: string;
   listing: ConversationListing;
@@ -239,6 +245,8 @@ export interface Conversation {
   last_message_at: string | null;
   unread_count: number;
   created_at: string;
+  /** One of the two blocked the other. Null in the list of all chats, which does not look. */
+  blocked: boolean | null;
 }
 
 export interface Message {

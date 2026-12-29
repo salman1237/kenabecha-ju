@@ -54,6 +54,9 @@ AuditLogOut.target_label null or string required
 AuditLogOut.target_type null or string required
 AuthProvider = google
 AuthProvider = local
+BlockedUserOut.avatar_url null or string required
+BlockedUserOut.full_name string required
+BlockedUserOut.id uuid required
 Body_add_image_posts__post_id__images_post.file binary required
 Body_send_attachment_conversations__conversation_id__attachments_post.caption string
 Body_send_attachment_conversations__conversation_id__attachments_post.file binary required
@@ -169,6 +172,7 @@ ConversationListingOut.price_type PriceType required
 ConversationListingOut.status ListingStatus required
 ConversationListingOut.title string required
 ConversationListingOut.unit null or string required
+ConversationOut.blocked boolean or null
 ConversationOut.counterparty ListingSellerOut required
 ConversationOut.created_at date-time required
 ConversationOut.id uuid required
@@ -218,6 +222,8 @@ DELETE /shops/{shop_id}/collaborators/me
 DELETE /shops/{shop_id}/collaborators/me answers 204
 DELETE /shops/{shop_id}/collaborators/{collaborator_id}
 DELETE /shops/{shop_id}/collaborators/{collaborator_id} answers 204
+DELETE /users/{user_id}/block
+DELETE /users/{user_id}/block answers 204
 DailyPoint.date date required
 DailyPoint.listings integer required
 DailyPoint.messages integer required
@@ -414,6 +420,8 @@ GET /tags/autocomplete ?q string required
 GET /tags/autocomplete answers 200 list of TagOut
 GET /tags/trending
 GET /tags/trending answers 200 list of TagOut
+GET /users/blocked
+GET /users/blocked answers 200 list of BlockedUserOut
 GET /users/{user_id}
 GET /users/{user_id} answers 200 UserProfileOut
 GoogleLoginRequest.credential string required
@@ -830,6 +838,8 @@ PUT /admin/navigation/site-info takes SiteInfoIn
 PUT /notifications/phone
 PUT /notifications/phone answers 204
 PUT /notifications/phone takes PhoneIn
+PUT /users/{user_id}/block
+PUT /users/{user_id}/block answers 204
 PageSectionCreate.section_type SectionType required
 PageSectionOrderIn.section_ids list of uuid required
 PageSectionOut.id uuid required

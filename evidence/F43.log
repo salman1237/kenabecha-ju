@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_blocking.py
+2026-12-29T11:50:40.090Z  commit d0c1bb2 + uncommitted changes
+
+ok    tests      8.7 s
+11 tests passed

@@ -12,7 +12,14 @@ from app.models.conversation import Conversation, Message
 from app.models.notification import NotificationType
 from app.models.user import User
 from app.schemas.chat import ConversationListingOut, ConversationOut, MessageOut, SendMessageRequest
-from app.services import chat_service, listing_service, media_service, notification_service, shop_service
+from app.services import (
+    block_service,
+    chat_service,
+    listing_service,
+    media_service,
+    notification_service,
+    shop_service,
+)
 from app.websocket.manager import manager
 
 settings = get_settings()
@@ -62,7 +69,8 @@ async def contact_seller(
 ) -> ConversationOut:
     listing = await listing_service.get_listing(db, listing_id)
     conversation = await chat_service.get_or_create_conversation(db, listing, user)
-    return await _to_conversation_out(db, conversation, user, last_message=None, unread_count=0)
+    out = await _to_conversation_out(db, conversation, user, last_message=None, unread_count=0)
+    return out.model_copy(update={"blocked": await block_service.closes_chat(db, conversation)})
 
 
 @router.get("/conversations", response_model=list[ConversationOut])
@@ -86,7 +94,8 @@ async def get_conversation(
     conversation = await chat_service.get_conversation_for_user(db, conversation_id, user)
     last_message = await chat_service.get_last_message(db, conversation)
     unread = await chat_service.count_unread(db, conversation, user)
-    return await _to_conversation_out(db, conversation, user, last_message, unread)
+    out = await _to_conversation_out(db, conversation, user, last_message, unread)
+    return out.model_copy(update={"blocked": await block_service.closes_chat(db, conversation)})
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageOut])
@@ -226,6 +235,9 @@ async def send_attachment(
     db: AsyncSession = Depends(get_db),
 ) -> Message:
     conversation = await chat_service.get_conversation_for_user(db, conversation_id, user)
+    if await block_service.closes_chat(db, conversation):
+        # Before the photo is stored, not only before the message is.
+        raise block_service.refusal()
     image_url = await media_service.save_image(file, "chat")
 
     # content stays non-empty so previews/notifications/emails that read it

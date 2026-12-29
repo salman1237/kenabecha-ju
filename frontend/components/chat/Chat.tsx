@@ -4,6 +4,7 @@ import { ArrowLeft, Check, CheckCheck, EllipsisVertical, MessageCircleOff, Phone
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { BlockButton } from "@/components/BlockButton";
 import { ChatAbout, MaybeLink } from "@/components/chat/ChatAbout";
 import { Composer } from "@/components/chat/Composer";
 import { useTyping } from "@/components/chat/useTyping";
@@ -256,7 +257,7 @@ export function Chat({ id }: { id: string }) {
             <SheetContent>
               <SheetTitle className="t-h3 flex min-h-[74px] items-center pr-16 pl-5">{t.inbox.about}</SheetTitle>
               <div className="px-5 pb-8">
-                <ChatAbout conversation={conversation} onStatus={onStatus} />
+                <ChatAbout conversation={conversation} onStatus={onStatus} onBlock={load} />
               </div>
             </SheetContent>
           </Sheet>
@@ -321,6 +322,11 @@ export function Chat({ id }: { id: string }) {
 
         {other.gone ? (
           <p className="border-t border-line bg-surface px-5 py-4 text-center text-ink2">{t.inbox.personGone}</p>
+        ) : conversation.blocked ? (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 border-t border-line bg-surface px-5 py-3 text-center">
+            <p className="py-1 text-ink2">{t.block.closed}</p>
+            <BlockButton onlyUndo id={counterparty.id} name={other.name} onChange={load} />
+          </div>
         ) : (
           <Composer
             quick={Object.values(is_seller ? t.inbox.quickSeller : t.inbox.quickBuyer)}
@@ -335,7 +341,7 @@ export function Chat({ id }: { id: string }) {
         aria-label={t.inbox.about}
         className="w-[312px] shrink-0 overflow-y-auto border-l border-line bg-surface px-[22px] py-6 max-xl:hidden"
       >
-        <ChatAbout conversation={conversation} onStatus={onStatus} />
+        <ChatAbout conversation={conversation} onStatus={onStatus} onBlock={load} />
       </aside>
     </>
   );

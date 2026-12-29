@@ -9,7 +9,7 @@ from app.core.errors import AppError, ErrorCode
 from app.models.conversation import Conversation, Message
 from app.models.listing import Listing
 from app.models.user import User
-from app.services import shop_service
+from app.services import block_service, shop_service
 
 
 def _own_listing() -> AppError:
@@ -35,7 +35,10 @@ async def get_or_create_conversation(db: AsyncSession, listing: Listing, buyer: 
     )
     conversation = result.scalar_one_or_none()
     if conversation is not None:
+        # What was said stays readable. Writing is refused in `send_message`.
         return conversation
+    if await block_service.closes_listing(db, listing, buyer):
+        raise block_service.refusal()
 
     # For a shop listing, route to the shop's owner rather than whichever
     # collaborator happened to create this particular listing -- a stable,
@@ -191,6 +194,8 @@ async def send_message(
     receiver = conversation.seller if sender.id == conversation.buyer_id else conversation.buyer
     if receiver.is_deleted:
         raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.PERSON_GONE, "This person deleted their account")
+    if await block_service.closes_chat(db, conversation):
+        raise block_service.refusal()
     receiver_id = receiver.id
     message = Message(
         conversation_id=conversation.id,

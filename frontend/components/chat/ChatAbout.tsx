@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
 import { ListingStatus } from "@/components/listings/ListingStatus";
 import { Button, ButtonLink, buttonVariants } from "@/components/ui/button";
@@ -29,9 +30,12 @@ export function MaybeLink({ href, ...props }: { href: string | null; className: 
 export function ChatAbout({
   conversation,
   onStatus,
+  onBlock,
 }: {
   conversation: Conversation;
   onStatus: (status: State) => void;
+  /** Blocked or not any more: whether both can write has to be asked again. */
+  onBlock: () => void;
 }) {
   const { t, fmt } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -127,11 +131,10 @@ export function ChatAbout({
         </div>
       )}
       {!gone && (
-        <ReportButton
-          targetType={slug ? "shop" : "user"}
-          targetId={slug && shop ? shop.id : counterparty.id}
-          className="-ml-3.5 justify-self-start"
-        />
+        <div className="-ml-3.5 flex flex-wrap">
+          <ReportButton targetType={slug ? "shop" : "user"} targetId={slug && shop ? shop.id : counterparty.id} />
+          <BlockButton key={String(conversation.blocked)} id={counterparty.id} name={other.name} onChange={onBlock} />
+        </div>
       )}
     </div>
   );

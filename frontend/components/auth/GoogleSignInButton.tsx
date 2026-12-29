@@ -34,12 +34,15 @@ export function GoogleSignIn({
   onError,
   divider,
   hint,
+  below,
 }: {
   next: string;
   onError: (message: string) => void;
   /** The word on the line between Google and the form. */
   divider: string;
   hint?: string;
+  /** Something longer than a hint, such as the terms. */
+  below?: React.ReactNode;
 }) {
   const { locale, t } = useLanguage();
   const { setUser } = useAuth();
@@ -143,6 +146,7 @@ export function GoogleSignIn({
       />
       <div ref={containerRef} className="flex min-h-11 justify-center" />
       {hint && <p className="mt-2.5 text-center text-sm text-ink2">{hint}</p>}
+      {below}
       <p className="my-[22px] flex items-center gap-3.5 text-ink2 before:flex-1 before:border-t before:border-line after:flex-1 after:border-t after:border-line">
         {divider}
       </p>

@@ -60,3 +60,11 @@ class UserProfileOut(BaseModel):
     rating_count: int = 0
     recent_ratings: list[RatingOut] = []
     shops: list[ShopOut] = []
+
+
+class BlockedUserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    full_name: str
+    avatar_url: str | None

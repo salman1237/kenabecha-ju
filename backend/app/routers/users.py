@@ -3,15 +3,37 @@ import uuid
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.dependencies import get_current_user
 from app.core.errors import AppError, ErrorCode
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.rating import RatingOut
 from app.schemas.shop import ShopOut
-from app.schemas.user import UserProfileOut
-from app.services import rating_service, shop_service
+from app.schemas.user import BlockedUserOut, UserProfileOut
+from app.services import block_service, rating_service, shop_service
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+# Above the route with the hole, which would take "blocked" for an id.
+@router.get("/blocked", response_model=list[BlockedUserOut])
+async def list_blocked(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> list[User]:
+    """Whom I blocked, the newest first."""
+    return await block_service.list_blocked(db, user)
+
+
+@router.put("/{user_id}/block", status_code=status.HTTP_204_NO_CONTENT)
+async def block_user(
+    user_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    await block_service.block(db, user, user_id)
+
+
+@router.delete("/{user_id}/block", status_code=status.HTTP_204_NO_CONTENT)
+async def unblock_user(
+    user_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> None:
+    await block_service.unblock(db, user, user_id)
 
 
 @router.get("/{user_id}", response_model=UserProfileOut)

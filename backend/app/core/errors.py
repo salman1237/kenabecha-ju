@@ -87,6 +87,7 @@ class ErrorCode:
     WRONG_PASSWORD = "wrong_password"
     NO_PASSWORD_YET = "no_password_yet"
     PERSON_GONE = "person_gone"
+    BLOCKED = "blocked"
     BROADCASTS_USED_UP = "broadcasts_used_up"
     BROADCAST_TIME = "broadcast_time"
     BROADCAST_STARTED = "broadcast_started"

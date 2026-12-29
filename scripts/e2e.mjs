@@ -288,6 +288,36 @@ if (world) {
     }
   }, { id: "F28" });
 
+  await step("a buyer blocks the seller in the chat: neither can write, and Settings takes it back", async () => {
+    const page = await openAs(CHECK, people.buyer, { width: 390 });
+    const says = (text) => page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
+    const press = (text, where) =>
+      page.evaluate(`[...document.querySelectorAll('${where} button')].find((b) => b.innerText.trim() === ${JSON.stringify(text)}).click()`);
+    const path = `/conversations/${ids.conversation}/messages`;
+    try {
+      await page.go(`${CHECK.web}/inbox/${ids.conversation}`);
+      await page.until("!!document.querySelector('main textarea')", "the field to write in");
+      await page.evaluate("document.querySelector('button[aria-label=\"About this chat\"]').click()");
+      await page.until("[...document.querySelectorAll('[role=dialog] button')].some((b) => b.innerText.trim() === 'Block')", "the button in the menu");
+      await press("Block", "[role=dialog]");
+      await says("You can no longer write to each other");
+      await press("Block", "[role=alertdialog]");
+      await says("You can't write to each other here any more.");
+      same("no field any more", await page.evaluate("document.querySelectorAll('main textarea').length"), 0);
+      for (const token of [buyer, seller]) await call("POST", path, { token, body: { content: "Hello" }, status: 403 });
+
+      await page.go(`${CHECK.web}/dashboard/settings`);
+      await page.until("!!document.querySelector('button[aria-label^=\"Unblock\"]')", "the person in Settings");
+      await page.evaluate("document.querySelector('button[aria-label^=\"Unblock\"]').click()");
+      await says("You have not blocked anybody.");
+      await call("POST", path, { token: seller, body: { content: "Hello again" } });
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await call("DELETE", `/users/${(await call("GET", "/auth/me", { token: seller })).id}/block`, { token: buyer });
+      await page.close();
+    }
+  }, { id: "F43" });
+
   await step("Redis stops and comes back: sending never fails, and everybody gets every message live", async () => {
     const path = `/conversations/${ids.conversation}/messages`;
     const send = async (content) => {

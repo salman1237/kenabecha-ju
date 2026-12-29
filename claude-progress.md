@@ -18,7 +18,9 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F40: Admin, Notifications. An admin writes in both languages, with a picture and a shop or an item to open, to everybody, to shop owners or to one person. Phones without a login get what goes to everybody. One new migration (`4a9713e770c1`). Live since 2026-12-29. A push with a picture reached the owner's phone from the live server, and a touch opened the shop.
 
-- F41: notifications go out at a chosen time, and can be changed or cancelled until then. F42: the page counts who opened them. One new migration (`a242024cce94`). Not live yet. The app needs it for A58.
+- F41: notifications go out at a chosen time, and can be changed or cancelled until then. F42: the page counts who opened them. One new migration (`a242024cce94`). Live since 2026-12-29. One planned for the owner alone went out 14 seconds after its time, reached the phone, and was counted when it was touched.
+
+- F43: people can block each other (chat, profile, Settings). One new migration (`c50f3dab48fd`). Live since 2026-12-29. The app needs it for A59, and the Play Store for its review.
 
 ## Next steps
 
@@ -34,7 +36,6 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 ## Not verified
 
-- A planned notification to a real phone, and the number of opened ones from a real phone.
 - A message to everybody from the admin page. On 2026-12-29 the owner got the page's test on their phone, and a push reached that phone after Log out and opened its item.
 - The email after deleting an account (no mail server in the checks), and the hint for people who only use Google in a real browser.
 - How an installed phone app shows the new refusals: 429 for more than 40 messages a minute or 80 photos in 10 minutes, 413 for a request above 6 MB.

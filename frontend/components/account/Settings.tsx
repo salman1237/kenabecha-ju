@@ -8,6 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { BlockedPeople } from "@/components/account/BlockedPeople";
 import { DeleteAccount } from "@/components/account/DeleteAccount";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FieldError, FieldGroup, FormField } from "@/components/ui/FormField";
@@ -271,6 +272,9 @@ export function Settings() {
           </div>
         </Part>
 
+        <Part title={t.block.list} hint={t.block.listHint}>
+          <BlockedPeople />
+        </Part>
         <Part title={t.settings.deleteAccount}>
           <DeleteAccount />
         </Part>

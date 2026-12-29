@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 
+import { Agree } from "@/components/auth/Agree";
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { GoogleSignIn } from "@/components/auth/GoogleSignInButton";
 import { JuFields, PhoneField } from "@/components/auth/JuFields";
@@ -100,8 +101,6 @@ export function SignupForm({ next }: { next: string }) {
       {body && <p className="t-lead mt-2">{body}</p>}
     </>
   );
-  const [agreeStart, agreeRest] = t.auth.agree.split("{terms}");
-  const [agreeMiddle, agreeEnd] = agreeRest.split("{privacy}");
 
   return (
     <FormProvider {...form}>
@@ -139,19 +138,7 @@ export function SignupForm({ next }: { next: string }) {
         {step === 2 && (
           <>
             <PhoneField />
-            <p className="text-ink2">
-              {agreeStart}
-              <a href="/terms" target="_blank" className={textLinkClass} data-ui-ok="tap">
-                {t.auth.agreeTerms}
-                <span className="sr-only"> ({t.common.newTab})</span>
-              </a>
-              {agreeMiddle}
-              <a href="/privacy" target="_blank" className={textLinkClass} data-ui-ok="tap">
-                {t.auth.agreePrivacy}
-                <span className="sr-only"> ({t.common.newTab})</span>
-              </a>
-              {agreeEnd}
-            </p>
+            <Agree />
           </>
         )}
         <div className="mt-2.5 flex gap-2.5">

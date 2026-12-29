@@ -1,4 +1,5 @@
 from app.models.audit import AuditLog
+from app.models.block import UserBlock
 from app.models.broadcast import Broadcast, BroadcastAudience, BroadcastOpen
 from app.models.category import Category
 from app.models.conversation import Conversation, Message
@@ -55,6 +56,7 @@ __all__ = [
     "ShopFollow",
     "RefreshToken",
     "AuthToken",
+    "UserBlock",
     "ShopPost",
     "ShopPostImage",
     "PostStatus",

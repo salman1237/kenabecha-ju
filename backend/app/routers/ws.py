@@ -5,6 +5,7 @@ from fastapi import APIRouter, Cookie, Header, WebSocket, WebSocketDisconnect
 from app.core.dependencies import ACCESS_TOKEN_COOKIE, get_current_user_ws, resolve_access_token
 from app.db.session import async_session_maker
 from app.models.conversation import Conversation
+from app.services import block_service
 from app.websocket.manager import manager
 
 router = APIRouter()
@@ -30,6 +31,8 @@ async def _relay_typing(user_id: uuid.UUID, payload: dict) -> None:
         if conversation is None:
             return
         if user_id not in (conversation.buyer_id, conversation.seller_id):
+            return
+        if await block_service.closes_chat(db, conversation):
             return
         recipient_id = (
             conversation.seller_id if user_id == conversation.buyer_id else conversation.buyer_id

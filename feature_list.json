@@ -475,6 +475,17 @@
       "verification": "npm run test -- tests/test_broadcast_opens.py",
       "state": "passing",
       "evidence": "evidence/F42.log"
+    },
+    {
+      "id": "F43",
+      "requirements": [
+        "FR-12",
+        "FR-15"
+      ],
+      "behavior": "A person blocks somebody: neither can write to the other any more, and Settings lists who is blocked",
+      "verification": "npm run test -- tests/test_blocking.py",
+      "state": "passing",
+      "evidence": "evidence/F43.log"
     }
   ]
 }

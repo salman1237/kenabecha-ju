@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { BlockButton } from "@/components/BlockButton";
 import { MoreListings } from "@/components/listings/MoreListings";
 import { Review } from "@/components/ratings/Review";
 import { ReportButton } from "@/components/ReportButton";
@@ -158,7 +159,10 @@ export function ProfileView({ first, listings }: { first: UserProfile; listings:
             </ButtonLink>
           </div>
         )}
-        <ReportButton targetType="user" targetId={profile.id} label={t.profile.reportPerson} className="mt-4 -ml-3.5" />
+        <div className="mt-4 -ml-3.5 flex flex-wrap">
+          <ReportButton targetType="user" targetId={profile.id} label={t.profile.reportPerson} />
+          <BlockButton id={profile.id} name={profile.full_name} />
+        </div>
       </Panel>
 
       <div className="grid min-w-0 gap-12 md:gap-14">
