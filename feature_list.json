@@ -539,6 +539,26 @@
       "verification": "npm run test -- tests/test_shop_links.py",
       "state": "passing",
       "evidence": "evidence/F48.log"
+    },
+    {
+      "id": "F49",
+      "requirements": [
+        "FR-12"
+      ],
+      "behavior": "Somebody pulls a message to the side to answer it, and everybody sees which message the answer belongs to",
+      "verification": "npm run e2e -- F49",
+      "state": "passing",
+      "evidence": "evidence/F49.log"
+    },
+    {
+      "id": "F50",
+      "requirements": [
+        "FR-12"
+      ],
+      "behavior": "People send a voice message in a chat, and the other side plays it",
+      "verification": "npm run e2e -- F50",
+      "state": "passing",
+      "evidence": "evidence/F50.log"
     }
   ]
 }

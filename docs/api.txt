@@ -60,6 +60,10 @@ BlockedUserOut.id uuid required
 Body_add_image_posts__post_id__images_post.file binary required
 Body_send_attachment_conversations__conversation_id__attachments_post.caption string
 Body_send_attachment_conversations__conversation_id__attachments_post.file binary required
+Body_send_attachment_conversations__conversation_id__attachments_post.reply_to_id null or uuid
+Body_send_voice_conversations__conversation_id__voice_post.file binary required
+Body_send_voice_conversations__conversation_id__voice_post.reply_to_id null or uuid
+Body_send_voice_conversations__conversation_id__voice_post.seconds integer required
 Body_update_avatar_auth_avatar_post.file binary required
 Body_upload_image_admin_broadcasts_image_post.file binary required
 Body_upload_listing_image_listings__listing_id__images_post.file binary required
@@ -516,6 +520,8 @@ ListingVariantOut.sort_order integer required
 ListingVariantOut.unit null or string required
 LoginRequest.email email required
 LoginRequest.password string required
+MessageOut.audio_seconds integer or null
+MessageOut.audio_url null or string
 MessageOut.content string required
 MessageOut.conversation_id uuid required
 MessageOut.created_at date-time required
@@ -523,6 +529,7 @@ MessageOut.id uuid required
 MessageOut.image_url null or string required
 MessageOut.read_at date-time or null required
 MessageOut.receiver_id uuid required
+MessageOut.reply_to QuotedMessageOut or null
 MessageOut.sender_id uuid required
 NavLinkCreate.href string required
 NavLinkCreate.icon null or string
@@ -745,6 +752,9 @@ POST /conversations/{conversation_id}/messages answers 201 MessageOut
 POST /conversations/{conversation_id}/messages takes SendMessageRequest
 POST /conversations/{conversation_id}/read
 POST /conversations/{conversation_id}/read answers 204
+POST /conversations/{conversation_id}/voice
+POST /conversations/{conversation_id}/voice answers 201 MessageOut
+POST /conversations/{conversation_id}/voice takes Body_send_voice_conversations__conversation_id__voice_post
 POST /dashboard/saved/{listing_id}
 POST /dashboard/saved/{listing_id} answers 200 SavedToggleOut
 POST /listings
@@ -924,6 +934,11 @@ PublicStatsOut.total_active_listings integer required
 PublicStatsOut.total_ratings integer required
 PublicStatsOut.total_shops integer required
 PublicStatsOut.total_users integer required
+QuotedMessageOut.audio_url null or string required
+QuotedMessageOut.content string required
+QuotedMessageOut.id uuid required
+QuotedMessageOut.image_url null or string required
+QuotedMessageOut.sender_id uuid required
 RateableListingOut.id uuid required
 RateableListingOut.title string required
 RatingCreate.review_text null or string
@@ -991,6 +1006,7 @@ SellerReviewsOut.target_name string required
 SellerReviewsOut.target_type string required
 SellerReviewsOut.target_url string required
 SendMessageRequest.content string required
+SendMessageRequest.reply_to_id null or uuid
 SessionOption.batch integer required
 SessionOption.session string required
 SetUserRoleIn.role UserRole required

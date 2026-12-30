@@ -213,7 +213,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
             [
               "**Account details:** name, university email, password (stored only as a hash, never in readable form), and optionally a photo, bio, phone and WhatsApp number.",
               "**Student verification:** student ID, registration number, hall, session, department and batch, used to confirm you are a JU student.",
-              "**Your activity:** listings, shops, messages, ratings and reports you create.",
+              "**Your activity:** listings, shops, ratings and reports you create, and your messages with their photos and voice recordings. The microphone is only on while you record one.",
               "**Listing views:** so sellers can see how a listing is performing. Views are counted once per viewer per day. For signed-out visitors this uses a salted hash of IP address and browser, which cannot be reversed to identify a person or confirm that a given address viewed a given listing.",
               "**Session data:** login tokens, and the IP and browser attached to a session so you can spot unfamiliar logins.",
               "**Phones with our app:** the address that Google gives the phone for notifications, the language of the app, and whether you want news. We keep this also when nobody is logged in. Then it is not connected to any name.",
@@ -297,7 +297,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
             [
               "**অ্যাকাউন্টের তথ্য:** নাম, বিশ্ববিদ্যালয়ের ইমেইল, পাসওয়ার্ড (শুধু হ্যাশ হিসেবে রাখা হয়, কখনো পড়ার মতো করে নয়), আর আপনি চাইলে ছবি, পরিচিতি, ফোন ও হোয়াটসঅ্যাপ নম্বর।",
               "**শিক্ষার্থী যাচাই:** স্টুডেন্ট আইডি, রেজিস্ট্রেশন নম্বর, হল, সেশন, বিভাগ ও ব্যাচ। আপনি জাবির শিক্ষার্থী কি না, তা নিশ্চিত করতে এগুলো লাগে।",
-              "**আপনার কার্যক্রম:** আপনার তৈরি পণ্য, দোকান, মেসেজ, রেটিং ও রিপোর্ট।",
+              "**আপনার কার্যক্রম:** আপনার তৈরি পণ্য, দোকান, রেটিং ও রিপোর্ট, আর মেসেজ ও তার সাথের ছবি ও ভয়েস রেকর্ডিং। ভয়েস মেসেজ রেকর্ড করার সময় ছাড়া মাইক্রোফোন বন্ধ থাকে।",
               "**পণ্য দেখার সংখ্যা:** যাতে বিক্রেতা বুঝতে পারেন পণ্যটি কতজন দেখছেন। একজন দর্শক দিনে একবারই গোনা হয়। লগইন না করা দর্শকের ক্ষেত্রে আইপি ঠিকানা ও ব্রাউজারের একটি সল্টেড হ্যাশ ব্যবহার করা হয়, যা থেকে কোনো ব্যক্তিকে চেনা যায় না, কোন ঠিকানা থেকে কোন পণ্য দেখা হয়েছে তাও জানা যায় না।",
               "**সেশনের তথ্য:** লগইন টোকেন এবং সেশনের আইপি ও ব্রাউজার, যাতে অচেনা লগইন আপনার চোখে পড়ে।",
               "**অ্যাপ আছে এমন ফোন:** নোটিফিকেশনের জন্য Google ফোনটিকে যে ঠিকানা দেয়, অ্যাপের ভাষা, এবং আপনি খবর চান কি না। কেউ লগইন করা না থাকলেও এটুকু রাখা হয়। তখন তা কোনো নামের সঙ্গে যুক্ত থাকে না।",

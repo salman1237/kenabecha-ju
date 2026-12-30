@@ -3,11 +3,14 @@
 import { ArrowLeft, Check, CheckCheck, EllipsisVertical, MessageCircleOff, Phone } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { BlockButton } from "@/components/BlockButton";
+import { AnswerBar, Answerable, Quote } from "@/components/chat/Answering";
 import { ChatAbout, MaybeLink } from "@/components/chat/ChatAbout";
 import { Composer } from "@/components/chat/Composer";
 import { useTyping } from "@/components/chat/useTyping";
+import { VoiceNote } from "@/components/chat/VoiceNote";
 import { ListingPrice } from "@/components/listings/ListingPrice";
 import { Button, ButtonLink, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -19,9 +22,9 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { patchConversation, reloadConversations } from "@/hooks/useConversations";
-import { getConversation, getMessages, markConversationRead, sendAttachment, sendMessage } from "@/lib/api/chat";
+import { getConversation, getMessages, markConversationRead, sendAttachment, sendMessage, sendVoice } from "@/lib/api/chat";
 import { ApiError } from "@/lib/api/client";
-import { isOurs, mergeMessages, otherSide, PHOTO_TEXT } from "@/lib/chat";
+import { isOurs, mergeMessages, otherSide, PHOTO_TEXT, shortWords } from "@/lib/chat";
 import { cn, mediaUrl, toTelHref } from "@/lib/utils";
 import { wsClient } from "@/lib/ws/client";
 import type { Conversation, ListingStatus, Message } from "@/types/api";
@@ -29,38 +32,55 @@ import type { Conversation, ListingStatus, Message } from "@/types/api";
 /** The server sends this many at a time. Fewer means that there are none before them. */
 const PAGE = 50;
 
-function Bubble({ message, ours, last }: { message: Message; ours: boolean; last: boolean }) {
+function Bubble({
+  message,
+  ours,
+  last,
+  quote,
+  onAnswer,
+}: {
+  message: Message;
+  ours: boolean;
+  last: boolean;
+  quote?: React.ReactNode;
+  onAnswer?: () => void;
+}) {
   const { t, fmt } = useLanguage();
-  const words = message.image_url && message.content === PHOTO_TEXT ? null : message.content;
+  const words = message.audio_url || (message.image_url && message.content === PHOTO_TEXT) ? null : message.content;
   return (
     <>
-      <div
-        className={cn(
-          "max-w-[84%] animate-popin rounded-[20px] px-4 pt-2.5 pb-2 md:max-w-[min(76%,520px)]",
-          ours
-            ? "origin-bottom-right self-end rounded-br-[6px] bg-pad2 text-on-pad"
-            : "origin-bottom-left self-start rounded-bl-[6px] bg-surface",
-        )}
-      >
-        {message.image_url && (
-          <a
-            href={mediaUrl(message.image_url)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn("-mx-2 -mt-0.5 block overflow-hidden rounded-[14px]", words ? "mb-1.5" : "mb-0.5")}
-          >
-            {/* The size of a sent photo is not known, so the picture itself decides the height. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={mediaUrl(message.image_url)}
-              alt={words ?? t.inbox.sharedPhoto}
-              loading="lazy"
-              className="max-h-[320px] min-h-24 w-[220px] bg-sunk object-cover"
-            />
-          </a>
-        )}
-        {words && <p className="break-words whitespace-pre-wrap">{words}</p>}
-      </div>
+      <Answerable ours={ours} onAnswer={onAnswer}>
+        <div
+          id={`message-${message.id}`}
+          className={cn(
+            "max-w-[84%] animate-popin rounded-[20px] px-4 pt-2.5 pb-2 md:max-w-[min(76%,520px)]",
+            ours
+              ? "origin-bottom-right rounded-br-[6px] bg-pad2 text-on-pad"
+              : "origin-bottom-left rounded-bl-[6px] bg-surface",
+          )}
+        >
+          {quote}
+          {message.image_url && (
+            <a
+              href={mediaUrl(message.image_url)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn("-mx-2 -mt-0.5 block overflow-hidden rounded-[14px]", words ? "mb-1.5" : "mb-0.5")}
+            >
+              {/* The size of a sent photo is not known, so the picture itself decides the height. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={mediaUrl(message.image_url)}
+                alt={words ?? t.inbox.sharedPhoto}
+                loading="lazy"
+                className="max-h-[320px] min-h-24 w-[220px] bg-sunk object-cover"
+              />
+            </a>
+          )}
+          {message.audio_url && <VoiceNote src={message.audio_url} seconds={message.audio_seconds ?? 1} ours={ours} />}
+          {words && <p className="break-words whitespace-pre-wrap">{words}</p>}
+        </div>
+      </Answerable>
       {last && (
         <p
           className={cn(
@@ -97,6 +117,7 @@ export function Chat({ id }: { id: string }) {
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [answered, setAnswered] = useState<Message | null>(null);
   const { theirs, heard, typing, stopped } = useTyping(id);
 
   const seen = useCallback(() => {
@@ -163,7 +184,32 @@ export function Chat({ id }: { id: string }) {
     }
   };
 
+  /** Goes to a message that was quoted. It may be far up, so what lies between is loaded first. */
+  const goTo = async (wanted: string) => {
+    let all = messages;
+    let left = more;
+    try {
+      while (left && !all.some((m) => m.id === wanted)) {
+        const older = await getMessages(id, all[0].created_at);
+        all = mergeMessages(older, all);
+        left = older.length === PAGE;
+      }
+    } catch {
+      return;
+    }
+    if (all !== messages)
+      flushSync(() => {
+        setMessages((now) => mergeMessages(all, now));
+        setMore(left);
+      });
+    const bubble = document.getElementById(`message-${wanted}`);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bubble?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+    bubble?.animate([{ outline: "4px solid var(--pollen)", outlineOffset: "2px" }, { outline: "4px solid transparent", outlineOffset: "2px" }], { duration: 1800, easing: "ease-in" });
+  };
+
   const add = (message: Message) => {
+    setAnswered(null);
     setMessages((before) => mergeMessages(before, [message]));
     reloadConversations();
   };
@@ -207,6 +253,8 @@ export function Chat({ id }: { id: string }) {
     : shop
       ? t.inbox.shopSells.replace("{name}", shop.shop_name)
       : t.inbox.youSell;
+  const nameOf = (message: Pick<Message, "sender_id">) => (isOurs(message, conversation, user.id) ? null : other.name);
+  const writable = !other.gone && !conversation.blocked;
   const onStatus = (status: ListingStatus) => setConversation({ ...conversation, listing: { ...listing, status } });
 
   return (
@@ -302,7 +350,22 @@ export function Chat({ id }: { id: string }) {
               return (
                 <div key={message.id} className="contents">
                   {newDay && <p className="self-center py-2 text-sm text-ink2">{day}</p>}
-                  <Bubble message={message} ours={ours} last={last} />
+                  <Bubble
+                    message={message}
+                    ours={ours}
+                    last={last}
+                    onAnswer={writable ? () => setAnswered(message) : undefined}
+                    quote={
+                      message.reply_to && (
+                        <Quote
+                          name={nameOf(message.reply_to) ?? t.inbox.yourself}
+                          words={shortWords(message.reply_to.content, t) ?? ""}
+                          ours={ours}
+                          onOpen={() => goTo(message.reply_to!.id)}
+                        />
+                      )
+                    }
+                  />
                 </div>
               );
             })}
@@ -330,8 +393,16 @@ export function Chat({ id }: { id: string }) {
         ) : (
           <Composer
             quick={Object.values(is_seller ? t.inbox.quickSeller : t.inbox.quickBuyer)}
-            onSend={async (text) => add(await sendMessage(id, text))}
-            onPhoto={async (file, text) => add(await sendAttachment(id, file, text))}
+            answering={answered?.id}
+            onStopAnswering={() => setAnswered(null)}
+            above={
+              answered && (
+                <AnswerBar name={nameOf(answered)} words={shortWords(answered.content, t) ?? ""} onCancel={() => setAnswered(null)} />
+              )
+            }
+            onSend={async (text) => add(await sendMessage(id, text, answered?.id))}
+            onPhoto={async (file, text) => add(await sendAttachment(id, file, text, answered?.id))}
+            onVoice={async (recording, seconds) => add(await sendVoice(id, recording, seconds, answered?.id))}
             onTyping={typing}
             onStopped={stopped}
           />

@@ -256,9 +256,15 @@ export interface Message {
   receiver_id: string;
   content: string;
   image_url: string | null;
+  audio_url: string | null;
+  audio_seconds: number | null;
+  /** What this message answers. */
+  reply_to: QuotedMessage | null;
   created_at: string;
   read_at: string | null;
 }
+
+export type QuotedMessage = Pick<Message, "id" | "sender_id" | "content" | "image_url" | "audio_url">;
 
 export interface Rating {
   id: string;

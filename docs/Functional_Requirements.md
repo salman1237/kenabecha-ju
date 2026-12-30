@@ -44,6 +44,8 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-10:** an invitation goes to one exact email address of an existing person. Only the owner invites, removes people and deletes the shop.
 - **FR-11:** at most 6 photos and 20 linked products of that shop. Editing a published or rejected post sends it back to the moderators. Followers are told when it is published.
 - **FR-12:** a conversation belongs to one listing and one buyer. For a shop the whole team reads, answers and is notified. Messages have at most 4,000 characters.
+- **FR-12, answering:** a message can answer another one of the same chat. The quote shows who said it and its words, and leads there. Pulled to the right by a finger, or by the button beside it.
+- **FR-12, voice:** at most 3 minutes, as AAC, Opus in WebM or in Ogg. A phone app from before shows "🎤 Voice message" instead of a player.
 - **FR-12, blocking:** a person can block another in a chat or on a profile. Then neither can write to the other, about any item, and typing is not shown. What was said stays readable. The other side is not told, and only reads that writing is not possible. For a shop, a block by anybody on its team counts. Settings lists who is blocked and takes it back. Items stay visible to both. The Play Store demands blocking for apps with chat.
 - **FR-14:** possible once per listing, when it is sold or out of stock and the person wrote to the seller about it.
 - **FR-15:** reasons are spam, scam or fraud, inappropriate, counterfeit, harassment, other. Moderators see reports, admins decide.

@@ -41,6 +41,7 @@ class ErrorCode:
     INVALID_TOKEN = "invalid_token"
     FILE_TOO_LARGE = "file_too_large"
     UNSUPPORTED_IMAGE = "unsupported_image"
+    UNSUPPORTED_AUDIO = "unsupported_audio"
     OWN_ACCOUNT = "own_account"
     LAST_ADMIN = "last_admin"
     REPORT_DECIDED = "report_decided"

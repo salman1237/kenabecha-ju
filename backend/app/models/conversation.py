@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -71,6 +71,13 @@ class Message(UUIDPKMixin, CreatedAtMixin, Base):
     # readers of `content` — previews, notification bodies, emails — keep
     # working without needing to special-case image-only messages.
     image_url: Mapped[str | None] = mapped_column(Text)
+    #: A voice message, and how long it is: a browser cannot say that before it has loaded all of it.
+    audio_url: Mapped[str | None] = mapped_column(Text)
+    audio_seconds: Mapped[int | None] = mapped_column(SmallInteger)
+    #: The message this one answers, always of the same conversation.
+    reply_to_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("messages.id", ondelete="SET NULL"), index=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
+    # One step back and no further: a quote shows no quote of its own.
+    reply_to: Mapped["Message | None"] = relationship(remote_side="Message.id", lazy="selectin", join_depth=1)

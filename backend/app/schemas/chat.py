@@ -10,6 +10,19 @@ from app.schemas.listing import ListingSellerOut, ListingShopOut
 
 class SendMessageRequest(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
+    reply_to_id: uuid.UUID | None = None
+
+
+class QuotedMessageOut(BaseModel):
+    """What an answer belongs to. The message itself may be far up in the chat and not loaded."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    sender_id: uuid.UUID
+    content: str
+    image_url: str | None
+    audio_url: str | None
 
 
 class MessageOut(BaseModel):
@@ -21,6 +34,9 @@ class MessageOut(BaseModel):
     receiver_id: uuid.UUID
     content: str
     image_url: str | None
+    audio_url: str | None = None
+    audio_seconds: int | None = None
+    reply_to: QuotedMessageOut | None = None
     created_at: datetime
     read_at: datetime | None
 

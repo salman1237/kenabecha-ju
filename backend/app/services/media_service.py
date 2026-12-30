@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 import uuid
 from pathlib import Path
 
@@ -16,6 +17,13 @@ ALLOWED_CONTENT_TYPES = {
     "image/webp": ".webp",
 }
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
+#: Three minutes. Phones and browsers write about 1 MB for them.
+MAX_VOICE_SECONDS = 180
+#: What phones and browsers record: AAC in MP4 (Safari, Chrome, the app), Opus in WebM (Chrome) or Ogg (Firefox).
+#: Python does not know all of them, and a player goes by the type the server says.
+VOICE_TYPES = {".m4a": "audio/mp4", ".weba": "audio/webm", ".oga": "audio/ogg"}
+for _extension, _type in VOICE_TYPES.items():
+    mimetypes.add_type(_type, _extension)
 
 
 def _sniff_image_type(data: bytes) -> str | None:
@@ -67,6 +75,10 @@ async def save_image(file: UploadFile, subdir: str) -> str:
     # instead of inheriting the client's claim.
     extension = ALLOWED_CONTENT_TYPES[sniffed]
 
+    return _store(contents, subdir, extension)
+
+
+def _store(contents: bytes, subdir: str, extension: str) -> str:
     target_dir = Path(settings.MEDIA_ROOT) / subdir
     target_dir.mkdir(parents=True, exist_ok=True)
 
@@ -74,6 +86,29 @@ async def save_image(file: UploadFile, subdir: str) -> str:
     (target_dir / filename).write_bytes(contents)
 
     return f"/media/{subdir}/{filename}"
+
+
+def _voice_extension(data: bytes) -> str | None:
+    """By what is inside, for the same reason as with images."""
+    if data[4:8] == b"ftyp":
+        return ".m4a"
+    if data.startswith(b"\x1aE\xdf\xa3"):
+        return ".weba"
+    if data.startswith(b"OggS"):
+        return ".oga"
+    return None
+
+
+async def save_voice(file: UploadFile, subdir: str) -> str:
+    contents = await file.read()
+    if len(contents) > MAX_FILE_SIZE_BYTES:
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.FILE_TOO_LARGE, "A voice message must be under 5MB")
+    if not contents:
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.EMPTY_FILE, "The uploaded file is empty")
+    extension = _voice_extension(contents)
+    if extension is None:
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNSUPPORTED_AUDIO, "That file isn't a recording we can play")
+    return _store(contents, subdir, extension)
 
 
 def delete_media(url: str | None) -> None:

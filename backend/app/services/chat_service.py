@@ -184,18 +184,32 @@ async def list_messages(
     return list(reversed(messages))
 
 
+async def check_reply(db: AsyncSession, conversation: Conversation, reply_to_id: uuid.UUID | None) -> None:
+    """An answer quotes a message, so one of another chat would show its words to people who may not read them."""
+    if reply_to_id is None:
+        return
+    answered = await db.get(Message, reply_to_id)
+    if answered is None or answered.conversation_id != conversation.id:
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "The message you answer does not exist")
+
+
 async def send_message(
     db: AsyncSession,
     conversation: Conversation,
     sender: User,
     content: str,
     image_url: str | None = None,
+    *,
+    audio_url: str | None = None,
+    audio_seconds: int | None = None,
+    reply_to_id: uuid.UUID | None = None,
 ) -> Message:
     receiver = conversation.seller if sender.id == conversation.buyer_id else conversation.buyer
     if receiver.is_deleted:
         raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.PERSON_GONE, "This person deleted their account")
     if await block_service.closes_chat(db, conversation):
         raise block_service.refusal()
+    await check_reply(db, conversation, reply_to_id)
     receiver_id = receiver.id
     message = Message(
         conversation_id=conversation.id,
@@ -203,6 +217,9 @@ async def send_message(
         receiver_id=receiver_id,
         content=content,
         image_url=image_url,
+        audio_url=audio_url,
+        audio_seconds=audio_seconds,
+        reply_to_id=reply_to_id,
     )
     db.add(message)
     conversation.last_message_at = datetime.now(UTC)

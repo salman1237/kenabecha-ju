@@ -1112,6 +1112,89 @@ if (world) {
       await call("DELETE", `/shops/${shop.id}`, { token: seller });
     }
   }, { id: "F48" });
+
+  // Both chats steps use the chat of the journey: the buyer on a phone, the seller on a computer.
+  const inChat = async (person, options) => {
+    const page = await openAs(CHECK, person, options);
+    await page.go(`${CHECK.web}/inbox/${ids.conversation}`);
+    await page.until("!!document.querySelector('[role=log]')", "the chat");
+    return page;
+  };
+  const bubbleOf = (text) => `[...document.querySelectorAll('[role=log] [id^="message-"]')].findLast((b) => b.lastElementChild.innerText === ${JSON.stringify(text)})`;
+  const middle = (code) => `(() => { const r = (${code}).getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`;
+
+  await step("a finger pulls a message to the side, and the answer shows what it belongs to", async () => {
+    const say = async (token, content) => (await call("POST", `/conversations/${ids.conversation}/messages`, { token, body: { content } })).id;
+    const first = await say(seller, "Pull me");
+    for (let i = 0; i < 55; i++) await say(i % 2 ? seller : buyer, `Between ${i}`).catch((error) => { if (!/429/.test(error.message)) throw error; });
+    const phone = await inChat(people.buyer, { width: 390, locale: "bn" });
+    const computer = await inChat(people.seller, { width: 1440 });
+    try {
+      await say(seller, "Which one?");
+      await phone.until(`!!${bubbleOf("Which one?")}`, "the message on the phone");
+      const [x, y] = await phone.evaluate(middle(bubbleOf("Which one?")));
+      await phone.swipe([x, y], [x + 4, y - 90]);
+      same("moving up answers nothing", await phone.evaluate("!!document.querySelector('button[aria-label=\"রিপ্লাই বাদ দিন\"]')"), false);
+      const [x2, y2] = await phone.evaluate(middle(bubbleOf("Which one?")));
+      await phone.swipe([x2, y2], [x2 + 30, y2]);
+      same("a short pull answers nothing", await phone.evaluate("!!document.querySelector('button[aria-label=\"রিপ্লাই বাদ দিন\"]')"), false);
+      await phone.swipe([x2, y2], [x2 + 110, y2 + 4]);
+      await phone.until("!!document.querySelector('button[aria-label=\"রিপ্লাই বাদ দিন\"]')", "what is answered, above the line");
+      await phone.until("document.activeElement.tagName === 'TEXTAREA'", "the cursor in the line");
+      await phone.write("The blue one");
+      await phone.evaluate("document.querySelector('form button[type=submit]').click()");
+      for (const [who, page, name] of [["the buyer", phone, "Nusrat Jahan"], ["the seller", computer, "You"]]) {
+        await page.until(`!!${bubbleOf("The blue one")}`, `the answer for ${who}`);
+        same(`the quote for ${who}`, await page.evaluate(`${bubbleOf("The blue one")}.querySelector("button").innerText.split("\\n")`), [name, "Which one?"]);
+      }
+      await phone.picture("runs/ui/chat-answer-390.png", false);
+      same("the bar is gone", await phone.evaluate("!!document.querySelector('button[aria-label=\"রিপ্লাই বাদ দিন\"]')"), false);
+
+      // With a mouse: the button beside the message. The quoted one is far up and not loaded yet.
+      await call("POST", `/conversations/${ids.conversation}/messages`, { token: buyer, body: { content: "Far away", reply_to_id: first } });
+      await computer.until(`!!${bubbleOf("Far away")}`, "the answer to the old message");
+      await computer.evaluate(`${bubbleOf("Far away")}.querySelector("button").click()`);
+      await computer.until(`(() => { const b = document.getElementById("message-${first}")?.getBoundingClientRect(); return !!b && b.top > 0 && b.bottom < innerHeight; })()`, "the old message in sight");
+      await computer.evaluate(`document.getElementById("message-${first}").parentElement.querySelector('button[aria-label="Reply"]').click()`);
+      await computer.until("document.body.innerText.includes('Reply to yourself')", "the bar");
+      await computer.press({ key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await computer.until("!document.body.innerText.includes('Reply to yourself')", "Escape to put it away");
+      for (const page of [phone, computer]) same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await Promise.all([phone.close(), computer.close()]);
+    }
+  }, { id: "F49" });
+
+  await step("a voice message is recorded, sent, heard on the other side, and can be thrown away", async () => {
+    const phone = await inChat(people.buyer, { width: 390, mic: true });
+    const computer = await inChat(people.seller, { width: 1440, locale: "bn" });
+    const press = (page, label) => page.evaluate(`document.querySelector(${JSON.stringify(`button[aria-label="${label}"]`)}).click()`);
+    const voices = "document.querySelectorAll('[role=log] audio').length";
+    try {
+      const before = await computer.evaluate(voices);
+      await press(phone, "Record a voice message");
+      await phone.until("document.body.innerText.includes('Recording')", "the recording");
+      await press(phone, "Discard the recording");
+      await phone.until("!!document.querySelector('textarea')?.checkVisibility()", "the line again");
+      await press(phone, "Record a voice message");
+      await phone.until("document.body.innerText.includes('0:02')", "two seconds");
+      await phone.picture("runs/ui/chat-recording-390.png", false);
+      await phone.evaluate("[...document.querySelectorAll('button[aria-label=Send]')].find((b) => b.checkVisibility()).click()");
+      await phone.until(`${voices} === ${before + 1}`, "the voice message on the phone");
+      await computer.until(`${voices} === ${before + 1}`, "the voice message on the computer");
+      await computer.until(`document.querySelector('a[href="/inbox/${ids.conversation}"]').innerText.includes('ভয়েস মেসেজ')`, "the preview in the list");
+      await computer.picture("runs/ui/chat-voice-1440.png", false);
+      // Heard to the end, which only works when the file is whole and of a kind this browser knows.
+      await computer.evaluate("[...document.querySelectorAll('[role=log] button[aria-label=\"চালান\"]')].at(-1).click()");
+      await computer.until("[...document.querySelectorAll('[role=log] audio')].at(-1).currentTime > 0.5", "the sound to run");
+      await computer.until("[...document.querySelectorAll('[role=log] audio')].at(-1).ended", "the end of it");
+      const file = await computer.evaluate("fetch([...document.querySelectorAll('[role=log] audio')].at(-1).src, { headers: { range: 'bytes=0-99' } }).then((r) => [r.status, r.headers.get('content-type').split('/')[0]])");
+      same("Safari asks for a part of the file", file, [206, "audio"]);
+      for (const page of [phone, computer]) same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await Promise.all([phone.close(), computer.close()]);
+    }
+  }, { id: "F50" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

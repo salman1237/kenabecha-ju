@@ -4,6 +4,8 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-30 | Voice messages are kept as the phone or browser recorded them. Browsers are asked for AAC first | Every phone plays AAC. Turning files into one format would need ffmpeg on the server, which doubles the image |
+| 2026-12-30 | A tap starts a recording and a tap sends it. Nobody has to hold a button | Holding is hard on a computer, for a screen reader, and for a long message |
 | 2026-12-30 | A shop keeps every link it ever had (`shop_old_slugs`), and no other shop can get one of them. The website sends people on with a redirect that is not permanent | Links are shared in Facebook groups. The first name may come back, and a browser would remember a permanent redirect |
 | 2026-12-30 | Only a shop name without English letters is spelled out for its link (`core/bangla.py`), by simple rules without a dictionary | Whoever writes "দ্যুতি-Duti" has chosen the link. The rules sometimes miss a vowel, which only the link shows |
 | 2026-12-30 | The way from the website to the phone app: a home page section, a badge in the footer, and a bar on Android phones that stays closed once closed (a cookie, so the server knows and the page never jumps) | The owner chose all three. iPhones see no bar, because there is no app for them |

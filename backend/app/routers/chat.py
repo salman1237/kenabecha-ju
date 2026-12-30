@@ -175,7 +175,7 @@ async def post_message(
     db: AsyncSession = Depends(get_db),
 ) -> Message:
     conversation = await chat_service.get_conversation_for_user(db, conversation_id, user)
-    message = await chat_service.send_message(db, conversation, user, payload.content)
+    message = await chat_service.send_message(db, conversation, user, payload.content, reply_to_id=payload.reply_to_id)
 
     sender_name = _sender_display_name(conversation, user.id)
     await _deliver_message(
@@ -231,6 +231,7 @@ async def send_attachment(
     background_tasks: BackgroundTasks,
     file: UploadFile,
     caption: str = Form(default=""),
+    reply_to_id: uuid.UUID | None = Form(default=None),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Message:
@@ -238,12 +239,13 @@ async def send_attachment(
     if await block_service.closes_chat(db, conversation):
         # Before the photo is stored, not only before the message is.
         raise block_service.refusal()
+    await chat_service.check_reply(db, conversation, reply_to_id)
     image_url = await media_service.save_image(file, "chat")
 
     # content stays non-empty so previews/notifications/emails that read it
     # don't have to special-case image-only messages.
     message = await chat_service.send_message(
-        db, conversation, user, caption.strip() or "📷 Photo", image_url
+        db, conversation, user, caption.strip() or "📷 Photo", image_url, reply_to_id=reply_to_id
     )
 
     sender_name = _sender_display_name(conversation, user.id)
@@ -258,6 +260,56 @@ async def send_attachment(
         email_body=(
             f'{sender_name} sent you a photo about "{conversation.listing.title}".\n\n'
             f"View it at: {settings.FRONTEND_URL}/inbox/{conversation.id}"
+        ),
+    )
+
+    return message
+
+
+@router.post(
+    "/conversations/{conversation_id}/voice",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[LIMIT_MESSAGES, LIMIT_UPLOADS],
+)
+async def send_voice(
+    conversation_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    file: UploadFile,
+    seconds: int = Form(ge=1, le=media_service.MAX_VOICE_SECONDS),
+    reply_to_id: uuid.UUID | None = Form(default=None),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Message:
+    conversation = await chat_service.get_conversation_for_user(db, conversation_id, user)
+    if await block_service.closes_chat(db, conversation):
+        raise block_service.refusal()
+    await chat_service.check_reply(db, conversation, reply_to_id)
+    audio_url = await media_service.save_voice(file, "chat")
+
+    # As with photos: an older phone app shows these words instead of a player.
+    message = await chat_service.send_message(
+        db,
+        conversation,
+        user,
+        "🎤 Voice message",
+        audio_url=audio_url,
+        audio_seconds=seconds,
+        reply_to_id=reply_to_id,
+    )
+
+    sender_name = _sender_display_name(conversation, user.id)
+    await _deliver_message(
+        db,
+        background_tasks,
+        conversation,
+        message,
+        title=f"New message from {sender_name}",
+        body=message.content,
+        email_subject=f"New message from {sender_name} on KenaBecha JU",
+        email_body=(
+            f'{sender_name} sent you a voice message about "{conversation.listing.title}".\n\n'
+            f"Listen at: {settings.FRONTEND_URL}/inbox/{conversation.id}"
         ),
     )
 

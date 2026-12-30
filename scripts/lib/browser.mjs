@@ -11,14 +11,15 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 /** How Chrome on an Android phone names itself. The site offers such a phone its app. */
 export const ANDROID = "Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
 
-/** A browser of its own with one page, because a page in a background tab never draws. */
-export async function open({ width, height, dark = false, slow = false, motion = false, agent }) {
+/** `mic`: a made-up microphone that beeps, and nobody is asked about it.
+ *  A browser of its own with one page, because a page in a background tab never draws. */
+export async function open({ width, height, dark = false, slow = false, motion = false, agent, mic = false }) {
   const chrome =
     NAMES.find((name) => name && spawnSync(name, ["--version"]).status === 0) ??
     stop("Chrome was not found", "the browser checks need a real browser", "install Chrome or Chromium, or set CHROME to its path");
   const profile = mkdtempSync(path.join(tmpdir(), "kenabecha-chrome-"));
   // Through a pipe, because then Chrome quits together with this process, however that ended.
-  const child = spawn(chrome, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--remote-debugging-pipe", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+  const child = spawn(chrome, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--remote-debugging-pipe", ...(mic ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] : []), `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
   const [, , , toChrome, fromChrome] = child.stdio;
   toChrome.on("error", () => {}); // It is gone already. The call that waits for an answer says so.
 
@@ -139,6 +140,13 @@ export async function open({ width, height, dark = false, slow = false, motion =
       await mouse("mousePressed", x, y, 1);
       for (let i = 1; i <= 8 && (toX !== x || toY !== y); i++) await mouse("mouseMoved", x + ((toX - x) * i) / 8, y + ((toY - y) * i) / 8, 1);
       await mouse("mouseReleased", toX, toY, 0);
+    },
+    /** A finger that goes from one place to another. */
+    async swipe([x, y], [toX, toY]) {
+      const finger = (type, px, py) => tell("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: px, y: py }] });
+      await finger("touchStart", x, y);
+      for (let i = 1; i <= 10; i++) await finger("touchMove", x + ((toX - x) * i) / 10, y + ((toY - y) * i) / 10);
+      await finger("touchEnd");
     },
     cookie: (name, value, url, options = {}) => tell("Network.setCookie", { name, value, url, ...options }),
     /** Problems since the last page load. */

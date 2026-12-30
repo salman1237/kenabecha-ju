@@ -17,7 +17,7 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { reloadConversations, useConversations } from "@/hooks/useConversations";
-import { otherSide, PHOTO_TEXT } from "@/lib/chat";
+import { otherSide, shortWords } from "@/lib/chat";
 import { isOpenChat } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 import type { Conversation } from "@/types/api";
@@ -28,7 +28,7 @@ function Row({ conversation: c, current }: { conversation: Conversation; current
   const { t, fmt } = useLanguage();
   const other = otherSide(c, t);
   const unread = current ? 0 : c.unread_count;
-  const preview = c.last_message_preview === PHOTO_TEXT ? t.inbox.sharedPhoto : c.last_message_preview;
+  const preview = shortWords(c.last_message_preview, t);
   return (
     <Link
       href={`/inbox/${c.id}`}
