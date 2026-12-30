@@ -518,6 +518,16 @@
       "verification": "npm run test -- tests/test_admin_categories.py",
       "state": "passing",
       "evidence": "evidence/F46.log"
+    },
+    {
+      "id": "F47",
+      "requirements": [
+        "FR-16"
+      ],
+      "behavior": "A push to a phone that no longer has the app cleans up after itself and never blocks the database for others",
+      "verification": "npm run test -- tests/test_push_cleanup.py",
+      "state": "passing",
+      "evidence": "evidence/F47.log"
     }
   ]
 }

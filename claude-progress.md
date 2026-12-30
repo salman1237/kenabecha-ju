@@ -28,6 +28,8 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F46: new categories: Toys & Games (Soft Toys, Board Games & Puzzles, Collectibles) and Home Decor under Hostel & Living. One new migration (`52c11b7cdee4`), which also moves four items of the live site. Live since 2026-12-30: the four items lie in their new categories.
 
+- F47: a push to a phone without the app no longer blocks the database. That stopped the chat of the live site on 2026-12-30 from 12:10 UTC.
+
 ## Next steps
 
 1. The redesign is live since 2026-12-28 06:50 UTC (`36999b4` on `main`). Left from `docs/Going_Live.md`: the owner tests by hand, hides the weekly email section and chooses the logo.

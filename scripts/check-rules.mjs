@@ -72,6 +72,12 @@ const LINES = [
   },
   {
     in: /^backend\/app\//,
+    not: /\basyncio\.(run|new_event_loop)\(|run_until_complete\(/,
+    why: "a pooled database connection used from a second event loop keeps its locks, and everybody waits",
+    fix: "make it async, and put only the blocking part into asyncio.to_thread",
+  },
+  {
+    in: /^backend\/app\//,
     not: /\.ilike\((?!.*escape=LIKE_ESCAPE)/,
     except: /core\/search\.py/,
     why: "without the escape, a search for % or _ matches everything",

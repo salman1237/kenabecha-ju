@@ -52,18 +52,27 @@ async def _delete_stale_tokens(tokens: list[str]) -> None:
         await db.commit()
 
 
-def send_push_to_tokens(tokens: list[str], title: str, body: str, link_url: str | None) -> None:
+async def send_push_to_tokens(tokens: list[str], title: str, body: str, link_url: str | None) -> None:
     """Best-effort, fire-and-forget: a failed push means a device misses a
-    notification, never a user-facing error. Kept a plain (non-async)
-    function like `send_email` so Starlette's BackgroundTasks runs it in a
-    thread pool instead of blocking the event loop on firebase-admin's
-    blocking HTTP calls."""
+    notification, never a user-facing error.
+
+    firebase-admin blocks, so sending runs in a thread. The database work
+    stays here, on the loop of the server: a pooled connection belongs to the
+    loop that opened it. Used from another one it goes back into the pool in
+    the middle of a transaction, keeps its locks, and everybody waits."""
     if not tokens:
         return
+    stale_tokens = await asyncio.to_thread(_send_to_tokens, tokens, title, body, link_url)
+    if stale_tokens:
+        await _delete_stale_tokens(stale_tokens)
+
+
+def _send_to_tokens(tokens: list[str], title: str, body: str, link_url: str | None) -> list[str]:
+    """Answers which phones do not have the app any more. Blocking."""
     app = _get_app()
     if app is None:
         logger.info("=== DEV PUSH (no Firebase configured) ===\n%s: %s -> %d device(s)", title, body, len(tokens))
-        return
+        return []
 
     stale_tokens: list[str] = []
     for token in tokens:
@@ -81,8 +90,7 @@ def send_push_to_tokens(tokens: list[str], title: str, body: str, link_url: str 
         except FirebaseError:
             logger.exception("Push send failed for a device token")
 
-    if stale_tokens:
-        asyncio.run(_delete_stale_tokens(stale_tokens))
+    return stale_tokens
 
 
 #: What Google takes in one call.

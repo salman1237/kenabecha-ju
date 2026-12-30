@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_push_cleanup.py
+2026-12-30T12:20:04.769Z  commit bdf5f6c + uncommitted changes
+
+ok    tests      6.9 s
+1 tests passed

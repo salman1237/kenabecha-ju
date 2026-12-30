@@ -19,7 +19,7 @@ Read when: writing any code. ★ = `npm run check` stops you.
 - ★ Settings come from `get_settings()`, never `os.environ`. ★ Times are `datetime.now(UTC)`.
 - An action by staff calls `audit_service.record(...)` before the same `commit`.
 - Never assign a list to a relationship of a saved object (`listing.images = [...]`). Add and delete rows.
-- Everything runs in one async loop: no blocking call inside `async def`.
+- Everything runs in one async loop: no blocking call inside `async def`, and never a second loop (`asyncio.run`) in the app.
 
 ## Database
 
