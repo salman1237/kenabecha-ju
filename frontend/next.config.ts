@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Short enough to say aloud, and what the bar for Android falls back on (lib/phoneApp.ts). Not permanent: a browser
+  // would keep it for ever.
+  async redirects() {
+    return [{ source: "/app", destination: "https://play.google.com/store/apps/details?id=com.kenabechaju.app", permanent: false }];
+  },
   async rewrites() {
     return [{ source: "/media/:path*", destination: `${mediaApiUrl}/media/:path*` }];
   },

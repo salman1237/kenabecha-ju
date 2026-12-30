@@ -55,6 +55,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-19, opened:** the page shows how many opened each one, from the phone or the bell. A person counts once, and so does a phone without a login. Nobody can see who it was.
 - **FR-23, old apps:** in Admin, Navigation, "Phone app", an admin names the oldest version that still works. An older app shows only the way to the new one. Empty means that every version works. It asks first, because it locks people out. The app reads it from `site_info` in `GET /navigation`.
 - **FR-23, links:** on Android, a link to an item, shop, post, profile, chat, notification or dashboard page opens in the phone app when it is installed. The home page and the admin pages stay in the browser. Android reads `/.well-known/assetlinks.json` for it, without a redirect.
+- **FR-23, finding the app:** the home page has a section for it (Admin, Landing page moves, words or hides it), with a code to scan on wide screens. The footer has a badge. On Android a bar offers to open the page in the app, or the store where the app is missing. Not on login pages, forms, the inbox, the dashboard or admin pages. `/app` is the short address of the store page.
 - **FR-21:** `frontend/messages/en.ts` and `frontend/messages/bn.ts` have the same keys, enforced by the compiler.
 
 ## Not part of the product

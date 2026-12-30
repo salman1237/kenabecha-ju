@@ -496,6 +496,17 @@
       "verification": "npm run e2e -- F44",
       "state": "passing",
       "evidence": "evidence/F44.log"
+    },
+    {
+      "id": "F45",
+      "requirements": [
+        "FR-19",
+        "FR-23"
+      ],
+      "behavior": "Visitors find the phone app: a home page section an admin can move or hide, a badge in the footer, and on Android phones a bar that opens the app and stays closed once closed",
+      "verification": "npm run e2e -- F45",
+      "state": "passing",
+      "evidence": "evidence/F45.log"
     }
   ]
 }

@@ -4,6 +4,8 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-30 | The way from the website to the phone app: a home page section, a badge in the footer, and a bar on Android phones that stays closed once closed (a cookie, so the server knows and the page never jumps) | The owner chose all three. iPhones see no bar, because there is no app for them |
+| 2026-12-30 | The bar falls back on `/app`, which leads to the store, not on the store's own address | Chrome hands a store address only to the Play Store app. Where that does not answer, the button did nothing (tried in Chrome on Android) |
 | 2026-12-30 | `frontend/public/.well-known/assetlinks.json` names the phone app and four keys: the three Google Play signs with, and the one of the APK on the release page | Android then opens our links in the app without asking. If one key is missing, links stay in the browser for part of the people |
 | 2026-12-29 | Blocking closes the chat in both directions and says nothing about who did it | Google Play wants it for apps with chat. Who blocks should not have to fear an answer elsewhere |
 | 2026-12-29 | The terms stand next to the Google button on the login page, too | A first login with Google makes an account, and everybody has to agree before they can post |

@@ -33,4 +33,5 @@ export const SECTION_REGISTRY: Record<SectionType, SectionDefinition> = {
   reviews: { fields: ["title", "subtitle"] },
   newsletter: { fields: ["title", "body"] },
   cta: { fields: ["title", "subtitle", "button"] },
+  phone_app: { fields: ["title", "subtitle", "button"] },
 };

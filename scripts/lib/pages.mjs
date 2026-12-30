@@ -71,7 +71,7 @@ export async function visit(site, { ids, people }, jobs, look, browsers = 4) {
   const failures = [];
   const waiting = [...jobs];
   // Jobs for the same screen and person share a browser, so sort them together.
-  const key = ({ who, width, dark, locale }) => [who, width, dark, locale].join();
+  const key = ({ who, width, dark, locale, agent }) => [who, width, dark, locale, agent].join();
   waiting.sort((a, b) => key(a).localeCompare(key(b)));
   const worker = async () => {
     let page;

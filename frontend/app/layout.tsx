@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
 import { preload } from "react-dom";
 
 import "./globals.css";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
+import { AppBar } from "@/components/layout/AppBar";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -18,6 +20,7 @@ import { serverGet } from "@/lib/api/server";
 import type { Locale } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/server";
 import { FALLBACK_NAVIGATION } from "@/lib/navigation";
+import { APP_BAR_COOKIE, appBarLink } from "@/lib/phoneApp";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import type { Navigation } from "@/types/api";
 
@@ -97,6 +100,7 @@ export default async function RootLayout({
   const locale = await getLocale();
   preloadFont(locale);
   const navigation = await loadNavigation();
+  const appBar = (await cookies()).has(APP_BAR_COOKIE) ? null : appBarLink((await headers()).get("user-agent") ?? "");
 
   return (
     <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
@@ -111,6 +115,7 @@ export default async function RootLayout({
                 >
                   <SkipLinkLabel />
                 </a>
+                <AppBar link={appBar} />
                 <AnnouncementBanner />
                 <Navbar />
                 <main id="main-content" tabIndex={-1} className="flex-1 outline-none">

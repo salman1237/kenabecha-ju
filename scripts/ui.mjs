@@ -4,6 +4,7 @@
 //   npm run ui -- /listings /listings/:listing only these
 //   npm run ui -- --dev /listings              against your running `npm run up`, without a build
 // Pictures are saved in runs/ui/ to compare with the approved design.
+import { ANDROID } from "./lib/browser.mjs";
 import { ROUTES, visit, visitorOf } from "./lib/pages.mjs";
 import { stop } from "./lib/run.mjs";
 import { CHECK, DEV, fill, finish, start } from "./lib/site.mjs";
@@ -104,10 +105,14 @@ const add = (route, screen, [rule, what]) => {
 };
 async function inspect() {
   const world = await fill(site);
-  const jobs = routes.flatMap((route) => [
-    { route, who: visitorOf(route), width: 1440 },
-    { route, who: visitorOf(route), width: 1440, dark: true, locale: "bn" },
-  ]);
+  const jobs = routes.flatMap((route) => {
+    // The bar that offers the phone app is only there for Android. The home page stands for all that have it.
+    const agent = route === "/" ? ANDROID : undefined;
+    return [
+      { route, who: visitorOf(route), width: 1440, agent },
+      { route, who: visitorOf(route), width: 1440, dark: true, locale: "bn", agent },
+    ];
+  });
   const broken = await visit(site, world, jobs, async (page, job) => {
     for (const width of [1440, 390]) {
       await page.resize(width);

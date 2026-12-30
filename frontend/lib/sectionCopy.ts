@@ -48,6 +48,8 @@ export function sectionDefaults(type: SectionType, t: Translations): Record<stri
       return { title: t.cta.title, subtitle: t.cta.subtitle, button: t.cta.button };
     case "newsletter":
       return { title: t.newsletter.title, body: t.newsletter.body };
+    case "phone_app":
+      return { title: t.phoneApp.title, subtitle: t.phoneApp.subtitle, button: t.phoneApp.button };
   }
 }
 

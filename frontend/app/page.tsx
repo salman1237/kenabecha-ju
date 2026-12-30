@@ -12,12 +12,13 @@ import type { PageSection, SectionType } from "@/types/api";
  */
 export const dynamic = "force-dynamic";
 
-/** The ten sections of the first migration, for when the API does not answer: an old arrangement beats a blank page. */
+/** The sections as the migrations made them, for when the API does not answer: an old arrangement beats a blank page. */
 const FALLBACK_TYPES: SectionType[] = [
   "hero",
   "stats",
   "top_products",
   "latest_listings",
+  "phone_app",
   "featured_shops",
   "categories",
   "how_it_works",

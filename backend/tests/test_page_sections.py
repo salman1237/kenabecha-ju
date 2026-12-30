@@ -56,6 +56,7 @@ async def test_the_seed_reproduces_the_page_as_it_shipped(client, db):
         "stats",
         "top_products",
         "latest_listings",
+        "phone_app",
         "featured_shops",
         "categories",
         "how_it_works",

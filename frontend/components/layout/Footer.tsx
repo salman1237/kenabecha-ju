@@ -1,7 +1,7 @@
 "use client";
 
 // Lucide has no logos of other companies, so these are the nearest general pictures. Every link says its name.
-import { Briefcase, Camera, Globe, Handshake, Mail, MessageCircle, Send, Video, type LucideIcon } from "lucide-react";
+import { Briefcase, Camera, Globe, Handshake, Mail, MessageCircle, Send, Smartphone, Video, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -11,6 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useNavigation } from "@/context/NavigationContext";
 import { menusAt, navLabel, visibleLinks } from "@/lib/navigation";
+import { PLAY_URL } from "@/lib/phoneApp";
 import { isAuth, isWorkspace } from "@/lib/shell";
 import { toWhatsAppHref } from "@/lib/utils";
 
@@ -74,6 +75,19 @@ export function Footer() {
                 ))}
               </ul>
             )}
+            <a
+              href={PLAY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex min-h-[54px] items-center gap-3 rounded-lg bg-pad2 py-1.5 pr-5 pl-4 transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--on-pad2)]"
+            >
+              <Smartphone className="size-6 shrink-0" aria-hidden="true" />
+              <span className="pt-0.5 leading-[1.25]">
+                <span className="block text-[0.875rem] text-on-pad2">{t.phoneApp.badge}</span>
+                <span className="block font-[580]">{t.phoneApp.store}</span>
+              </span>
+              <span className="sr-only"> ({t.common.newTab})</span>
+            </a>
           </div>
 
           {columns.map(({ column, links }) => (

@@ -8,8 +8,11 @@ import { stop } from "./run.mjs";
 const NAMES = [process.env.CHROME, "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"];
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/** How Chrome on an Android phone names itself. The site offers such a phone its app. */
+export const ANDROID = "Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
+
 /** A browser of its own with one page, because a page in a background tab never draws. */
-export async function open({ width, height, dark = false, slow = false, motion = false }) {
+export async function open({ width, height, dark = false, slow = false, motion = false, agent }) {
   const chrome =
     NAMES.find((name) => name && spawnSync(name, ["--version"]).status === 0) ??
     stop("Chrome was not found", "the browser checks need a real browser", "install Chrome or Chromium, or set CHROME to its path");
@@ -73,6 +76,8 @@ export async function open({ width, height, dark = false, slow = false, motion =
     return tell("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
   };
   await resize(width, height);
+  // As another device names itself, such as an Android phone.
+  if (agent) await tell("Emulation.setUserAgentOverride", { userAgent: agent });
   if (slow) {
     // Lighthouse's "slow 4G" and a cheap phone.
     await tell("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });

@@ -4,6 +4,7 @@
 //   npm run e2e -- F18       only the step of one feature
 //   npm run e2e -- --keep    leaves the site running on http://localhost:3130 to look at it
 import { pickForRope } from "../frontend/lib/rope.ts";
+import { ANDROID } from "./lib/browser.mjs";
 import { compose } from "./lib/docker.mjs";
 import { PAGES, ROUTES, openAs, visit, visitorOf } from "./lib/pages.mjs";
 import { stop } from "./lib/run.mjs";
@@ -835,6 +836,8 @@ if (world) {
 
       await press("Change");
       await says("Change the notification");
+      // The form can be sent once it knows how many people it reaches, as above.
+      await says("1 person in the bell");
       same("the words are there again", await page.evaluate("document.querySelector('#body_bn').value"), "পরের জন্য");
       await page.evaluate("document.querySelector('#title_en').select()");
       await page.type("#title_en", "Better words");
@@ -1037,6 +1040,54 @@ if (world) {
     // Three keys of Google Play, each for other Android versions, and the one of the APK on the release page.
     same("its keys", [keys.length, new Set(keys).size, keys.filter((k) => !/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(k))], [4, 4, []]);
   }, { id: "F44" });
+
+  await step("visitors find the phone app: on the home page, in the footer, and in a bar on Android phones", async () => {
+    const store = "https://play.google.com/store/apps/details?id=com.kenabechaju.app";
+    const inFacebook = "Mozilla/5.0 (Linux; Android 16; SM-A155F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 [FBAN/FB4A]";
+    const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1";
+    const html = async (path, agent, cookie = "locale=en") => (await fetch(CHECK.web + path, { headers: { "user-agent": agent, cookie } })).text();
+    const bar = (page) => page.match(/<a[^>]*data-app-bar[^>]*>/)?.[0].match(/href="([^"]*)"/)[1].replaceAll("&amp;", "&") ?? null;
+    const opens = (path) => `intent://kenabechaju.com${path}#Intent;scheme=https;package=com.kenabechaju.app;S.browser_fallback_url=${encodeURIComponent(`${CHECK.web}/app`)};end`;
+    const short = await fetch(`${CHECK.web}/app`, { redirect: "manual" });
+    same("the short address", [short.status, short.headers.get("location")], [307, store]);
+
+    // All of it is there before any JavaScript, so nothing jumps.
+    same("on Android an item opens in the app", bar(await html(`/listings/${ids.listing}`, ANDROID)), opens(`/listings/${ids.listing}`));
+    same("the app has no link to its home, so Browse opens", bar(await html("/", ANDROID)), opens("/listings"));
+    same("inside another app only the store works", bar(await html("/", inFacebook)), store);
+    for (const [what, page] of [["an iPhone", html("/", iphone)], ["a computer", html("/", "Mozilla/5.0 (X11; Linux x86_64) Chrome/143.0.0.0")], ["the login page", html("/login", ANDROID)], ["somebody who closed it", html("/", ANDROID, "locale=en; app-bar=closed")]])
+      same(`no bar for ${what}`, bar(await page), null);
+
+    for (const locale of ["en", "bn"]) {
+      const page = await openAs(CHECK, null, { width: 390, locale, agent: ANDROID });
+      try {
+        await page.go(CHECK.web);
+        same(`links to the store, ${locale}`, await page.evaluate(`['main', 'footer'].map((part) => document.querySelectorAll(part + ' a[href="${store}"]').length)`), [1, 1]);
+        await page.evaluate("document.querySelector('[data-app-bar]').parentElement.querySelector('button').click()");
+        await page.until("!document.querySelector('[data-app-bar]')", "the bar to close");
+        await page.go(`${CHECK.web}/shops`);
+        same("it stays closed on the next page", await page.evaluate("!!document.querySelector('[data-app-bar]')"), false);
+        same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+      } finally {
+        await page.close();
+      }
+    }
+
+    const token = { token: admin };
+    const section = (await call("GET", "/admin/sections", token)).find((s) => s.section_type === "phone_app");
+    const page = await openAs(CHECK, null, { width: 1280 });
+    try {
+      await call("PATCH", `/admin/sections/${section.id}`, { ...token, body: { settings: { title: { en: "Our app is here" } } } });
+      await page.go(CHECK.web);
+      same("an admin's own words, and the code to scan", await page.evaluate(`[document.querySelector('main').innerText.includes("Our app is here"), document.querySelector('main img[src*="play-code"]')?.checkVisibility()]`), [true, true]);
+      await call("PATCH", `/admin/sections/${section.id}`, { ...token, body: { is_active: false, settings: {} } });
+      await page.go(CHECK.web);
+      same("hidden by an admin", await page.evaluate(`document.querySelectorAll('main a[href="${store}"]').length`), 0);
+    } finally {
+      await page.close();
+      await call("PATCH", `/admin/sections/${section.id}`, { ...token, body: { is_active: true, settings: {} } });
+    }
+  }, { id: "F45" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

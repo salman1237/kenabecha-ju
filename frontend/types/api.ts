@@ -483,7 +483,8 @@ export type SectionType =
   | "how_it_works"
   | "reviews"
   | "cta"
-  | "newsletter";
+  | "newsletter"
+  | "phone_app";
 
 export interface PageSection {
   id: string;

@@ -31,6 +31,7 @@ class SectionType(str, enum.Enum):
     reviews = "reviews"
     cta = "cta"
     newsletter = "newsletter"
+    phone_app = "phone_app"
 
 
 class PageSection(UUIDPKMixin, TimestampMixin, Base):

@@ -122,6 +122,10 @@ Names, numbers and drawings in the screens are samples. Real photos take the pla
 
 Inter next to Noto Sans Bengali, an emerald gradient on everything, emoji as icons, 9 to 11 px labels, 20 to 36 px controls, controls that only appear when a mouse passes over them, four different page widths.
 
+## The phone app on the website
+
+`PhoneAppSection` on the home page, the badge in `Footer`, and `AppBar` above the header on Android (64 px high, one line and a quieter one, "Open" in `ink`, because the pink button belongs to the page). Our own button and words, not Google's badge picture. The pictures in `frontend/public/phone-app` are real screens of the app, in both languages, cut out of the store pictures. Make them again when the app's home changes.
+
 ## The rope on the home page
 
 `frontend/lib/rope.ts` chooses what hangs there, at most ten things with a photo: first everything an admin marked as "Top", then the newest, at most two of each shop or person and those not side by side. Categories fill the free places. On a phone it is the first thing people see, so the subtitle is only on wide screens and the "Ask" button comes after the first screen.

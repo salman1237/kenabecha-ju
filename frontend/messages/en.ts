@@ -666,6 +666,23 @@ export const en = {
     hint: "Your report goes to the admins of KenaBecha. We do not tell the other person who sent it.",
     note: "What happened?",
   },
+  phoneApp: {
+    label: "The phone app",
+    title: "KenaBecha, now as an app",
+    subtitle: "Free for Android phones, in English and Bangla.",
+    button: "Get it on Google Play",
+    reasonPush: "Your phone tells you when somebody writes",
+    reasonSell: "Take a photo and sell it right away",
+    reasonOffline: "What you have opened stays readable offline",
+    scan: "Scan it with your phone",
+    codeLabel: "QR code of the app on Google Play",
+    badge: "Get the app on",
+    store: "Google Play",
+    better: "Better in the app",
+    free: "Free on Google Play",
+    open: "Open",
+    close: "Close, and do not show it again",
+  },
   newsletter: {
     title: "Never miss a good deal",
     body: "A short weekly email with the best new listings on campus. No spam, unsubscribe anytime.",
@@ -1508,6 +1525,10 @@ export const en = {
     cta: {
       label: "Sell an item",
       hint: "The last call, for people who are not logged in",
+    },
+    phone_app: {
+      label: "Phone app",
+      hint: "The way to Google Play, with a code to scan",
     },
   },
   homeFields: {

@@ -5,6 +5,7 @@ import { CtaSection } from "@/components/home/sections/CtaSection";
 import { HeroSection } from "@/components/home/sections/HeroSection";
 import { ListingsSection } from "@/components/home/sections/ListingsSection";
 import { NewsletterSection } from "@/components/home/sections/NewsletterSection";
+import { PhoneAppSection } from "@/components/home/sections/PhoneAppSection";
 import { ReviewsSection } from "@/components/home/sections/ReviewsSection";
 import { ShopsSection } from "@/components/home/sections/ShopsSection";
 import { StatsSection } from "@/components/home/sections/StatsSection";
@@ -25,6 +26,7 @@ const SECTIONS: Record<SectionType, (props: SectionProps) => ReactNode | Promise
   reviews: ReviewsSection,
   cta: CtaSection,
   newsletter: NewsletterSection,
+  phone_app: PhoneAppSection,
 };
 
 /**

@@ -24,6 +24,8 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F44: Android opens links to the website in the phone app (`/.well-known/assetlinks.json`). No migration. Live since 2026-12-30.
 
+- F45: the website shows the phone app: home page section, footer badge, bar on Android phones, `/app`. One new migration (`e14522b34063`). Live since 2026-12-30. "Open" was tried in Chrome on an emulator, with and without the app.
+
 ## Next steps
 
 1. The redesign is live since 2026-12-28 06:50 UTC (`36999b4` on `main`). Left from `docs/Going_Live.md`: the owner tests by hand, hides the weekly email section and chooses the logo.

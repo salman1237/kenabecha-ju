@@ -979,6 +979,7 @@ SectionType = hero
 SectionType = how_it_works
 SectionType = latest_listings
 SectionType = newsletter
+SectionType = phone_app
 SectionType = reviews
 SectionType = stats
 SectionType = top_products
