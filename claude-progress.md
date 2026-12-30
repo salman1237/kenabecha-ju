@@ -26,7 +26,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F45: the website shows the phone app: home page section, footer badge, bar on Android phones, `/app`. One new migration (`e14522b34063`). Live since 2026-12-30. "Open" was tried in Chrome on an emulator, with and without the app.
 
-- F46: new categories: Toys & Games (Soft Toys, Board Games & Puzzles, Collectibles) and Home Decor under Hostel & Living. One new migration (`52c11b7cdee4`), which also moves four items of the live site. Tried forward and back on a copy of the backup of 2026-12-30. Not live yet.
+- F46: new categories: Toys & Games (Soft Toys, Board Games & Puzzles, Collectibles) and Home Decor under Hostel & Living. One new migration (`52c11b7cdee4`), which also moves four items of the live site. Live since 2026-12-30: the four items lie in their new categories.
 
 ## Next steps
 
