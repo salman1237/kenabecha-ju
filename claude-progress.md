@@ -32,7 +32,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F48: links of shops. Old ones keep working after a new name, a Bangla name gives a readable one. One new migration (`f81320084215`), which moves স্বরূপ from `/shops/shop` to `/shops/sworup`. Tried on a copy of the live data. Live since 2026-12-30.
 
-- F49, F50: answering a message by pulling it, and voice messages, in the chat of the website. One new migration (`a865d37f8f73`), three new fields in a message (`reply_to`, `audio_url`, `audio_seconds`) and `POST /conversations/{id}/voice`. Not live yet. Recording was tried with the made-up microphone of Chrome: a real phone and Safari were not.
+- F49, F50: answering a message by pulling it, and voice messages, in the chat of the website. One new migration (`a865d37f8f73`), three new fields in a message (`reply_to`, `audio_url`, `audio_seconds`) and `POST /conversations/{id}/voice`. Live since 2026-12-30 13:09 UTC. Recording was tried with the made-up microphone of Chrome, and with the phone app on an emulator: a browser on a real phone and Safari were not.
 
 ## Next steps
 
