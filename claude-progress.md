@@ -2,7 +2,7 @@
 
 Read at the start of a session, update at the end. Write only what you verified.
 
-## Current state (2026-12-28)
+## Current state (2026-12-30)
 
 - The redesign is finished: F21 to F33 are passing. All 40 pages are green in `npm run ui` (phone, desktop, dark, Bangla, on production images).
 - The old look is gone: old colour names, unused parts, `motion`, `dompurify`, `tw-animate-css`, 81 unused texts, all frozen lint findings.
@@ -21,6 +21,8 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F41: notifications go out at a chosen time, and can be changed or cancelled until then. F42: the page counts who opened them. One new migration (`a242024cce94`). Live since 2026-12-29. One planned for the owner alone went out 14 seconds after its time, reached the phone, and was counted when it was touched.
 
 - F43: people can block each other (chat, profile, Settings). One new migration (`c50f3dab48fd`). Live since 2026-12-29. The app needs it for A59, and the Play Store for its review.
+
+- F44: Android opens links to the website in the phone app (`/.well-known/assetlinks.json`). No migration. Live since 2026-12-30.
 
 ## Next steps
 

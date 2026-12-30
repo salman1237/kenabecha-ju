@@ -54,6 +54,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-19, planned notifications:** it goes out now, or at a time within the next 60 days, in Bangladesh time. While it waits it can be changed or cancelled. When its time comes it is not sent if the item or shop is gone, the person or the writer is no longer there, or the server was away for more than an hour. The page says why. The three a day count in any 24 hours, waiting ones included.
 - **FR-19, opened:** the page shows how many opened each one, from the phone or the bell. A person counts once, and so does a phone without a login. Nobody can see who it was.
 - **FR-23, old apps:** in Admin, Navigation, "Phone app", an admin names the oldest version that still works. An older app shows only the way to the new one. Empty means that every version works. It asks first, because it locks people out. The app reads it from `site_info` in `GET /navigation`.
+- **FR-23, links:** on Android, a link to an item, shop, post, profile, chat, notification or dashboard page opens in the phone app when it is installed. The home page and the admin pages stay in the browser. Android reads `/.well-known/assetlinks.json` for it, without a redirect.
 - **FR-21:** `frontend/messages/en.ts` and `frontend/messages/bn.ts` have the same keys, enforced by the compiler.
 
 ## Not part of the product

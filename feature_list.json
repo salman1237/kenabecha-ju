@@ -486,6 +486,16 @@
       "verification": "npm run test -- tests/test_blocking.py",
       "state": "passing",
       "evidence": "evidence/F43.log"
+    },
+    {
+      "id": "F44",
+      "requirements": [
+        "FR-23"
+      ],
+      "behavior": "A link to the website opens its page in the phone app, without a question, for people who have the app",
+      "verification": "npm run e2e -- F44",
+      "state": "passing",
+      "evidence": "evidence/F44.log"
     }
   ]
 }

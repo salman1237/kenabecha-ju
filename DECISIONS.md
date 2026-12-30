@@ -4,6 +4,7 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-30 | `frontend/public/.well-known/assetlinks.json` names the phone app and four keys: the three Google Play signs with, and the one of the APK on the release page | Android then opens our links in the app without asking. If one key is missing, links stay in the browser for part of the people |
 | 2026-12-29 | Blocking closes the chat in both directions and says nothing about who did it | Google Play wants it for apps with chat. Who blocks should not have to fear an answer elsewhere |
 | 2026-12-29 | The terms stand next to the Google button on the login page, too | A first login with Google makes an account, and everybody has to agree before they can post |
 | 2026-12-29 | Planned notifications are sent by a loop inside every server process, which looks each 15 seconds. The row is locked, and marked in the same transaction | No queue and no cron on the server. Four processes look, one gets it, and a restart loses nothing |

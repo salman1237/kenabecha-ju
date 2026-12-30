@@ -1026,6 +1026,17 @@ if (world) {
     const photo = await fetch(`${CHECK.web}/_next/image?w=1080&q=75&url=${encodeURIComponent(images[0].image_url)}`);
     same("a photo without the public address", [photo.status, photo.headers.get("content-type").split("/")[0]], [200, "image"]);
   }, { id: "F18" });
+
+  await step("Android finds the phone app it may open links with", async () => {
+    // Android reads this once, when the app is installed. It follows no redirect and wants JSON.
+    const answer = await fetch(`${CHECK.web}/.well-known/assetlinks.json`, { redirect: "manual" });
+    same("the file", [answer.status, answer.headers.get("content-type").split(";")[0]], [200, "application/json"]);
+    const [{ relation, target }, ...more] = await answer.json();
+    same("which app", [relation, target.namespace, target.package_name, more], [["delegate_permission/common.handle_all_urls"], "android_app", "com.kenabechaju.app", []]);
+    const keys = target.sha256_cert_fingerprints;
+    // Three keys of Google Play, each for other Android versions, and the one of the APK on the release page.
+    same("its keys", [keys.length, new Set(keys).size, keys.filter((k) => !/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(k))], [4, 4, []]);
+  }, { id: "F44" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

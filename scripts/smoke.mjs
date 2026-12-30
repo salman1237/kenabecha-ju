@@ -23,6 +23,7 @@ async function check(name, path, wanted) {
 await check("the API answers and reaches its database", `${api}/health`, (r) => r.ok);
 await check("the home page renders", site, async (r) => r.ok && /KenaBecha/.test(await r.text()));
 await check("the sitemap uses this address", `${site}/sitemap.xml`, async (r) => r.ok && (await r.text()).includes(`<loc>${site}`));
+await check("links may open the phone app", `${site}/.well-known/assetlinks.json`, async (r) => r.ok && !r.redirected && (await r.json())[0].target.package_name === "com.kenabechaju.app");
 const items = await check("listings can be browsed", `${api}/listings?limit=1`, async (r) => r.ok && (await r.json()).items);
 if (items?.length) {
   await check("a listing page renders", `${site}/listings/${items[0].id}`, (r) => r.ok);

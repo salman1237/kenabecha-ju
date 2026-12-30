@@ -1,0 +1,17 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.kenabechaju.app",
+      "sha256_cert_fingerprints": [
+        "21:10:0F:DE:A6:21:11:23:70:2A:C6:D2:2E:B0:09:37:A1:B5:90:3B:10:51:5B:2F:9B:BA:4E:1F:30:22:F3:AB",
+        "24:5B:18:78:35:08:9B:64:1D:2F:3E:DE:83:69:91:62:D1:8E:2B:FC:40:A2:0E:09:EC:8F:D5:09:89:56:E6:CB",
+        "A9:ED:17:BB:26:D2:88:5C:FB:EA:73:20:AA:E8:9D:1F:29:E6:DE:21:6E:8B:7C:F7:2A:2F:9B:31:B9:B2:17:6E",
+        "16:FC:9B:86:14:DB:DF:5E:56:10:51:22:21:0A:C8:61:E7:C1:5F:53:CC:1A:44:21:91:A0:97:BF:E0:66:5B:3C"
+      ]
+    }
+  }
+]
