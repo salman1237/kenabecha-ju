@@ -91,6 +91,7 @@ BroadcastList.left_today integer required
 BroadcastList.total integer required
 BroadcastList.waiting list of BroadcastOut
 BroadcastOut.audience BroadcastAudience required
+BroadcastOut.automatic boolean
 BroadcastOut.body_bn string required
 BroadcastOut.body_en string required
 BroadcastOut.created_at date-time required

@@ -53,7 +53,8 @@ function OnThePhone({ title, body, image }: { title: string; body: string; image
 }
 
 const targetOf = (b?: Broadcast): Target | null =>
-  b?.link_kind && b.link_id ? { kind: b.link_kind, id: b.link_id, name: b.link_label ?? "", image: null } : null;
+  // What the site wrote about a post is never changed here.
+  b?.link_kind && b.link_kind !== "post" && b.link_id ? { kind: b.link_kind, id: b.link_id, name: b.link_label ?? "", image: null } : null;
 
 /** Writes a new one, or changes one that waits. Give it a `key` per message, so that it starts with the right words. */
 export function BroadcastForm({
@@ -75,7 +76,7 @@ export function BroadcastForm({
       : NOTHING,
   );
   const [image, setImage] = useState(waiting?.image_url ?? null);
-  const [opens, setOpens] = useState<TargetKind | null>(waiting?.link_kind ?? null);
+  const [opens, setOpens] = useState<TargetKind | null>(targetOf(waiting)?.kind ?? null);
   const [target, setTarget] = useState(targetOf(waiting));
   const [audience, setAudience] = useState<BroadcastAudience>(waiting?.audience ?? "everybody");
   const [email, setEmail] = useState(waiting?.person_email ?? "");

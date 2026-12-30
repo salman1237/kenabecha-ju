@@ -77,16 +77,19 @@ function Waiting({ one, onChange, onCancelled }: { one: Broadcast; onChange: () 
         <p className="mt-1.5 flex items-center gap-2 font-medium">
           <CalendarClock className="size-[18px] shrink-0 text-ink2" aria-hidden="true" />
           <span>
-            {one.send_at && fmt.campusTime(one.send_at)} · {who(one)}
+            {/* How many people it reaches is only known when it goes out. */}
+            {one.send_at && fmt.campusTime(one.send_at)} · {one.automatic ? t.broadcasts.automatic : who(one)}
           </span>
         </p>
       }
     >
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={onChange}>
-          <Pencil aria-hidden="true" />
-          {t.broadcasts.changeIt}
-        </Button>
+        {!one.automatic && (
+          <Button variant="outline" size="sm" onClick={onChange}>
+            <Pencil aria-hidden="true" />
+            {t.broadcasts.changeIt}
+          </Button>
+        )}
         <ConfirmButton
           size="sm"
           title={t.broadcasts.cancelQuestion.replace("{title}", locale === "bn" ? one.title_bn : one.title_en)}
@@ -122,7 +125,7 @@ function Sent({ one }: { one: Broadcast }) {
         <p className="mt-1 text-sm wrap-break-word text-ink2">
           {[
             fmt.campusTime(one.started_at ?? one.created_at),
-            one.sender_email && t.broadcasts.by.replace("{name}", one.sender_email),
+            one.automatic ? t.broadcasts.automatic : one.sender_email && t.broadcasts.by.replace("{name}", one.sender_email),
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -190,6 +193,7 @@ export function BroadcastsAdmin() {
             <h2 id="waiting" className="t-h2 mb-5">
               {t.broadcasts.waiting}
             </h2>
+            {now.waiting.some((one) => one.automatic) && <p className="-mt-3 mb-5 text-ink2">{t.broadcasts.automaticHint}</p>}
             <ul>
               {now.waiting.map((one) => (
                 <Waiting

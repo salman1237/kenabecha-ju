@@ -34,6 +34,8 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F49, F50: answering a message by pulling it, and voice messages, in the chat of the website. One new migration (`a865d37f8f73`), three new fields in a message (`reply_to`, `audio_url`, `audio_seconds`) and `POST /conversations/{id}/voice`. Live since 2026-12-30 13:09 UTC. Recording was tried with the made-up microphone of Chrome, and with the phone app on an emulator: a browser on a real phone and Safari were not.
 
+- F51: everybody gets a notification about a new shop (after 30 minutes) and an approved post. One new migration (`bb5ded209e17`). Live since 2026-12-30.
+
 ## Next steps
 
 1. The redesign is live since 2026-12-28 06:50 UTC (`36999b4` on `main`). Left from `docs/Going_Live.md`: the owner tests by hand, hides the weekly email section and chooses the logo.

@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text, column
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text, column, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -20,7 +20,7 @@ class BroadcastAudience(str, enum.Enum):
 
 
 class Broadcast(UUIDPKMixin, CreatedAtMixin, Base):
-    """A message that an admin sent to many people at once."""
+    """A message to many people at once: written by an admin, or by the site about something new."""
 
     __tablename__ = "broadcasts"
     __table_args__ = (
@@ -30,6 +30,8 @@ class Broadcast(UUIDPKMixin, CreatedAtMixin, Base):
 
     #: Chosen by the page before sending, so that a second press or a retry finds the first one.
     key: Mapped[uuid.UUID] = mapped_column(unique=True, nullable=False)
+    #: The site wrote it (announce_service). It has no sender and does not count as one of the day.
+    automatic: Mapped[bool] = mapped_column(nullable=False, default=False, server_default=false())
     sender_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     audience: Mapped[BroadcastAudience] = mapped_column(
         Enum(BroadcastAudience, name="broadcast_audience"), nullable=False

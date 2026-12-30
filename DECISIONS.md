@@ -4,6 +4,8 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-30 | A new shop is announced half an hour after it opened, not at once | Nobody approves shops, so anybody could write to every phone. An admin can cancel it in that time, and the shop has a logo by then. Posts are approved by staff, so they go out at once |
+| 2026-12-30 | What the site announces is a row in `broadcasts` (`automatic`), with the id of the shop or post as its key | Same clock, same list, same count of who opened it, and never twice |
 | 2026-12-30 | Voice messages are kept as the phone or browser recorded them. Browsers are asked for AAC first | Every phone plays AAC. Turning files into one format would need ffmpeg on the server, which doubles the image |
 | 2026-12-30 | A tap starts a recording and a tap sends it. Nobody has to hold a button | Holding is hard on a computer, for a screen reader, and for a long message |
 | 2026-12-30 | A shop keeps every link it ever had (`shop_old_slugs`), and no other shop can get one of them. The website sends people on with a redirect that is not permanent | Links are shared in Facebook groups. The first name may come back, and a browser would remember a permanent redirect |

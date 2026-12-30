@@ -53,8 +53,10 @@ class BroadcastOut(BaseModel):
     delivered: int
     state: Literal["waiting", "sending", "sent", "stopped", "skipped"]
     #: What `link` was, to fill the form again.
-    link_kind: Literal["shop", "listing"] | None = None
+    link_kind: Literal["shop", "listing", "post"] | None = None
     link_id: uuid.UUID | None = None
+    #: The site wrote it by itself, about a new shop or post.
+    automatic: bool = False
     send_at: datetime | None = None
     started_at: datetime | None = None
     skipped: Literal["link_gone", "person_gone", "sender_gone", "too_late"] | None = None

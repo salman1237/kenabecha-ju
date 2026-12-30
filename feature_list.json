@@ -559,6 +559,16 @@
       "verification": "npm run e2e -- F50",
       "state": "passing",
       "evidence": "evidence/F50.log"
+    },
+    {
+      "id": "F51",
+      "requirements": [
+        "FR-19"
+      ],
+      "behavior": "Everybody hears of a new shop and of a new post: in the bell and on their phones",
+      "verification": "npm run test -- tests/test_announcements.py && npm run e2e -- F51",
+      "state": "passing",
+      "evidence": "evidence/F51.log"
     }
   ]
 }

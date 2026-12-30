@@ -439,8 +439,10 @@ export interface Broadcast {
   /** How many phones Google took it for. */
   delivered: number;
   state: "waiting" | "sending" | "sent" | "stopped" | "skipped";
-  link_kind: "shop" | "listing" | null;
+  link_kind: "shop" | "listing" | "post" | null;
   link_id: string | null;
+  /** The site wrote it by itself, about a new shop or post. */
+  automatic: boolean;
   /** Null: it went out at once. */
   send_at: string | null;
   /** Null: it still waits. */

@@ -22,7 +22,7 @@ from app.models.shop import Shop
 from app.models.user import User, UserRole
 from app.schemas.broadcast import BroadcastIn, BroadcastLinkIn, BroadcastOut, BroadcastReach, BroadcastTestOut, BroadcastWords
 from app.schemas.notification import NotificationOut
-from app.services import audit_service, listing_service, push_service
+from app.services import announce_service, audit_service, listing_service, push_service
 from app.websocket.manager import manager
 
 logger = logging.getLogger(__name__)
@@ -42,8 +42,13 @@ LOOK_EVERY = 15
 _ONE_AT_A_TIME = 4013
 
 
-def _people(audience: BroadcastAudience, person: User | None) -> Select[tuple[uuid.UUID]]:
+def _people(
+    audience: BroadcastAudience, person: User | None, but: Select[tuple[uuid.UUID]] | None = None
+) -> Select[tuple[uuid.UUID]]:
+    """`but` are people who know it already."""
     here = select(User.id).where(User.is_active.is_(True), User.deleted_at.is_(None), User.is_verified.is_(True))
+    if but is not None:
+        here = here.where(User.id.not_in(but))
     if audience == BroadcastAudience.shop_owners:
         return here.where(
             User.id.in_(select(Shop.owner_id).where(Shop.is_active.is_(True), Shop.deleted_at.is_(None)))
@@ -53,9 +58,14 @@ def _people(audience: BroadcastAudience, person: User | None) -> Select[tuple[uu
     return here
 
 
-async def _phones(db: AsyncSession, audience: BroadcastAudience, person: User | None) -> list[DeviceToken]:
+async def _phones(
+    db: AsyncSession,
+    audience: BroadcastAudience,
+    person: User | None,
+    but: Select[tuple[uuid.UUID]] | None = None,
+) -> list[DeviceToken]:
     """Phones that want news. One without a login belongs to no group, so only a message to everybody reaches it."""
-    whose = DeviceToken.user_id.in_(_people(audience, person))
+    whose = DeviceToken.user_id.in_(_people(audience, person, but))
     if audience == BroadcastAudience.everybody:
         whose = or_(whose, DeviceToken.user_id.is_(None))
     return list((await db.execute(select(DeviceToken).where(DeviceToken.news.is_(True), whose))).scalars().all())
@@ -111,6 +121,7 @@ async def _group_times(db: AsyncSession, but: uuid.UUID | None = None) -> list[d
         select(at).where(
             at > datetime.now(UTC) - DAY,
             Broadcast.audience != BroadcastAudience.person,
+            Broadcast.automatic.is_(False),
             Broadcast.skipped.is_(None),
             Broadcast.id != (but or uuid.uuid4()),
         )
@@ -164,6 +175,8 @@ async def _fill(db: AsyncSession, broadcast: Broadcast, payload: BroadcastIn, *,
     broadcast.link_kind = payload.link.kind if payload.link else None
     broadcast.link_id = payload.link.id if payload.link else None
     broadcast.sender_id = actor.id
+    # Changed by a person, it is theirs.
+    broadcast.automatic = False
     broadcast.audience = payload.audience
     broadcast.person_id = person.id if person else None
     for field in ("title_en", "title_bn", "body_en", "body_bn", "image_url", "send_at"):
@@ -172,9 +185,10 @@ async def _fill(db: AsyncSession, broadcast: Broadcast, payload: BroadcastIn, *,
 
 
 async def _count(db: AsyncSession, broadcast: Broadcast, person: User | None) -> list[uuid.UUID]:
-    people = list((await db.execute(_people(broadcast.audience, person))).scalars().all())
+    know = announce_service.who_knows(broadcast)
+    people = list((await db.execute(_people(broadcast.audience, person, know))).scalars().all())
     broadcast.people = len(people)
-    broadcast.phones = len(await _phones(db, broadcast.audience, person))
+    broadcast.phones = len(await _phones(db, broadcast.audience, person, know))
     return people
 
 
@@ -193,7 +207,7 @@ def _audit(db: AsyncSession, broadcast: Broadcast, action: str, actor: User) -> 
     )
 
 
-async def _start(db: AsyncSession, broadcast: Broadcast, *, actor: User) -> list[Notification]:
+async def _start(db: AsyncSession, broadcast: Broadcast, *, actor: User | None) -> list[Notification]:
     """Puts it into every bell and marks it as on its way. The phones follow in `deliver`, after the commit."""
     person = await db.get(User, broadcast.person_id) if broadcast.person_id else None
     people = await _count(db, broadcast, person)
@@ -214,7 +228,8 @@ async def _start(db: AsyncSession, broadcast: Broadcast, *, actor: User) -> list
         for user_id in people
     ]
     db.add_all(rows)
-    _audit(db, broadcast, AuditAction.BROADCAST_SENT, actor)
+    if actor is not None:
+        _audit(db, broadcast, AuditAction.BROADCAST_SENT, actor)
     return rows
 
 
@@ -277,7 +292,13 @@ async def cancel(db: AsyncSession, broadcast_id: uuid.UUID, *, actor: User) -> N
 
 async def _why_not(db: AsyncSession, broadcast: Broadcast, sender: User | None) -> str | None:
     """What changed since it was written, so that it must not go out."""
-    if broadcast.send_at is not None and datetime.now(UTC) - broadcast.send_at > TOO_LATE:
+    late = datetime.now(UTC) - broadcast.send_at if broadcast.send_at is not None else timedelta()
+    if broadcast.automatic:
+        # A new shop is still new some hours later.
+        if late > DAY:
+            return "too_late"
+        return None if await announce_service.refresh(db, broadcast) else "link_gone"
+    if late > TOO_LATE:
         return "too_late"
     if sender is None or not sender.is_active or sender.role != UserRole.admin:
         return "sender_gone"
@@ -312,7 +333,7 @@ async def send_due() -> int:
             sender = await db.get(User, broadcast.sender_id) if broadcast.sender_id else None
             broadcast.skipped = await _why_not(db, broadcast, sender)
             rows = []
-            if broadcast.skipped or sender is None:
+            if broadcast.skipped:
                 broadcast.started_at = datetime.now(UTC)
             else:
                 rows = await _start(db, broadcast, actor=sender)
@@ -341,7 +362,10 @@ async def deliver(broadcast_id: uuid.UUID, rows: list[Notification]) -> None:
         if broadcast is None:
             return
         person = await db.get(User, broadcast.person_id) if broadcast.person_id else None
-        phones = [(p.fcm_token, p.language) for p in await _phones(db, broadcast.audience, person)]
+        phones = [
+            (p.fcm_token, p.language)
+            for p in await _phones(db, broadcast.audience, person, announce_service.who_knows(broadcast))
+        ]
         news = _news(broadcast, broadcast.link_url, str(broadcast.id))
         # Sending can take a while, and a connection to the database is not needed for it.
         await db.commit()
@@ -414,7 +438,7 @@ def _state(b: Broadcast) -> str:
 def as_out(b: Broadcast, opened: int = 0) -> BroadcastOut:
     same = (
         "id created_at audience title_en title_bn body_en body_bn image_url link_url link_label link_kind link_id "
-        "people phones delivered send_at started_at skipped"
+        "people phones delivered send_at started_at skipped automatic"
     )
     return BroadcastOut(
         **{field: getattr(b, field) for field in same.split()},

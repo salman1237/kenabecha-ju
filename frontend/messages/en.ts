@@ -1404,6 +1404,8 @@ export const en = {
     scheduleQuestion: "Send it to {who} later?",
     scheduleBody: "“{title}” goes out on {time}. You can change or cancel it until then.",
     waiting: "Waiting",
+    automatic: "Written by the site",
+    automaticHint: "A new shop is announced to everybody half an hour after it opened, and a new post when it is approved, between 9 in the morning and 10 at night. Cancel here what should not go out.",
     changeIt: "Change",
     changing: "Change the notification",
     stopChanging: "Leave it as it was",

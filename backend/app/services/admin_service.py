@@ -20,7 +20,7 @@ from app.models.shop import Shop
 from app.models.user import User, UserRole
 from app.schemas.admin import AdminStatsOut
 from app.models.audit import AuditAction
-from app.services import audit_service, auth_service, category_service, notification_service
+from app.services import announce_service, audit_service, auth_service, category_service, notification_service
 
 settings = get_settings()
 
@@ -487,6 +487,7 @@ async def admin_approve_post(
                 related_shop_id=post.shop_id,
             )
 
+        await announce_service.new_post(db, post)
         audit_service.record(
             db,
             actor=actor,

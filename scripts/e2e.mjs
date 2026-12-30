@@ -764,7 +764,7 @@ if (world) {
     const says = (text) => page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
     const press = (text, where = "main") =>
       page.evaluate(`[...document.querySelectorAll('${where} button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(text)})).click()`);
-    const bell = async () => (await call("GET", "/notifications", { token: buyer })).items.filter((n) => n.type === "announcement");
+    const bell = async () => (await call("GET", "/notifications", { token: buyer })).items.filter((n) => n.title === "Sale today");
     let reader;
     try {
       // A phone with the app on it where nobody is logged in.
@@ -813,7 +813,11 @@ if (world) {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, ${JSON.stringify(new Date(Date.now() + ms + 6 * 3600_000).toISOString().slice(0, 16))});
       field.dispatchEvent(new Event("input", { bubbles: true }));
     })()`);
-    const list = () => call("GET", "/admin/broadcasts", { token: admin });
+    // Without what the site wrote itself about the shop and the post of the journey (F51).
+    const list = async () => {
+      const { items, waiting } = await call("GET", "/admin/broadcasts", { token: admin });
+      return { items: items.filter((b) => !b.automatic), waiting: waiting.filter((b) => !b.automatic) };
+    };
     let reader;
     try {
       await page.go(`${CHECK.web}/admin/notifications`);
@@ -831,7 +835,7 @@ if (world) {
       await submit();
       await says("Send it to Shop owners later?");
       await press("Schedule", "[role=alertdialog]");
-      await page.until("!!document.querySelector('#waiting')", "the list of what waits");
+      await page.until("document.querySelector('#waiting')?.closest('section').innerText.includes('Planned words')", "the list of what waits");
       same("waiting", (await list()).waiting.map((w) => w.title_en), ["Planned words"]);
 
       await press("Change");
@@ -1195,6 +1199,30 @@ if (world) {
       await Promise.all([phone.close(), computer.close()]);
     }
   }, { id: "F50" });
+
+  await step("a new shop waits in Admin to be told to everybody, and an admin can stop it", async () => {
+    const shop = await call("POST", "/shops", { token: seller, body: { shop_name: "Pocket Bakery", description: "Cakes", shop_type: "Food" } });
+    const about = async () => (await call("GET", "/admin/broadcasts", { token: admin })).waiting.find((b) => b.link_id === shop.id);
+    same("it waits", [(await about()).title_en, (await about()).automatic], ["New shop: Pocket Bakery", true]);
+    const page = await openAs(CHECK, people.admin, { width: 390, locale: "bn" });
+    const row = "[...document.querySelectorAll('#waiting ~ ul > li')].find((li) => li.innerText.includes('Pocket Bakery'))";
+    try {
+      await page.go(`${CHECK.web}/admin/notifications`);
+      await page.until(`!!${row}`, "the shop in the list");
+      same("who wrote it", await page.evaluate(`${row}.innerText.includes("সাইট নিজে লিখেছে")`), true);
+      same("its buttons", await page.evaluate(`[...${row}.querySelectorAll("button")].map((b) => b.innerText.trim()).length`), 1);
+      await page.evaluate(`${row}.scrollIntoView({ block: "center" })`);
+      await page.picture("runs/ui/announcement-390.png", false);
+      await page.evaluate(`${row}.querySelector("button").click()`);
+      await page.until("!!document.querySelector('[role=alertdialog]')", "the question");
+      await page.evaluate("[...document.querySelectorAll('[role=alertdialog] button')].at(-1).click()");
+      await page.until(`!${row}`, "the row to go");
+      same("nobody gets it", await about(), undefined);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F51" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

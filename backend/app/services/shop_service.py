@@ -17,7 +17,7 @@ from app.models.shop import Shop, ShopOldSlug
 from app.models.shop_collaborator import ShopCollaborator, ShopCollaboratorStatus
 from app.models.user import User
 from app.schemas.shop import ShopCreate, ShopUpdate
-from app.services import media_service
+from app.services import announce_service, media_service
 
 SLUG_INVALID_CHARS = re.compile(r"[^a-z0-9]+")
 
@@ -73,6 +73,8 @@ async def create_shop(db: AsyncSession, owner: User, payload: ShopCreate) -> Sho
         shop_type=payload.shop_type,
     )
     db.add(shop)
+    await db.flush()
+    announce_service.new_shop(db, shop)
     await db.commit()
     await db.refresh(shop)
     return shop
