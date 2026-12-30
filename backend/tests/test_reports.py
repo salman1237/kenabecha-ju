@@ -143,7 +143,8 @@ async def test_a_warning_says_what_and_why_but_not_who(client, db):
     # The listing stays, and the person can go on.
     assert (await client.get(f"/listings/{listing.id}")).status_code == 200
     await login(client, seller)
-    assert [n["type"] for n in (await client.get("/notifications")).json()["items"]][0] == "warning"
+    # A whole test has one moment, so the order of what was written in it is left to the database.
+    assert [n["type"] for n in (await client.get("/notifications")).json()["items"]].count("warning") == 1
 
 
 async def test_the_owner_is_told_about_a_removal_once(client, db):
