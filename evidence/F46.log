@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_admin_categories.py
+2026-12-30T11:52:37.492Z  commit 89c11d2 + uncommitted changes
+
+ok    tests      6.7 s
+38 tests passed

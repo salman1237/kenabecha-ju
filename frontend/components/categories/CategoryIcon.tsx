@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Nine drawings of our own, instead of emoji that look different on every device. */
+/** Ten drawings of our own, instead of emoji that look different on every device. */
 const DRAWINGS = {
   books: (
     <>
@@ -66,6 +66,17 @@ const DRAWINGS = {
       <path d="M11 27h42M20 14l5 13 7 30 7-30 5-13M25 27l7-13 7 13" />
     </>
   ),
+  toys: (
+    <>
+      <circle cx="17" cy="16" r="8" fill="#F2C879" />
+      <circle cx="47" cy="16" r="8" fill="#F2C879" />
+      <circle cx="32" cy="29" r="20" fill="#F2C879" />
+      <ellipse cx="32" cy="36" rx="10" ry="8" fill="#fff" />
+      <path d="M29 33h6l-3 3zM32 36v3M28 40c2 2 6 2 8 0" />
+      <path d="M24 26v1M40 26v1" strokeWidth="4" />
+      <path d="M32 54l-12-6v12zM32 54l12-6v12z" fill="#C2185B" />
+    </>
+  ),
   other: (
     <>
       <path d="M8 22l24-10 24 10v26L32 58 8 48z" fill="#F2C879" />
@@ -86,6 +97,7 @@ export const CATEGORY_EMOJI: Record<CategoryDrawing, string[]> = {
   sports: ["🏏", "⚽", "🏀", "🏸", "🚲", "🏋"],
   services: ["🛠", "🔧", "🖨", "✂", "📸"],
   jewellery: ["💎", "💍", "📿"],
+  toys: ["🧸", "🎲", "🧩", "🎮", "🪀"],
   other: ["📦"],
 };
 

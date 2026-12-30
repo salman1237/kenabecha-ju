@@ -61,12 +61,20 @@ async def test_the_shipped_taxonomy_is_intact_and_visible(client, db):
     """Adding `is_active` must not have retired anything. If this fails, a
     deploy emptied the sidebar of a live site."""
     tree = (await client.get("/categories")).json()
-    assert len(tree) == 9
+    assert len(tree) == 10
     assert all(c["is_active"] for c in tree)
     assert all(child["is_active"] for c in tree for child in c["children"])
     assert [c["slug"] for c in tree][:3] == ["books-study", "electronics", "hostel-living"]
-    # Jewellery slots in ahead of the catch-all, which stays last.
-    assert [c["slug"] for c in tree][-2:] == ["jewellery", "other"]
+    # What came later slots in ahead of the catch-all, which stays last.
+    assert [c["slug"] for c in tree][-3:] == ["jewellery", "toys-games", "other"]
+
+
+@pytest.mark.keep_seed
+async def test_toys_stand_alone_and_home_decor_belongs_to_living(client, db):
+    tree = {c["slug"]: c for c in (await client.get("/categories")).json()}
+    assert tree["toys-games"]["name"] == "Toys & Games"
+    assert [c["slug"] for c in tree["toys-games"]["children"]] == ["soft-toys", "board-games-puzzles", "collectibles"]
+    assert [c["name"] for c in tree["hostel-living"]["children"]][-1] == "Home Decor"
 
 
 # --- who may reshape the taxonomy --------------------------------------------

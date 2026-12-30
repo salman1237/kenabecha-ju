@@ -507,6 +507,17 @@
       "verification": "npm run e2e -- F45",
       "state": "passing",
       "evidence": "evidence/F45.log"
+    },
+    {
+      "id": "F46",
+      "requirements": [
+        "FR-4",
+        "FR-7"
+      ],
+      "behavior": "Toys & Games is a category of its own, and Home Decor is a part of Hostel & Living, both with a Bangla name; Toys & Games has its own drawing",
+      "verification": "npm run test -- tests/test_admin_categories.py",
+      "state": "passing",
+      "evidence": "evidence/F46.log"
     }
   ]
 }
