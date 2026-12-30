@@ -5,7 +5,7 @@ from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.models.mixins import SoftDeleteMixin, TimestampMixin, UUIDPKMixin
+from app.models.mixins import CreatedAtMixin, SoftDeleteMixin, TimestampMixin, UUIDPKMixin
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -25,3 +25,13 @@ class Shop(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     cover_url: Mapped[str | None] = mapped_column(Text)
 
     owner: Mapped["User"] = relationship()
+
+
+class ShopOldSlug(CreatedAtMixin, Base):
+    """A link a shop had before it got a new name. People shared it, so it keeps leading to the shop, and no other
+    shop can get it."""
+
+    __tablename__ = "shop_old_slugs"
+
+    slug: Mapped[str] = mapped_column(String(170), primary_key=True)
+    shop_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), nullable=False, index=True)

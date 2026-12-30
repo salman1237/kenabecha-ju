@@ -528,6 +528,17 @@
       "verification": "npm run test -- tests/test_push_cleanup.py",
       "state": "passing",
       "evidence": "evidence/F47.log"
+    },
+    {
+      "id": "F48",
+      "requirements": [
+        "FR-9",
+        "FR-24"
+      ],
+      "behavior": "A shared shop link keeps working after the shop gets a new name, and a Bangla name gives a readable link",
+      "verification": "npm run test -- tests/test_shop_links.py",
+      "state": "passing",
+      "evidence": "evidence/F48.log"
     }
   ]
 }

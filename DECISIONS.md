@@ -4,6 +4,8 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-30 | A shop keeps every link it ever had (`shop_old_slugs`), and no other shop can get one of them. The website sends people on with a redirect that is not permanent | Links are shared in Facebook groups. The first name may come back, and a browser would remember a permanent redirect |
+| 2026-12-30 | Only a shop name without English letters is spelled out for its link (`core/bangla.py`), by simple rules without a dictionary | Whoever writes "দ্যুতি-Duti" has chosen the link. The rules sometimes miss a vowel, which only the link shows |
 | 2026-12-30 | The way from the website to the phone app: a home page section, a badge in the footer, and a bar on Android phones that stays closed once closed (a cookie, so the server knows and the page never jumps) | The owner chose all three. iPhones see no bar, because there is no app for them |
 | 2026-12-30 | The bar falls back on `/app`, which leads to the store, not on the store's own address | Chrome hands a store address only to the Play Store app. Where that does not answer, the button did nothing (tried in Chrome on Android) |
 | 2026-12-30 | `frontend/public/.well-known/assetlinks.json` names the phone app and four keys: the three Google Play signs with, and the one of the APK on the release page | Android then opens our links in the app without asking. If one key is missing, links stay in the browser for part of the people |

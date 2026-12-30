@@ -525,7 +525,7 @@ export const en = {
     addCover: "Add a cover",
     photoSaved: "Photo saved",
     details: "Details",
-    nameHint: "Changing the name also changes the shop's web address.",
+    nameHint: "Changing the name also changes the shop's link. Links you shared before keep working.",
     category: "Category",
     noCategory: "No category",
     ownCategory: "Something else",

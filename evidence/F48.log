@@ -1,0 +1,5 @@
+$ npm run test -- tests/test_shop_links.py
+2026-12-30T12:35:33.781Z  commit b8b59d2 + uncommitted changes
+
+ok    tests      6.5 s
+24 tests passed

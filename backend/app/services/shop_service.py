@@ -3,16 +3,17 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.bangla import to_latin
 from app.core.errors import AppError, ErrorCode
 from app.core.search import LIKE_ESCAPE, like_contains
 from app.models.follow import ShopFollow
 from app.models.listing import Listing, ListingImage, ListingStatus
 from app.models.rating import Rating
-from app.models.shop import Shop
+from app.models.shop import Shop, ShopOldSlug
 from app.models.shop_collaborator import ShopCollaborator, ShopCollaboratorStatus
 from app.models.user import User
 from app.schemas.shop import ShopCreate, ShopUpdate
@@ -21,18 +22,45 @@ from app.services import media_service
 SLUG_INVALID_CHARS = re.compile(r"[^a-z0-9]+")
 
 
+#: Pages of the website and routes of the API that stand where the link of a shop would.
+_PAGES = {"mine", "dashboard", "invites"}
+
+
 def _slugify(name: str) -> str:
-    slug = SLUG_INVALID_CHARS.sub("-", name.lower()).strip("-")
+    # "দ্যুতি-Duti" has chosen its link already. Only a name without English letters is spelled out.
+    words = name if re.search("[a-zA-Z]", name) else to_latin(name)
+    # Room for the number that keeps two shops apart.
+    slug = SLUG_INVALID_CHARS.sub("-", words.lower())[:150].strip("-")
     return slug or "shop"
 
 
-async def _unique_slug(db: AsyncSession, base_slug: str) -> str:
+async def _is_free(db: AsyncSession, slug: str, shop_id: uuid.UUID | None) -> bool:
+    """An old link of another shop is not free: people shared it. One of its own a shop may take back."""
+    if slug in _PAGES:
+        return False
+    if await db.scalar(select(Shop.id).where(Shop.slug == slug)):
+        return False
+    owner = await db.scalar(select(ShopOldSlug.shop_id).where(ShopOldSlug.slug == slug))
+    return owner is None or owner == shop_id
+
+
+async def _unique_slug(db: AsyncSession, base_slug: str, shop_id: uuid.UUID | None = None) -> str:
     slug = base_slug
     suffix = 1
-    while (await db.execute(select(Shop.id).where(Shop.slug == slug))).scalar_one_or_none() is not None:
+    while not await _is_free(db, slug, shop_id):
         suffix += 1
         slug = f"{base_slug}-{suffix}"
     return slug
+
+
+async def _follow_the_name(db: AsyncSession, shop: Shop, name: str) -> None:
+    """A new name gives a new link. The one before keeps leading here."""
+    base = _slugify(name)
+    if re.fullmatch(rf"{re.escape(base)}(-\d+)?", shop.slug):
+        return
+    before, shop.slug = shop.slug, await _unique_slug(db, base, shop.id)
+    await db.execute(delete(ShopOldSlug).where(ShopOldSlug.slug == shop.slug))
+    db.add(ShopOldSlug(slug=before, shop_id=shop.id))
 
 
 async def create_shop(db: AsyncSession, owner: User, payload: ShopCreate) -> Shop:
@@ -101,6 +129,10 @@ async def list_my_shops(db: AsyncSession, user_id: uuid.UUID) -> list[tuple[Shop
 async def get_shop_by_slug(db: AsyncSession, slug: str) -> tuple[Shop, int]:
     result = await db.execute(select(Shop).where(Shop.slug == slug, Shop.is_active.is_(True)))
     shop = result.scalar_one_or_none()
+    if shop is None:
+        # The answer carries the link of today, so whoever asks can go there.
+        old = select(Shop).join(ShopOldSlug, ShopOldSlug.shop_id == Shop.id)
+        shop = await db.scalar(old.where(ShopOldSlug.slug == slug, Shop.is_active.is_(True)))
     if shop is None:
         raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
     counts = await listing_counts(db, [shop.id])
@@ -430,7 +462,7 @@ async def remove_collaborator(db: AsyncSession, collaborator: ShopCollaborator) 
 async def update_shop(db: AsyncSession, shop: Shop, payload: ShopUpdate) -> Shop:
     data = payload.model_dump(exclude_unset=True)
     if "shop_name" in data and data["shop_name"] != shop.shop_name:
-        shop.slug = await _unique_slug(db, _slugify(data["shop_name"]))
+        await _follow_the_name(db, shop, data["shop_name"])
     for field, value in data.items():
         setattr(shop, field, value)
     await db.commit()

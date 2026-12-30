@@ -40,6 +40,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-5:** a listing stays online until its owner takes it down. Nothing expires. `POST /listings/{id}/renew` and `expires_at` are only there for the phone app. When an item is back, everyone who asked is told.
 - **FR-6:** at most 20 options, only for shops. The listing shows the lowest price. No stock counts.
 - **FR-7:** a search word matches anywhere in a title or tag. Sold, paused and removed items never appear, nor items of deactivated people. Featured items come first. Several tags mean any of them.
+- **FR-9, link:** it comes from the name, a Bangla name in English letters. After a new name the links from before still open the shop, on the website and in the app.
 - **FR-10:** an invitation goes to one exact email address of an existing person. Only the owner invites, removes people and deletes the shop.
 - **FR-11:** at most 6 photos and 20 linked products of that shop. Editing a published or rejected post sends it back to the moderators. Followers are told when it is published.
 - **FR-12:** a conversation belongs to one listing and one buyer. For a shop the whole team reads, answers and is notified. Messages have at most 4,000 characters.

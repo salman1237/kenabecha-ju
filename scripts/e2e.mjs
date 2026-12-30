@@ -1088,6 +1088,30 @@ if (world) {
       await call("PATCH", `/admin/sections/${section.id}`, { ...token, body: { is_active: true, settings: {} } });
     }
   }, { id: "F45" });
+
+  await step("a shared shop link leads to the shop after it got a new name", async () => {
+    const shop = await call("POST", "/shops", { token: seller, body: { shop_name: "Link Test" } });
+    const rename = (shop_name) => call("PATCH", `/shops/${shop.id}`, { token: seller, body: { shop_name } });
+    const page = await openAs(CHECK, null, { width: 390, locale: "bn" });
+    const opens = async (link, wanted) => {
+      await page.go(`${CHECK.web}/shops/${link}`);
+      await page.until(`location.pathname + location.search === ${JSON.stringify(wanted)}`, `${link} to lead to ${wanted}`);
+      await page.until(`document.querySelector("h1")?.innerText.includes("রংতুলি")`, "the page of the shop");
+    };
+    try {
+      same("a Bangla name", (await rename("রংতুলি")).slug, "rongtuli");
+      await opens("link-test", "/shops/rongtuli");
+      await opens("link-test?from=facebook", "/shops/rongtuli?from=facebook");
+      await opens("rongtuli", "/shops/rongtuli");
+      // Facebook reads the page without a browser and has to see the shop, too.
+      const seen = await (await fetch(`${CHECK.web}/shops/link-test`)).text();
+      same("what others show for the old link", [seen.includes("/shops/rongtuli"), seen.includes("রংতুলি")], [true, true]);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await call("DELETE", `/shops/${shop.id}`, { token: seller });
+    }
+  }, { id: "F48" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

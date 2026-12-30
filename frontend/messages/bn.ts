@@ -527,7 +527,7 @@ export const bn: Translations = {
     addCover: "কভার যোগ করুন",
     photoSaved: "ছবি সেভ হয়েছে",
     details: "বিবরণ",
-    nameHint: "নাম বদলালে দোকানের ওয়েব ঠিকানাও বদলে যায়।",
+    nameHint: "নাম বদলালে দোকানের লিংকও বদলায়। আগে শেয়ার করা লিংকও কাজ করবে।",
     category: "ক্যাটাগরি",
     noCategory: "কোনো ক্যাটাগরি নয়",
     ownCategory: "অন্য কিছু",
