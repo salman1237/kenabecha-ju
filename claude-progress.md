@@ -55,7 +55,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 ## Not verified
 
-- F54 on the live site: the admin lists were not opened there after going live (no browser with a login at hand). F53 in a browser on a real phone.
+- F53 in a browser on a real phone. F54 was tried on the live site with 118 items and 142 people: search, status and role filter, order by price. Not the CSV there.
 - A message to everybody from the admin page. On 2026-12-29 the owner got the page's test on their phone, and a push reached that phone after Log out and opened its item.
 - The email after deleting an account (no mail server in the checks), and the hint for people who only use Google in a real browser.
 - How an installed phone app shows the new refusals: 429 for more than 40 messages a minute or 80 photos in 10 minutes, 413 for a request above 6 MB.
