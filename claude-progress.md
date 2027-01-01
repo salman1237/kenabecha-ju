@@ -38,8 +38,8 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F52: people stay logged in until they log out. The server took a lost answer, a second tab or the chat for theft and ended every login of the person. No migration, no change of the API, the installed phone app profits without an update. Live since 2027-01-01 09:02 UTC.
 
-- F53: an open tab of the website gets its live line back after its login token ran out (every deploy, every lost network after 15 minutes), and shows what was written meanwhile. No migration. The phone app had its own way around it and keeps working. **Not live yet.**
-- F54: the lists of the admin panel search, filter and sort in everything, and the CSV has every row. New optional parameters and `GET /admin/shops/types`, no migration. **Not live yet.**
+- F53: an open tab of the website gets its live line back after its login token ran out (every deploy, every lost network after 15 minutes), and shows what was written meanwhile. No migration. The phone app had its own way around it and keeps working. Live since 2027-01-01 15:07 UTC.
+- F54: the lists of the admin panel search, filter and sort in everything, and the CSV has every row. New optional parameters and `GET /admin/shops/types`, no migration. Live since 2027-01-01 15:07 UTC.
 
 ## Next steps
 
@@ -55,6 +55,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 ## Not verified
 
+- F54 on the live site: the admin lists were not opened there after going live (no browser with a login at hand). F53 in a browser on a real phone.
 - A message to everybody from the admin page. On 2026-12-29 the owner got the page's test on their phone, and a push reached that phone after Log out and opened its item.
 - The email after deleting an account (no mail server in the checks), and the hint for people who only use Google in a real browser.
 - How an installed phone app shows the new refusals: 429 for more than 40 messages a minute or 80 photos in 10 minutes, 413 for a request above 6 MB.
