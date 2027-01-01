@@ -40,11 +40,11 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F53: an open tab of the website gets its live line back after its login token ran out (every deploy, every lost network after 15 minutes), and shows what was written meanwhile. No migration. The phone app had its own way around it and keeps working. Live since 2027-01-01 15:07 UTC.
 - F54: the lists of the admin panel search, filter and sort in everything, and the CSV has every row. New optional parameters and `GET /admin/shops/types`, no migration. Live since 2027-01-01 15:07 UTC.
-- F55, F56, F57: step 1 of the richer admin panel. A page for each person (`GET /admin/users/{id}`), the way from signing up to the first sale (`GET /admin/path`), and an Overview that keeps itself up to date (`GET /admin/now`). New filters for people, listings and shops. No migration. The privacy page says what admins can see. **Not live yet.**
-- F58: visitors of the website, and how many opened a listing, on the Overview. One new migration (`9bd79b81d178`). **Not live yet.**
-- F59 to F63: step 2 of the richer admin panel. Removing with a reason and giving back, reviews, limits and closing for some days, reports as cases with the past of the person, and the health of the site with alerts. Three new migrations (`a00a37a08d2d`, `a1c876231d63`, `bf38fafaf65c`) and a read-only folder of backups for the backend in `docker-compose.prod.yml`. **Not live yet.**
-- F64 to F67: step 3 of the richer admin panel. Settings without a deploy, marks that only mark, more groups and reminders for notifications (off at first), and a second step for staff. Three new migrations (`6e4d9d335a86`, `91455259c07d`, `d8ab225d19b7`). **Not live yet.**
-- The owner said on 2027-01-01: everything of steps 1 to 3 goes live together, when all three are finished.
+- F55, F56, F57: step 1 of the richer admin panel. A page for each person (`GET /admin/users/{id}`), the way from signing up to the first sale (`GET /admin/path`), and an Overview that keeps itself up to date (`GET /admin/now`). New filters for people, listings and shops. No migration. The privacy page says what admins can see. Live since 2027-01-01 23:02 UTC.
+- F58: visitors of the website, and how many opened a listing, on the Overview. One new migration (`9bd79b81d178`). Live since 2027-01-01 23:02 UTC.
+- F59 to F63: step 2 of the richer admin panel. Removing with a reason and giving back, reviews, limits and closing for some days, reports as cases with the past of the person, and the health of the site with alerts. Three new migrations (`a00a37a08d2d`, `a1c876231d63`, `bf38fafaf65c`) and a read-only folder of backups for the backend in `docker-compose.prod.yml`. Live since 2027-01-01 23:02 UTC.
+- F64 to F67: step 3 of the richer admin panel. Settings without a deploy, marks that only mark, more groups and reminders for notifications (off at first), and a second step for staff. Three new migrations (`6e4d9d335a86`, `91455259c07d`, `d8ab225d19b7`). Live since 2027-01-01 23:02 UTC.
+- Backup from just before steps 1 to 3: `2027-01-02-before-admin-steps`, on the server and on the owner's computer.
 
 ## Next steps
 
@@ -60,7 +60,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 ## Not verified
 
-- Steps 1 to 3 of the admin panel: with the real data, on a real phone, and the alerts and reminders as a push. The QR code of the second step was not scanned by a real phone.
+- Steps 1 to 3 of the admin panel: on a real phone, and the alerts and reminders as a push. On the live site every new page was opened and read, no button was pressed (remove, limit, hide, a changed setting). The QR code of the second step was not scanned by a real phone.
 - If every admin loses phone and spare codes at once, only the database helps (`second_on_at` of one of them to null).
 - F53 in a browser on a real phone. F54 was tried on the live site with 118 items and 142 people: search, status and role filter, order by price. Not the CSV there.
 - A message to everybody from the admin page. On 2026-12-29 the owner got the page's test on their phone, and a push reached that phone after Log out and opened its item.
