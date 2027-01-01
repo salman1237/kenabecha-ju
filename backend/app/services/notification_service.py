@@ -26,6 +26,7 @@ async def _create(
     related_shop_id: uuid.UUID | None = None,
     related_conversation_id: uuid.UUID | None = None,
     related_post_id: uuid.UUID | None = None,
+    words_bn: tuple[str, str] | None = None,
 ) -> Notification:
     notification = Notification(
         user_id=user_id,
@@ -37,6 +38,8 @@ async def _create(
         related_shop_id=related_shop_id,
         related_conversation_id=related_conversation_id,
         related_post_id=related_post_id,
+        title_bn=words_bn[0] if words_bn else None,
+        body_bn=words_bn[1] if words_bn else None,
     )
     db.add(notification)
     await db.commit()
@@ -60,12 +63,17 @@ async def notify(
     related_shop_id: uuid.UUID | None = None,
     related_conversation_id: uuid.UUID | None = None,
     related_post_id: uuid.UUID | None = None,
+    words_bn: tuple[str, str] | None = None,
+    with_email: bool = True,
+    only_news: bool = False,
 ) -> Notification | None:
     """Creates the in-app notification row, pushes it live over the recipient's
     WebSocket connection if they have one open, and queues an email unless this is
     a message notification and the recipient is currently online (the spec only
     asks for message emails "if user is offline" — other notification types always
-    email regardless of online status)."""
+    email regardless of online status).
+
+    `words_bn`: title and body for who reads Bangla. `only_news`: not to a phone that has news switched off."""
     recipient = await db.get(User, user_id)
     if recipient is None or recipient.is_deleted:
         # Nobody is left to read it. Callers count on the commit for what they changed before.
@@ -83,6 +91,7 @@ async def notify(
         related_shop_id,
         related_conversation_id,
         related_post_id,
+        words_bn,
     )
 
     is_online = await manager.is_online(user_id)
@@ -91,14 +100,18 @@ async def notify(
         {"type": "notification", "notification": NotificationOut.model_validate(notification).model_dump(mode="json")},
     )
 
-    if not (email_if_offline_only and is_online):
+    if with_email and not (email_if_offline_only and is_online):
         background_tasks.add_task(send_email, recipient.email, email_subject, email_body)
 
-    device_tokens = (
-        await db.execute(select(DeviceToken.fcm_token).where(DeviceToken.user_id == user_id))
-    ).scalars().all()
-    if device_tokens:
-        background_tasks.add_task(push_service.send_push_to_tokens, list(device_tokens), title, body, link_url)
+    phones = select(DeviceToken.fcm_token, DeviceToken.language).where(DeviceToken.user_id == user_id)
+    if only_news:
+        phones = phones.where(DeviceToken.news.is_(True))
+    by_words: dict[tuple[str, str | None], list[str]] = {}
+    for token, language in (await db.execute(phones)).all():
+        words = words_bn if words_bn and language == "bn" else (title, body)
+        by_words.setdefault(words, []).append(token)
+    for (heading, text), tokens in by_words.items():
+        background_tasks.add_task(push_service.send_push_to_tokens, tokens, heading, text, link_url)
 
     return notification
 

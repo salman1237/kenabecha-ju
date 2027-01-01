@@ -160,6 +160,8 @@ class Listing(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     )
     # Time-boxed promotion, distinct from the permanent is_top flag.
     featured_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    # Staff looked at it and it is fine: the site does not mark it (services/mark_service.py) until it is changed.
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Always NULL: listings no longer expire (2026-12-28). The API still has the field, for the phone app.
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
 

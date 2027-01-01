@@ -1,8 +1,9 @@
 import enum
 import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, SmallInteger, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, SmallInteger, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -48,6 +49,8 @@ class Rating(UUIDPKMixin, CreatedAtMixin, Base):
     )
     stars: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     review_text: Mapped[str | None] = mapped_column(Text)
+    #: Staff took it out. It stays, so that its writer cannot write the next one, and can be given back.
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     listing: Mapped["Listing"] = relationship()
     rater: Mapped["User"] = relationship(foreign_keys=[rater_id], lazy="selectin")

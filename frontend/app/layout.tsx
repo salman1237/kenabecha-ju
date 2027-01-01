@@ -5,6 +5,7 @@ import { preload } from "react-dom";
 import "./globals.css";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { AppBar } from "@/components/layout/AppBar";
+import { CountVisit } from "@/components/layout/CountVisit";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -125,6 +126,7 @@ export default async function RootLayout({
                 <MobileBottomNav />
                 <Toaster />
                 <AssistantWidget />
+                <CountVisit />
               </AuthProvider>
             </NavigationProvider>
           </LanguageProvider>

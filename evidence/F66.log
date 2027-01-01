@@ -1,0 +1,14 @@
+$ npm run test -- tests/test_reminders.py && npm run e2e -- F66
+2027-01-01T18:57:12.372Z  commit 120a004 + uncommitted changes
+
+ok    tests      10.2 s
+6 tests passed
+(node:1441271) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/campus365flutter/projects/kenabecha-ju/frontend/lib/rope.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/campus365flutter/projects/kenabecha-ju/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+building and starting the production images...
+      started in 59.0 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+ok    F66 a notification goes to the sellers only, and the reminders are off until somebody switches them on  2.9 s
+      66.2 s in all

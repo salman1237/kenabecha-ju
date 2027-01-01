@@ -43,17 +43,26 @@ class TokenType(str, Enum):
     refresh = "refresh"
 
 
-def create_access_token(user_id: str) -> str:
+def create_access_token(user_id: str, *, second_step: bool = False) -> str:
     expire = datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     payload = {"sub": user_id, "type": TokenType.access.value, "exp": expire}
+    if second_step:
+        payload["second"] = True
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
-def decode_access_token(token: str) -> str | None:
+def _payload(token: str) -> dict:
     try:
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
     except JWTError:
-        return None
-    if payload.get("type") != TokenType.access.value:
-        return None
-    return payload.get("sub")
+        return {}
+    return payload if payload.get("type") == TokenType.access.value else {}
+
+
+def decode_access_token(token: str) -> str | None:
+    return _payload(token).get("sub")
+
+
+def has_second_step(token: str) -> bool:
+    """Whether this login gave the code from the phone (services/second_step_service.py)."""
+    return _payload(token).get("second") is True

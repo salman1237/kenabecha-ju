@@ -1,0 +1,14 @@
+$ npm run test -- tests/test_admin_path.py && npm run e2e -- F56
+2027-01-01T16:10:20.170Z  commit 120a004 + uncommitted changes
+
+ok    tests      8.2 s
+6 tests passed
+(node:732113) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/campus365flutter/projects/kenabecha-ju/frontend/lib/rope.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/campus365flutter/projects/kenabecha-ju/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+building and starting the production images...
+      started in 13.4 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+ok    F56 the way to the first sale: each step opens the list of who stopped there, and the filter survives the way back  2.3 s
+      19.0 s in all

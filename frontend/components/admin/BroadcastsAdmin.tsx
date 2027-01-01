@@ -59,11 +59,7 @@ function Row({ one, below, children }: { one: Broadcast; below: React.ReactNode;
 function useWho() {
   const { t, fmt } = useLanguage();
   return (one: Broadcast) => {
-    const name = {
-      everybody: t.broadcasts.everybody,
-      shop_owners: t.broadcasts.shopOwners,
-      person: one.person_email ?? t.broadcasts.person,
-    }[one.audience];
+    const name = { ...t.broadcasts.groups, person: one.person_email ?? t.broadcasts.person }[one.audience];
     return `${name} · ${fmt.count(one.people, t.broadcasts.people)}`;
   };
 }

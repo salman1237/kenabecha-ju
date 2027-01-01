@@ -4,6 +4,20 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2027-01-01 | The second step guards the admin panel, not the login | The installed phone app does not know such a step, and a login that asks for one would lock admins out of it. What needs guarding is the panel |
+| 2027-01-01 | Our own QR code (`core/qr.py`, one size) and TOTP with the standard library | One package less for 90 lines. Compared with the library segno and the examples of RFC 6238 |
+| 2027-01-01 | The secret of the second step is locked with a key from `JWT_SECRET_KEY` | A copy of the database opens nothing. The price: a new `JWT_SECRET_KEY` makes phone codes useless. Spare codes still work, and another admin can reset it |
+| 2027-01-01 | Reminders are off at first, and only reach who signed up in the last 30 days | Switching them on must not wake up everybody at once |
+| 2027-01-01 | Settings are one row in `site_settings`, and their history is the audit log | No migration for the next setting, and nothing that could say something else than the record |
+| 2027-01-01 | Visitors are counted by a salted hash and a request from the browser, not by a cookie or an outside tool | The privacy page promises no analytics cookies. A request from the browser leaves out most machines. The price: one person with two devices and no login counts twice |
+| 2027-01-01 | What a listing was before staff removed it is in the audit entry, not in a new column | The entry decides anyway whether staff or the owner removed it, and is written with the removal |
+| 2027-01-01 | A review that is taken out keeps its row (`hidden_at`) | Deleted, its writer could write the next one. Every question that reads ratings needs `VISIBLE` |
+| 2027-01-01 | An account that was closed for some days is opened by a look every minute, with an entry by "KenaBecha" | The record must not say that an admin did it |
+| 2027-01-01 | The backend may read the folder of the backups (`:ro`) | The age of the last backup is the one thing that nobody notices until it is needed |
+| 2027-01-01 | The Overview asks every 20 seconds instead of getting events over the live line | One small question while an admin looks. Events would need a place in every service that changes something |
+| 2027-01-01 | "Last here" is the last renewal of a login, not a new column | It is there already, for the past as well, and right to 15 minutes. A write with every request would cost more than it tells |
+| 2027-01-01 | The admin panel counts chats and never shows them, and the privacy page says what admins see | People write there as in private. A reported part can come later, with an audit entry |
+| 2027-01-01 | `/favicon.ico` is a rewrite to `favicon-default.ico`, not a file of that name | Browsers ask for it by themselves when a page is left early. A file in `app/` would add a second icon to every page |
 | 2027-01-01 | Lists of the admin panel are searched, filtered and put in order by the server (`admin_list_service`), never by the page in the rows it has. The CSV asks for all parts first | With more than 100 items the panel said "nothing matches" about the older ones, and showed one of three admins |
 | 2027-01-01 | The server opens a live line also when it refuses it, closes it with 4401, and says `ping` at once on a line it takes | Browsers hide why a handshake was refused. The first word lets a page know that the line holds, so it can ask for what it missed |
 | 2027-01-01 | A login lasts 180 days and starts over with every use. A used refresh token still works while its successor is unused, or within 60 seconds. Anything else ends that one login, not all devices | People were logged out by a lost signal, a second tab or the chat. A stolen token that is really behind is still noticed |

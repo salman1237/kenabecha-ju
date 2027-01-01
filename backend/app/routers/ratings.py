@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, get_free_user
 from app.db.session import get_db
 from app.models.notification import NotificationType
 from app.models.rating import RatingTargetType
@@ -31,7 +31,7 @@ async def create_rating(
     listing_id: uuid.UUID,
     payload: RatingCreate,
     background_tasks: BackgroundTasks,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_free_user),
     db: AsyncSession = Depends(get_db),
 ) -> RatingOut:
     listing = await listing_service.get_listing(db, listing_id)

@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import BackgroundTasks, status
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -14,12 +14,13 @@ from app.models.report import Report, ReportReason, ReportStatus, ReportTargetTy
 from app.models.shop import Shop
 from app.models.user import User
 from app.schemas.report import ReportCreate, ResolveReportRequest
-from app.services import admin_service, audit_service, notification_service
+from app.services import admin_people_service, admin_service, audit_service, notification_service, sanction_service
 
 RESULTS = {
     "dismiss": ReportStatus.resolved_dismissed,
     "remove": ReportStatus.resolved_removed,
     "warn": ReportStatus.resolved_warned,
+    "limit": ReportStatus.resolved_limited,
     "ban": ReportStatus.resolved_banned,
 }
 settings = get_settings()
@@ -98,11 +99,13 @@ async def create_report(
     return report
 
 
-async def list_reports(db: AsyncSession, status_filter: ReportStatus | None = None, limit: int = 50) -> list[Report]:
+async def list_reports(
+    db: AsyncSession, status_filter: ReportStatus | None = None, limit: int = 50, offset: int = 0
+) -> list[Report]:
     query = select(Report)
     if status_filter is not None:
         query = query.where(Report.status == status_filter)
-    query = query.order_by(Report.created_at.desc()).limit(limit)
+    query = query.order_by(Report.created_at.desc(), Report.id).limit(limit).offset(offset)
     return list((await db.execute(query)).scalars().unique().all())
 
 
@@ -127,6 +130,34 @@ def _responsible_id(report: Report) -> uuid.UUID:
     if report.target_type == ReportTargetType.shop:
         return report.target_shop.owner_id
     return report.target_user_id
+
+
+def _same_target(report: Report) -> ColumnElement[bool]:
+    return and_(
+        Report.id != report.id,
+        Report.target_listing_id.is_not_distinct_from(report.target_listing_id),
+        Report.target_shop_id.is_not_distinct_from(report.target_shop_id),
+        Report.target_user_id.is_not_distinct_from(report.target_user_id),
+    )
+
+
+async def history(db: AsyncSession, report: Report) -> dict:
+    person = await db.get(User, _responsible_id(report))
+    known = await admin_people_service.person_record(db, person.id)
+    same = (
+        await db.execute(select(Report).where(_same_target(report)).order_by(Report.created_at.desc()).limit(50))
+    ).scalars().unique().all()
+    seen = {report.id, *(r.id for r in same)}
+    return {
+        "person_id": person.id,
+        "person_name": person.full_name,
+        "joined": person.created_at,
+        "is_active": person.is_active,
+        "limited": person.limited_until is not None and person.limited_until > datetime.now(UTC),
+        "same_target": list(same),
+        "others": [r for r in known["reports"] if r.id not in seen],
+        "record": known["record"],
+    }
 
 
 async def _tell_about_warning(db: AsyncSession, report: Report, background_tasks: BackgroundTasks) -> None:
@@ -189,11 +220,28 @@ async def resolve_report(
             "'remove' only applies to listing or shop reports",
         )
 
+    if payload.action == "limit" and payload.days is None:
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.INVALID_INPUT, "'limit' needs a number of days")
+
     report.status = RESULTS[payload.action]
     report.resolved_by = admin.id
     report.resolved_at = datetime.now(UTC)
     report.resolution_note = payload.resolution_note
     detail = {"report_id": str(report.id), "report_reason": report.reason_code.value}
+    if payload.all_of_target:
+        # Locked, so that another admin cannot decide one of them differently at the same moment.
+        others = (
+            await db.execute(
+                select(Report)
+                .where(_same_target(report), Report.status == ReportStatus.pending)
+                .with_for_update(of=Report)
+            )
+        ).scalars().unique().all()
+        for other in others:
+            other.status, other.resolved_by = report.status, report.resolved_by
+            other.resolved_at, other.resolution_note = report.resolved_at, report.resolution_note
+        if others:
+            detail["reports"] = len(others) + 1
     if payload.resolution_note:
         detail["note"] = payload.resolution_note
 
@@ -208,7 +256,9 @@ async def resolve_report(
         )
         await remove(db, on_sale.id, background_tasks, actor=admin, detail=detail)
     elif payload.action == "ban" and person.is_active:
-        await admin_service.set_user_active(db, person.id, False, actor=admin, detail=detail)
+        await sanction_service.close(db, person.id, payload.days, background_tasks, actor=admin, detail=detail)
+    elif payload.action == "limit" and person.is_active:
+        await sanction_service.limit(db, person.id, payload.days, background_tasks, actor=admin, detail=detail)
     else:
         target_id, target_label = target_id_and_label(report)
         audit_service.record(

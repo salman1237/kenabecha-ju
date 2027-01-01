@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -83,3 +84,29 @@ class TokenResponse(UserPublic):
 
     access_token: str
     refresh_token: str
+
+
+class SecondStepOut(BaseModel):
+    on: bool
+    #: It is on, and this login has not given the code yet.
+    needed: bool
+    since: datetime | None
+    spare_left: int
+
+
+class SecondStepStart(BaseModel):
+    #: To type into the authenticator app where the picture cannot be scanned.
+    secret: str
+    address: str
+    #: The QR code of the address, row by row: "1" is dark.
+    picture: list[str]
+
+
+class SecondStepCode(BaseModel):
+    #: Six digits from the phone, or a spare code.
+    code: str = Field(min_length=6, max_length=20)
+
+
+class SecondStepOn(BaseModel):
+    #: Shown this one time.
+    spare_codes: list[str]

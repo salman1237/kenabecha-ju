@@ -21,7 +21,7 @@ from app.schemas.navigation import (
     SiteInfoIn,
     SiteInfoOut,
 )
-from app.services import announcement_service, media_service, navigation_service
+from app.services import announcement_service, media_service, navigation_service, settings_service
 
 # Public: the navbar and footer render on every page for signed-out visitors
 # too, so this must not require authentication. Only active menus and links
@@ -38,6 +38,7 @@ async def get_navigation(db: AsyncSession = Depends(get_db)) -> NavigationOut:
             for m in await navigation_service.list_menus(db, active_only=True)
         ],
         navbar_controls=await navigation_service.get_navbar_controls(db),
+        limits=await settings_service.public(db),
         announcement=await announcement_service.get_live_announcement(db),
         site_info=SiteInfoOut(**await navigation_service.get_site_info(db)),
     )
@@ -61,6 +62,7 @@ async def list_navigation(db: AsyncSession = Depends(get_db)) -> NavigationOut:
             for m in await navigation_service.list_menus(db, active_only=False)
         ],
         navbar_controls=await navigation_service.get_navbar_controls(db),
+        limits=await settings_service.public(db),
         site_info=SiteInfoOut(**await navigation_service.get_site_info(db)),
     )
 

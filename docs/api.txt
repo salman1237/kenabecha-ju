@@ -8,6 +8,36 @@ AdminCategoryOut.name string required
 AdminCategoryOut.parent_id null or uuid required
 AdminCategoryOut.slug string required
 AdminCategoryOut.sort_order integer required
+AdminNowOut.at date-time required
+AdminNowOut.latest list of LatestOut required
+AdminNowOut.online list of OnlinePersonOut required
+AdminNowOut.online_count integer required
+AdminNowOut.today TodayNumbers required
+AdminNowOut.waiting WaitingThings required
+AdminPersonOut.average_rating null or number required
+AdminPersonOut.counts PersonCounts required
+AdminPersonOut.last_seen_at date-time or null required
+AdminPersonOut.limited boolean required
+AdminPersonOut.listings list of ListingOut required
+AdminPersonOut.missing list of string required
+AdminPersonOut.online boolean required
+AdminPersonOut.rating_count integer required
+AdminPersonOut.ratings list of RatingOut required
+AdminPersonOut.record list of AuditLogOut required
+AdminPersonOut.reports_about list of ReportOut required
+AdminPersonOut.reports_made list of ReportOut required
+AdminPersonOut.shops list of ShopOut required
+AdminPersonOut.user PersonOut required
+AdminReviewOut.about string required
+AdminReviewOut.about_user_id uuid required
+AdminReviewOut.created_at date-time required
+AdminReviewOut.hidden_at date-time or null required
+AdminReviewOut.id uuid required
+AdminReviewOut.listing_id uuid required
+AdminReviewOut.listing_title string required
+AdminReviewOut.rater ReviewPersonOut required
+AdminReviewOut.review_text null or string required
+AdminReviewOut.stars integer required
 AdminStatsOut.pending_reports integer required
 AdminStatsOut.total_active_listings integer required
 AdminStatsOut.total_messages integer required
@@ -70,8 +100,12 @@ Body_upload_listing_image_listings__listing_id__images_post.file binary required
 Body_upload_shop_cover_shops__shop_id__cover_post.file binary required
 Body_upload_shop_logo_shops__shop_id__logo_post.file binary required
 Body_upload_site_logo_admin_navigation_site_info_logo_post.file binary required
+BroadcastAudience = away
 BroadcastAudience = everybody
+BroadcastAudience = no_details
+BroadcastAudience = nothing_listed
 BroadcastAudience = person
+BroadcastAudience = sellers
 BroadcastAudience = shop_owners
 BroadcastImageOut.image_url string required
 BroadcastIn.audience BroadcastAudience required
@@ -160,6 +194,9 @@ CategoryUpdate.is_active boolean or null
 CategoryUpdate.name null or string
 CategoryUpdate.parent_id null or uuid
 CategoryUpdate.slug null or string
+CloseIn.days integer or null
+CloseIn.note null or string
+CloseIn.reason ReportReason required
 CompleteProfileRequest.department_id uuid required
 CompleteProfileRequest.hall_id uuid required
 CompleteProfileRequest.phone string required
@@ -205,6 +242,10 @@ DELETE /admin/sections/{section_id}
 DELETE /admin/sections/{section_id} answers 204
 DELETE /admin/shops/{shop_id}
 DELETE /admin/shops/{shop_id} answers 200 ShopOut
+DELETE /admin/users/{user_id}/limit
+DELETE /admin/users/{user_id}/limit answers 200 AdminUserOut
+DELETE /admin/users/{user_id}/second-step
+DELETE /admin/users/{user_id}/second-step answers 200 AdminUserOut
 DELETE /listings/{listing_id}
 DELETE /listings/{listing_id} answers 204
 DELETE /listings/{listing_id}/images/{image_id}
@@ -292,10 +333,15 @@ GET /admin/categories answers 200 list of AdminCategoryOut
 GET /admin/dashboard
 GET /admin/dashboard ?days integer
 GET /admin/dashboard answers 200 DashboardOut
+GET /admin/health
+GET /admin/health answers 200 HealthOut
 GET /admin/listings
 GET /admin/listings ?category_id null or uuid
+GET /admin/listings ?doubles boolean
 GET /admin/listings ?limit integer
+GET /admin/listings ?mark null or string
 GET /admin/listings ?offset integer
+GET /admin/listings ?person_id null or uuid
 GET /admin/listings ?promoted boolean
 GET /admin/listings ?q null or string
 GET /admin/listings ?sort null or string
@@ -305,6 +351,11 @@ GET /admin/listings ?up boolean
 GET /admin/listings answers 200 Page_ListingOut_
 GET /admin/navigation
 GET /admin/navigation answers 200 NavigationOut
+GET /admin/now
+GET /admin/now answers 200 AdminNowOut
+GET /admin/path
+GET /admin/path ?days integer or null
+GET /admin/path answers 200 PathOut
 GET /admin/posts
 GET /admin/posts ?limit integer
 GET /admin/posts ?offset integer
@@ -314,11 +365,27 @@ GET /admin/posts ?status PostStatus or null
 GET /admin/posts ?up boolean
 GET /admin/posts answers 200 Page_PostOut_
 GET /admin/reports
+GET /admin/reports ?limit integer
+GET /admin/reports ?offset integer
 GET /admin/reports ?status ReportStatus or null
 GET /admin/reports answers 200 list of ReportOut
+GET /admin/reports/{report_id}/history
+GET /admin/reports/{report_id}/history answers 200 ReportHistoryOut
+GET /admin/reviews
+GET /admin/reviews ?hidden boolean or null
+GET /admin/reviews ?limit integer
+GET /admin/reviews ?offset integer
+GET /admin/reviews ?q null or string
+GET /admin/reviews ?sort null or string
+GET /admin/reviews ?stars integer or null
+GET /admin/reviews ?up boolean
+GET /admin/reviews answers 200 Page_AdminReviewOut_
 GET /admin/sections
 GET /admin/sections answers 200 list of PageSectionOut
+GET /admin/settings
+GET /admin/settings answers 200 SettingsOut
 GET /admin/shops
+GET /admin/shops ?empty boolean
 GET /admin/shops ?limit integer
 GET /admin/shops ?offset integer
 GET /admin/shops ?q null or string
@@ -331,15 +398,25 @@ GET /admin/shops/types answers 200 list of string
 GET /admin/stats
 GET /admin/stats answers 200 AdminStatsOut
 GET /admin/users
+GET /admin/users ?joined_days integer or null
 GET /admin/users ?limit integer
 GET /admin/users ?offset integer
 GET /admin/users ?q null or string
 GET /admin/users ?role UserRole or null
 GET /admin/users ?sort null or string
+GET /admin/users ?stopped null or string
+GET /admin/users ?unanswered boolean
 GET /admin/users ?up boolean
 GET /admin/users answers 200 Page_AdminUserOut_
+GET /admin/users/{user_id}
+GET /admin/users/{user_id} answers 200 AdminPersonOut
+GET /admin/visitors
+GET /admin/visitors ?days integer
+GET /admin/visitors answers 200 VisitorsOut
 GET /auth/me
 GET /auth/me answers 200 UserPublic
+GET /auth/second-step
+GET /auth/second-step answers 200 SecondStepOut
 GET /categories
 GET /categories answers 200 list of CategoryOut
 GET /categories/{slug}
@@ -455,6 +532,29 @@ GoogleLoginRequest.credential string required
 HTTPValidationError.detail list of ValidationError
 HallOut.id uuid required
 HallOut.name string required
+HealthOut.email_ready boolean required
+HealthOut.errors list of string required
+HealthOut.looked_at date-time or null required
+HealthOut.parts list of HealthPartOut required
+HealthOut.push_ready boolean required
+HealthPartOut.facts object required
+HealthPartOut.name string required
+HealthPartOut.ok boolean required
+HealthPartOut.since date-time or null required
+HistoryEntryOut.action string required
+HistoryEntryOut.created_at date-time required
+HistoryEntryOut.detail null or object required
+HistoryEntryOut.id uuid required
+HistoryEntryOut.target_label null or string required
+LatestOut.at date-time required
+LatestOut.by null or string
+LatestOut.id uuid required
+LatestOut.kind string required
+LatestOut.label string required
+LatestOut.slug null or string
+LimitIn.days integer required
+LimitIn.note null or string
+LimitIn.reason ReportReason required
 ListingCreate.category_id null or uuid
 ListingCreate.condition Condition or null
 ListingCreate.custom_category null or string
@@ -476,6 +576,7 @@ ListingImageOut.sort_order integer required
 ListingOrderIn.listing_ids list of uuid required
 ListingOrderIn.shop_id uuid required
 ListingOut.can_manage boolean
+ListingOut.can_restore boolean
 ListingOut.category CategoryRef or null
 ListingOut.condition Condition required
 ListingOut.created_at date-time required
@@ -489,6 +590,7 @@ ListingOut.id uuid required
 ListingOut.images list of ListingImageOut required
 ListingOut.is_featured boolean required
 ListingOut.is_top boolean required
+ListingOut.marks list of string
 ListingOut.pickup_address null or string required
 ListingOut.price null or string required
 ListingOut.price_type PriceType required
@@ -593,6 +695,7 @@ NavVisibility = signed_in
 NavVisibility = signed_out
 NavbarControlsIn.controls object required
 NavigationOut.announcement null or object
+NavigationOut.limits object
 NavigationOut.menus list of NavMenuOut required
 NavigationOut.navbar_controls object required
 NavigationOut.site_info SiteInfoOut required
@@ -616,12 +719,16 @@ NotificationType = new_message
 NotificationType = new_rating
 NotificationType = post_rejected
 NotificationType = restock_available
+NotificationType = restored
 NotificationType = shop_collaborator_invite
 NotificationType = shop_collaborator_responded
 NotificationType = shop_new_post
 NotificationType = shop_removed
 NotificationType = shop_reported
 NotificationType = warning
+OnlinePersonOut.avatar_url null or string required
+OnlinePersonOut.full_name string required
+OnlinePersonOut.id uuid required
 OpenedIn.broadcast_id uuid required
 OpenedIn.fcm_token null or string
 PATCH /admin/categories/{category_id}
@@ -687,6 +794,16 @@ POST /admin/listings/bulk-remove takes BulkIdsIn
 POST /admin/listings/bulk-top
 POST /admin/listings/bulk-top answers 200 BulkResultOut
 POST /admin/listings/bulk-top takes BulkTopIn
+POST /admin/listings/remove-many
+POST /admin/listings/remove-many answers 200 BulkResultOut
+POST /admin/listings/remove-many takes RemoveManyIn
+POST /admin/listings/{listing_id}/checked
+POST /admin/listings/{listing_id}/checked answers 200 ListingOut
+POST /admin/listings/{listing_id}/remove
+POST /admin/listings/{listing_id}/remove answers 200 ListingOut
+POST /admin/listings/{listing_id}/remove takes RemoveIn
+POST /admin/listings/{listing_id}/restore
+POST /admin/listings/{listing_id}/restore answers 200 ListingOut
 POST /admin/navigation/menus
 POST /admin/navigation/menus answers 201 NavMenuOut
 POST /admin/navigation/menus takes NavMenuCreate
@@ -724,6 +841,11 @@ POST /admin/posts/{post_id}/unpublish answers 200 PostOut
 POST /admin/reports/{report_id}/resolve
 POST /admin/reports/{report_id}/resolve answers 200 ReportOut
 POST /admin/reports/{report_id}/resolve takes ResolveReportRequest
+POST /admin/reviews/{review_id}/hide
+POST /admin/reviews/{review_id}/hide answers 200 AdminReviewOut
+POST /admin/reviews/{review_id}/hide takes RemoveIn
+POST /admin/reviews/{review_id}/show
+POST /admin/reviews/{review_id}/show answers 200 AdminReviewOut
 POST /admin/sections
 POST /admin/sections answers 201 PageSectionOut
 POST /admin/sections takes PageSectionCreate
@@ -733,6 +855,20 @@ POST /admin/sections/reorder takes PageSectionOrderIn
 POST /admin/shops/bulk-remove
 POST /admin/shops/bulk-remove answers 200 BulkResultOut
 POST /admin/shops/bulk-remove takes BulkIdsIn
+POST /admin/shops/remove-many
+POST /admin/shops/remove-many answers 200 BulkResultOut
+POST /admin/shops/remove-many takes RemoveManyIn
+POST /admin/shops/{shop_id}/remove
+POST /admin/shops/{shop_id}/remove answers 200 ShopOut
+POST /admin/shops/{shop_id}/remove takes RemoveIn
+POST /admin/shops/{shop_id}/restore
+POST /admin/shops/{shop_id}/restore answers 200 ShopOut
+POST /admin/users/{user_id}/close
+POST /admin/users/{user_id}/close answers 200 AdminUserOut
+POST /admin/users/{user_id}/close takes CloseIn
+POST /admin/users/{user_id}/limit
+POST /admin/users/{user_id}/limit answers 200 AdminUserOut
+POST /admin/users/{user_id}/limit takes LimitIn
 POST /assistant/chat
 POST /assistant/chat answers 200 any
 POST /assistant/chat takes AssistantChatIn
@@ -761,6 +897,17 @@ POST /auth/resend-otp takes ResendOtpRequest
 POST /auth/reset-password
 POST /auth/reset-password answers 204
 POST /auth/reset-password takes ResetPasswordRequest
+POST /auth/second-step/confirm
+POST /auth/second-step/confirm answers 200 SecondStepOn
+POST /auth/second-step/confirm takes SecondStepCode
+POST /auth/second-step/off
+POST /auth/second-step/off answers 204
+POST /auth/second-step/off takes SecondStepCode
+POST /auth/second-step/pass
+POST /auth/second-step/pass answers 204
+POST /auth/second-step/pass takes SecondStepCode
+POST /auth/second-step/start
+POST /auth/second-step/start answers 200 SecondStepStart
 POST /auth/signup
 POST /auth/signup answers 201 UserPublic
 POST /auth/signup takes SignupRequest
@@ -853,6 +1000,8 @@ POST /shops/{shop_id}/follow answers 200 object
 POST /shops/{shop_id}/logo
 POST /shops/{shop_id}/logo answers 200 ShopOut
 POST /shops/{shop_id}/logo takes Body_upload_shop_logo_shops__shop_id__logo_post
+POST /visits
+POST /visits answers 204
 PUT /admin/announcement
 PUT /admin/announcement answers 200 AnnouncementAdminOut
 PUT /admin/announcement takes AnnouncementIn
@@ -868,6 +1017,9 @@ PUT /admin/navigation/controls takes NavbarControlsIn
 PUT /admin/navigation/site-info
 PUT /admin/navigation/site-info answers 200 SiteInfoOut
 PUT /admin/navigation/site-info takes SiteInfoIn
+PUT /admin/settings/{key}
+PUT /admin/settings/{key} answers 200 SettingsOut
+PUT /admin/settings/{key} takes SettingIn
 PUT /notifications/phone
 PUT /notifications/phone answers 204
 PUT /notifications/phone takes PhoneIn
@@ -884,6 +1036,10 @@ PageSectionOut.sort_order integer required
 PageSectionOut.updated_at date-time required
 PageSectionUpdate.is_active boolean or null
 PageSectionUpdate.settings null or object
+Page_AdminReviewOut_.items list of AdminReviewOut required
+Page_AdminReviewOut_.limit integer required
+Page_AdminReviewOut_.offset integer required
+Page_AdminReviewOut_.total integer required
 Page_AdminUserOut_.items list of AdminUserOut required
 Page_AdminUserOut_.limit integer required
 Page_AdminUserOut_.offset integer required
@@ -904,6 +1060,39 @@ Page_ShopOut_.items list of ShopOut required
 Page_ShopOut_.limit integer required
 Page_ShopOut_.offset integer required
 Page_ShopOut_.total integer required
+PathOut.buyers integer required
+PathOut.days integer or null required
+PathOut.steps list of PathStepOut required
+PathStepOut.reached integer required
+PathStepOut.step string required
+PathStepOut.stopped integer required
+PersonCounts.active_listings integer required
+PersonCounts.chats_as_buyer integer required
+PersonCounts.chats_as_seller integer required
+PersonCounts.listings integer required
+PersonCounts.messages_sent integer required
+PersonCounts.reports_about integer required
+PersonCounts.reports_made integer required
+PersonCounts.shops integer required
+PersonCounts.sold_listings integer required
+PersonCounts.unanswered integer required
+PersonOut.auth_provider AuthProvider required
+PersonOut.avatar_url null or string required
+PersonOut.batch integer or null required
+PersonOut.closed_until date-time or null required
+PersonOut.created_at date-time required
+PersonOut.department DepartmentOut or null required
+PersonOut.email string required
+PersonOut.full_name string required
+PersonOut.hall HallOut or null required
+PersonOut.id uuid required
+PersonOut.is_active boolean required
+PersonOut.is_verified boolean required
+PersonOut.limited_until date-time or null required
+PersonOut.role UserRole required
+PersonOut.second_on_at date-time or null required
+PersonOut.session null or string required
+PersonOut.student_id null or string required
 PhoneIn.fcm_token string required
 PhoneIn.language string
 PhoneIn.news boolean
@@ -974,10 +1163,23 @@ RatingOut.listing_id uuid required
 RatingOut.rater ListingSellerOut required
 RatingOut.review_text null or string required
 RatingOut.stars integer required
+RemoveIn.note null or string
+RemoveIn.reason ReportReason required
+RemoveManyIn.ids list of uuid required
+RemoveManyIn.note null or string
+RemoveManyIn.reason ReportReason required
 ReportCreate.note null or string
 ReportCreate.reason_code ReportReason required
 ReportCreate.target_id uuid required
 ReportCreate.target_type ReportTargetType required
+ReportHistoryOut.is_active boolean required
+ReportHistoryOut.joined date-time required
+ReportHistoryOut.limited boolean required
+ReportHistoryOut.others list of ReportOut required
+ReportHistoryOut.person_id uuid required
+ReportHistoryOut.person_name string required
+ReportHistoryOut.record list of HistoryEntryOut required
+ReportHistoryOut.same_target list of ReportOut required
 ReportOut.created_at date-time required
 ReportOut.id uuid required
 ReportOut.note null or string required
@@ -999,6 +1201,7 @@ ReportReason = spam
 ReportStatus = pending
 ReportStatus = resolved_banned
 ReportStatus = resolved_dismissed
+ReportStatus = resolved_limited
 ReportStatus = resolved_removed
 ReportStatus = resolved_warned
 ReportTargetType = listing
@@ -1008,8 +1211,22 @@ ResendOtpRequest.email email required
 ResetPasswordRequest.new_password string required
 ResetPasswordRequest.token string required
 ResolveReportRequest.action string required
+ResolveReportRequest.all_of_target boolean
+ResolveReportRequest.days integer or null
 ResolveReportRequest.resolution_note null or string
+ReviewPersonOut.full_name string required
+ReviewPersonOut.id uuid required
+ReviewPersonOut.is_deleted boolean required
 SavedToggleOut.saved boolean required
+SecondStepCode.code string required
+SecondStepOn.spare_codes list of string required
+SecondStepOut.needed boolean required
+SecondStepOut.on boolean required
+SecondStepOut.since date-time or null required
+SecondStepOut.spare_left integer required
+SecondStepStart.address string required
+SecondStepStart.picture list of string required
+SecondStepStart.secret string required
 SectionType = categories
 SectionType = cta
 SectionType = featured_shops
@@ -1033,6 +1250,20 @@ SendMessageRequest.reply_to_id null or uuid
 SessionOption.batch integer required
 SessionOption.session string required
 SetUserRoleIn.role UserRole required
+SettingChangeOut.after boolean or integer or string required
+SettingChangeOut.at date-time required
+SettingChangeOut.before boolean or integer or string required
+SettingChangeOut.by string required
+SettingChangeOut.id uuid required
+SettingChangeOut.key string required
+SettingIn.value boolean or integer or string required
+SettingOut.default boolean or integer or string required
+SettingOut.high integer required
+SettingOut.key string required
+SettingOut.low integer required
+SettingOut.value boolean or integer or string required
+SettingsOut.history list of SettingChangeOut required
+SettingsOut.settings list of SettingOut required
 ShopCollaboratorInviteIn.email email required
 ShopCollaboratorOut.created_at date-time required
 ShopCollaboratorOut.id uuid required
@@ -1055,6 +1286,7 @@ ShopInviteOut.shop_logo_url null or string required
 ShopInviteOut.shop_name string required
 ShopInviteOut.shop_slug string required
 ShopOut.average_rating null or number
+ShopOut.can_restore boolean
 ShopOut.cover_url null or string required
 ShopOut.created_at date-time required
 ShopOut.description null or string required
@@ -1105,6 +1337,16 @@ SiteInfoOut.whatsapp_number null or string
 TagOut.id uuid required
 TagOut.name string required
 TagOut.usage_count integer required
+TodayNumbers.chats TodayOut required
+TodayNumbers.listings TodayOut required
+TodayNumbers.lookers TodayOut required
+TodayNumbers.messages TodayOut required
+TodayNumbers.shops TodayOut required
+TodayNumbers.signups TodayOut required
+TodayNumbers.views TodayOut required
+TodayNumbers.visitors TodayOut required
+TodayOut.before integer required
+TodayOut.now integer required
 TokenResponse.access_token string required
 TokenResponse.auth_provider AuthProvider required
 TokenResponse.avatar_url null or string required
@@ -1180,3 +1422,25 @@ ValidationError.msg string required
 ValidationError.type string required
 VerifyOtpRequest.email email required
 VerifyOtpRequest.otp string required
+VisitorDay.date date required
+VisitorDay.listings integer required
+VisitorDay.site integer required
+VisitorNumbers.all integer required
+VisitorNumbers.month integer required
+VisitorNumbers.today integer required
+VisitorNumbers.week integer required
+VisitorsOut.listings VisitorNumbers required
+VisitorsOut.series list of VisitorDay required
+VisitorsOut.since date or null required
+VisitorsOut.site VisitorNumbers required
+WaitingOut.count integer required
+WaitingOut.since date-time or null
+WaitingThings.broken WaitingOut required
+WaitingThings.doubles WaitingOut required
+WaitingThings.empty_shops WaitingOut required
+WaitingThings.no_category WaitingOut required
+WaitingThings.no_photo WaitingOut required
+WaitingThings.posts WaitingOut required
+WaitingThings.reports WaitingOut required
+WaitingThings.unanswered WaitingOut required
+WaitingThings.watched WaitingOut required

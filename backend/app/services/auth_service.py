@@ -8,7 +8,7 @@ from google.oauth2 import id_token as google_id_token
 from sqlalchemy import literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import AppError, ErrorCode
+from app.core.errors import AppError, ErrorCode, days_left
 from app.core.config import get_settings
 from app.core.security import (
     generate_otp,
@@ -35,6 +35,19 @@ PASSWORD_RESET_EXPIRE_MINUTES = 60
 PASSWORD_RESET_RESEND_COOLDOWN_SECONDS = 60
 # Tabs that renew the same login within this time belong together.
 REFRESH_TOGETHER = timedelta(seconds=60)
+
+
+def _closed(user: User) -> AppError:
+    """Says for how long, when an admin closed the account for some days."""
+    if user.closed_until is None:
+        return AppError(status.HTTP_403_FORBIDDEN, ErrorCode.ACCOUNT_CLOSED, "This account has been deactivated")
+    days = days_left(user.closed_until)
+    return AppError(
+        status.HTTP_403_FORBIDDEN,
+        ErrorCode.ACCOUNT_CLOSED_FOR,
+        f"This account is closed for {days} more day{'s' if days > 1 else ''}",
+        params={"days": days},
+    )
 
 
 async def _get_user_by_email(db: AsyncSession, email: str) -> User | None:
@@ -261,9 +274,7 @@ async def google_login(db: AsyncSession, credential: str) -> User:
             db.add(user)
 
     if not user.is_active:
-        raise AppError(
-            status.HTTP_403_FORBIDDEN, ErrorCode.ACCOUNT_CLOSED, "This account has been deactivated"
-        )
+        raise _closed(user)
 
     # Google is the third way into an account, alongside signup and password
     # login, so the bootstrap has to run here too. It was missed the first
@@ -353,9 +364,7 @@ async def authenticate(db: AsyncSession, payload: LoginRequest) -> User:
     if not verify_password(payload.password, user.hashed_password):
         raise invalid_error
     if not user.is_active:
-        raise AppError(
-            status.HTTP_403_FORBIDDEN, ErrorCode.ACCOUNT_CLOSED, "This account has been deactivated"
-        )
+        raise _closed(user)
     if not user.is_verified:
         raise AppError(
             status.HTTP_403_FORBIDDEN,
@@ -388,7 +397,8 @@ async def issue_refresh_token(
 
 async def rotate_refresh_token(
     db: AsyncSession, raw_token: str, user_agent: str | None, ip_address: str | None
-) -> tuple[User, str]:
+) -> tuple[User, str, bool]:
+    """The person, the next refresh token, and whether the code from the phone still counts on this device."""
     invalid_error = AppError(
         status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, "Invalid session, please log in again"
     )
@@ -422,6 +432,7 @@ async def rotate_refresh_token(
         user_id=user.id,
         token_hash=hash_token(new_raw_token),
         expires_at=datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        second_until=token.second_until,
         user_agent=user_agent,
         ip_address=ip_address,
     )
@@ -429,7 +440,8 @@ async def rotate_refresh_token(
     await db.flush()
     token.replaced_by_token_id = new_token.id
     await db.commit()
-    return user, new_raw_token
+    passed = new_token.second_until is not None and new_token.second_until > datetime.now(UTC)
+    return user, new_raw_token, passed
 
 
 async def _login_chain(db: AsyncSession, token: RefreshToken) -> list[RefreshToken]:

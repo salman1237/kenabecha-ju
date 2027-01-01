@@ -1,0 +1,14 @@
+$ npm run test -- tests/test_second_step.py && npm run e2e -- F67
+2027-01-01T19:05:54.754Z  commit 120a004 + uncommitted changes
+
+ok    tests      12.0 s
+14 tests passed
+(node:1486856) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/campus365flutter/projects/kenabecha-ju/frontend/lib/rope.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/campus365flutter/projects/kenabecha-ju/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+building and starting the production images...
+      started in 16.7 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+ok    F67 a moderator switches the second step on, a new login has to give the code, and a colleague resets it  7.3 s
+      28.5 s in all

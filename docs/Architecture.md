@@ -40,6 +40,7 @@ A tap on "Save" → `components/listings/SaveButton.tsx` → `lib/api/dashboard.
 
 - An access token for 15 minutes and a refresh token for 180 days that starts over with every use, both in cookies that scripts cannot read. The phone app sends the access token as `Authorization: Bearer`. The cookie is looked at first.
 - Refreshing replaces the refresh token. An old one still works while nobody has used its successor (the answer got lost), or within 60 seconds (two tabs). Otherwise it ends that one login, on that device only. There is exactly one shared refresh in `lib/api/client.ts`, used by the chat as well. Never add a second one.
+- The second step of staff is a claim in the access token (`second`), and `refresh_tokens.second_until` renews it for a week. `get_current_staff` and `get_current_admin` ask for it. Every new door for staff has to use one of these two.
 - Who may call what: `get_current_user`, `get_optional_user`, `get_seller` (JU details complete), `get_current_staff` (moderator or admin), `get_current_admin`, all in `backend/app/core/dependencies.py`.
 
 ## Who may touch a listing or shop
@@ -52,7 +53,8 @@ A tap on "Save" → `components/listings/SaveButton.tsx` → `lib/api/dashboard.
 | --- | --- | --- |
 | Numbers, listings (remove, mark as top), shops (remove), posts (all) | yes | yes |
 | Reports | read | decide |
-| People, roles, audit log, metrics, featured items | no | yes |
+| Reviews (take out, give back), giving back listings and shops, the past of a reported person | yes | yes |
+| People, roles, limits, closing accounts, audit log, metrics, health, featured items | no | yes |
 | Categories, landing page, menus, site info, announcement, assistant | no | yes |
 
 ## Live messages

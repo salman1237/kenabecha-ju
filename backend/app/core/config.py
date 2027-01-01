@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     TRUST_PROXY_HEADERS: bool = False
 
     MEDIA_ROOT: str = "/app/media"
+    # Where the nightly backups of the database lie, to see how old the last one is. Empty: there are none here.
+    BACKUP_ROOT: str = ""
     # Comma-separated emails promoted to admin on signup or login.
     #
     # Without this the first admin on a fresh deployment can only be made with

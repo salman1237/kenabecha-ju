@@ -46,6 +46,11 @@ def _get_app() -> firebase_admin.App | None:
     return _firebase_app
 
 
+def is_ready() -> bool:
+    settings = get_settings()
+    return bool(settings.FIREBASE_SERVICE_ACCOUNT_JSON_BASE64 or settings.FIREBASE_SERVICE_ACCOUNT_PATH)
+
+
 async def _delete_stale_tokens(tokens: list[str]) -> None:
     async with async_session_maker() as db:
         await db.execute(delete(DeviceToken).where(DeviceToken.fcm_token.in_(tokens)))

@@ -36,6 +36,7 @@ class ReportStatus(str, enum.Enum):
     resolved_removed = "resolved_removed"
     resolved_warned = "resolved_warned"
     resolved_banned = "resolved_banned"
+    resolved_limited = "resolved_limited"
 
 
 class Report(UUIDPKMixin, CreatedAtMixin, Base):

@@ -40,16 +40,21 @@ export const PAGES = {
   admin: [
     "/admin",
     "/admin/users",
+    "/admin/users/:seller",
     "/admin/listings",
     "/admin/shops",
+    "/admin/reviews",
     "/admin/reports",
     "/admin/audit",
+    "/admin/health",
+    "/admin/security",
     "/admin/site",
     "/admin/categories",
     "/admin/sections",
     "/admin/posts",
     "/admin/navigation",
     "/admin/notifications",
+    "/admin/settings",
   ],
 };
 export const ROUTES = Object.values(PAGES).flat();

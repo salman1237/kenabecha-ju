@@ -58,6 +58,9 @@ class ShopOut(BaseModel):
     preview_images: list[str] = []
     # Whether the viewer follows it. Only the public list fills it, and it is null for a visitor.
     is_following: bool | None = None
+    # Only in the admin panel: staff removed it, and not its owner, so staff can give it back.
+    can_restore: bool = False
+
 
 
 class ShopCollaboratorInviteIn(BaseModel):

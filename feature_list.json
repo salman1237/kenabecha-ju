@@ -601,6 +601,140 @@
       "verification": "npm run test -- tests/test_admin_lists.py && npm run e2e -- F54",
       "state": "passing",
       "evidence": "evidence/F54.log"
+    },
+    {
+      "id": "F55",
+      "requirements": [
+        "FR-17",
+        "FR-18"
+      ],
+      "behavior": "An admin opens the page of one person: who they are, when they were last here, what they sell, their reports, reviews and what staff did",
+      "verification": "npm run test -- tests/test_admin_person.py && npm run e2e -- F55",
+      "state": "passing",
+      "evidence": "evidence/F55.log"
+    },
+    {
+      "id": "F56",
+      "requirements": [
+        "FR-18",
+        "FR-20"
+      ],
+      "behavior": "The team sees where people stop between signing up and their first sale, and opens the list of them",
+      "verification": "npm run test -- tests/test_admin_path.py && npm run e2e -- F56",
+      "state": "passing",
+      "evidence": "evidence/F56.log"
+    },
+    {
+      "id": "F57",
+      "requirements": [
+        "FR-20"
+      ],
+      "behavior": "The Overview says who is online, what happened today and what needs a look, and keeps itself up to date",
+      "verification": "npm run test -- tests/test_admin_now.py && npm run e2e -- F57",
+      "state": "passing",
+      "evidence": "evidence/F57.log"
+    },
+    {
+      "id": "F58",
+      "requirements": [
+        "FR-20"
+      ],
+      "behavior": "The Overview says how many people visit the site and how many look at a listing, per day and in all",
+      "verification": "npm run test -- tests/test_visits.py && npm run e2e -- F58",
+      "state": "passing",
+      "evidence": "evidence/F58.log"
+    },
+    {
+      "id": "F59",
+      "requirements": [
+        "FR-17"
+      ],
+      "behavior": "Staff say why they remove a listing or shop, the owner is told, and a mistake is taken back",
+      "verification": "npm run test -- tests/test_take_back.py && npm run e2e -- F59",
+      "state": "passing",
+      "evidence": "evidence/F59.log"
+    },
+    {
+      "id": "F60",
+      "requirements": [
+        "FR-14",
+        "FR-17"
+      ],
+      "behavior": "Staff find reviews, take a bad one out with a reason, and give it back; the average follows",
+      "verification": "npm run test -- tests/test_admin_reviews.py && npm run e2e -- F60",
+      "state": "passing",
+      "evidence": "evidence/F60.log"
+    },
+    {
+      "id": "F61",
+      "requirements": [
+        "FR-15",
+        "FR-18"
+      ],
+      "behavior": "An admin limits somebody for some days or closes an account until a day, with a reason, and it ends by itself",
+      "verification": "npm run test -- tests/test_limited.py && npm run e2e -- F61",
+      "state": "passing",
+      "evidence": "evidence/F61.log"
+    },
+    {
+      "id": "F62",
+      "requirements": [
+        "FR-15"
+      ],
+      "behavior": "Reports about the same thing are one case: staff see every report, what happened with this person before, and decide once",
+      "verification": "npm run test -- tests/test_report_cases.py && npm run e2e -- F62",
+      "state": "passing",
+      "evidence": "evidence/F62.log"
+    },
+    {
+      "id": "F63",
+      "requirements": [
+        "FR-20"
+      ],
+      "behavior": "The team sees whether the site is well, and gets an alert on the phone when something breaks and when it works again",
+      "verification": "npm run test -- tests/test_site_health.py && npm run e2e -- F63",
+      "state": "passing",
+      "evidence": "evidence/F63.log"
+    },
+    {
+      "id": "F64",
+      "requirements": [
+        "FR-19"
+      ],
+      "behavior": "An admin changes the numbers the site works with, sees who changed what, and takes a change back",
+      "verification": "npm run test -- tests/test_settings.py && npm run e2e -- F64",
+      "state": "passing",
+      "evidence": "evidence/F64.log"
+    },
+    {
+      "id": "F65",
+      "requirements": [
+        "FR-17"
+      ],
+      "behavior": "The site marks listings that look wrong, and only marks them; staff say that one is fine, and the mark is gone until it changes",
+      "verification": "npm run test -- tests/test_marks.py && npm run e2e -- F65",
+      "state": "passing",
+      "evidence": "evidence/F65.log"
+    },
+    {
+      "id": "F66",
+      "requirements": [
+        "FR-19"
+      ],
+      "behavior": "An admin writes to who has not finished their details, has nothing on sale, sells, or was not here for a month; and the site reminds people by itself when that is switched on",
+      "verification": "npm run test -- tests/test_reminders.py && npm run e2e -- F66",
+      "state": "passing",
+      "evidence": "evidence/F66.log"
+    },
+    {
+      "id": "F67",
+      "requirements": [
+        "FR-18"
+      ],
+      "behavior": "The admin panel asks who switched it on for a code from their phone, once a week on each device; lost phones have spare codes, and another admin can reset it",
+      "verification": "npm run test -- tests/test_second_step.py && npm run e2e -- F67",
+      "state": "passing",
+      "evidence": "evidence/F67.log"
     }
   ]
 }

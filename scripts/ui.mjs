@@ -61,7 +61,8 @@ function look() {
     return css(e).visibility === "visible" && e.getBoundingClientRect().width > 1 && e.getBoundingClientRect().height > 1;
   };
 
-  const wide = document.documentElement.scrollWidth - innerWidth;
+  // Not innerWidth: a phone zooms out until a page that is too wide fits, and innerWidth grows with it.
+  const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth;
   if (wide > 1) found.push(["sideways scroll", `${wide} px`]);
   for (const e of document.body.querySelectorAll("*")) {
     if (e.closest("svg, [aria-hidden=true], nextjs-portal") || !seen(e)) continue;

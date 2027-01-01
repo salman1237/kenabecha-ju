@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dependencies import get_current_user, get_optional_user
+from app.core.dependencies import get_current_user, get_free_user, get_optional_user
 from app.core.errors import AppError
 from app.core.rate_limit import LIMIT_UPLOADS
 from app.db.session import get_db
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/posts", tags=["posts"])
 
 @router.post("", response_model=PostOut, status_code=status.HTTP_201_CREATED)
 async def create_post(
-    payload: PostCreate, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    payload: PostCreate, user: User = Depends(get_free_user), db: AsyncSession = Depends(get_db)
 ) -> PostOut:
     shop = await shop_service.get_shop_with_access(db, payload.shop_id, user)
     post = await post_service.create_post(db, shop, payload)
@@ -64,7 +64,7 @@ async def get_post_by_slug(
 async def update_post(
     post_id: uuid.UUID,
     payload: PostUpdate,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_free_user),
     db: AsyncSession = Depends(get_db),
 ) -> PostOut:
     post = await post_service.get_owned_post(db, post_id, user)

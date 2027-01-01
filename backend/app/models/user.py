@@ -1,8 +1,10 @@
 import enum
 import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum, ForeignKey, Index, SmallInteger, String, Text
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, Integer, SmallInteger, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -72,6 +74,16 @@ class User(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     )
     google_id: Mapped[str | None] = mapped_column(String(255))
     is_verified: Mapped[bool] = mapped_column(default=False, nullable=False)
+    #: The second step of staff (services/second_step_service.py): the locked secret, since when it is on, the last half
+    #: minute whose code was used, and the hashes of the spare codes.
+    second_secret: Mapped[str | None] = mapped_column(String(255))
+    second_on_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    second_last_step: Mapped[int] = mapped_column(Integer, default=0, nullable=False, server_default="0")
+    second_spare: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
+    #: Until then they can read, but not sell, post, review or write.
+    limited_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: With `is_active` false: when the account opens again by itself. Null means when an admin opens it.
+    closed_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     hall: Mapped["Hall | None"] = relationship(lazy="selectin")
     department: Mapped["Department | None"] = relationship(lazy="selectin")

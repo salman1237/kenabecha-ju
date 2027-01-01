@@ -1,16 +1,17 @@
 "use client";
 
-import { Award, FolderInput, Star, Trash2, TriangleAlert } from "lucide-react";
+import { Award, CircleCheck, FolderInput, ScanSearch, Star, Trash2, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { BulkButtons } from "@/components/admin/BulkBar";
+import { BulkButtons, useBulkResult } from "@/components/admin/BulkBar";
 import { CategoryChooser } from "@/components/admin/CategoryChooser";
 import { type Column, DataTable } from "@/components/admin/DataTable";
+import { RemoveDialog, RestoreButton } from "@/components/admin/RemoveDialog";
 import { ListingStatus } from "@/components/listings/ListingStatus";
 import { Button } from "@/components/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
+import { Chip } from "@/components/ui/chip";
 import {
   Dialog,
   DialogClose,
@@ -25,20 +26,22 @@ import { Status } from "@/components/ui/status";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useNavigation } from "@/context/NavigationContext";
+import { useAddress } from "@/hooks/useAddress";
 import { useAdminList } from "@/hooks/useAdminList";
-import { type Ask, listAdminListings, removeAdminListing } from "@/lib/api/admin";
+import { type Ask, checkAdminListing, listAdminListings, removeAdminListing, restoreAdminListing } from "@/lib/api/admin";
 import { getCategories } from "@/lib/api/categories";
 import { ApiError } from "@/lib/api/client";
 import { bulkRemoveListings, bulkSetListingTop } from "@/lib/api/dashboard-admin";
 import { featureListing } from "@/lib/api/listings";
 import { categoryName } from "@/lib/categories";
 import { translateApiError } from "@/lib/i18n/errors";
-import type { Category, Listing, ListingStatus as State } from "@/types/api";
+import type { Category, Listing, ListingStatus as State, Mark } from "@/types/api";
 
-const FEATURE_DAYS = 7;
 /** The choice in the filter for listings that nobody finds by category. */
 const NONE = "none";
 const PROMOTED = "promoted";
+const MARKS: Mark[] = ["watched", "double", "no_category", "no_photo"];
 const STATES: State[] = ["active", "sold", "out_of_stock", "paused", "removed"];
 
 function Promote({
@@ -50,7 +53,8 @@ function Promote({
   onChange: (listing: Listing) => void;
   onClose: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, fmt } = useLanguage();
+  const { featured_days: days } = useNavigation().limits;
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   /** Stays for the moment in which the dialog closes. */
@@ -92,8 +96,8 @@ function Promote({
             return { ...last, is_top: on };
           })}
           {user?.role === "admin" &&
-            line(t.admin.featured, t.admin.featuredHint, last.is_featured, (on) =>
-              featureListing(last.id, on ? FEATURE_DAYS : null),
+            line(t.admin.featured, fmt.count(days, t.admin.featuredHint), last.is_featured, (on) =>
+              featureListing(last.id, on ? days : null),
             )}
         </div>
         <DialogClose render={<Button className="w-full" />}>{t.common.done}</DialogClose>
@@ -104,22 +108,35 @@ function Promote({
 
 export function ListingsAdmin() {
   const { t, fmt } = useLanguage();
-  const [status, setStatus] = useState<State | typeof PROMOTED | "">("");
+  const { put, params, pick } = useAddress();
+  const status = pick("status", [...STATES, PROMOTED]);
   const [promoting, setPromoting] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   /** The id of a top category, or NONE. */
-  const [category, setCategory] = useState("");
+  const category = params.get("category") ?? "";
+  const mark = pick("mark", MARKS);
+  /** From the page of one person. */
+  const person = params.get("person") ?? "";
   const list = useAdminList<Listing>(
     useCallback(
       (ask: Ask) =>
         listAdminListings(ask, {
           ...(status === PROMOTED ? { promoted: true } : { status: status || undefined }),
+          mark: mark || undefined,
           ...(category === NONE ? { uncategorized: true } : { category_id: category }),
+          person_id: person,
         }),
-      [status, category],
+      [status, category, mark, person],
     ),
   );
   const [sorting, setSorting] = useState<{ listings: Listing[]; clear?: () => void } | null>(null);
+  const say = useBulkResult();
+  const [removing, setRemoving] = useState<{ listings: Listing[]; clear?: () => void } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const remove = (listings: Listing[], clear?: () => void) => {
+    setRemoving({ listings, clear });
+    setAsking(true);
+  };
   useEffect(() => {
     getCategories().then(setCategories, () => {});
   }, []);
@@ -193,6 +210,14 @@ export function ListingsAdmin() {
                 {t.admin.until.replace("{date}", fmt.shortDate(l.featured_until!))}
               </Status>
             )}
+            {/* The category says itself that it is missing. */}
+            {l.marks
+              ?.filter((key) => key !== "no_category")
+              .map((key) => (
+                <Status key={key} tone="hot" icon={ScanSearch}>
+                  {t.admin.marks.names[key]}
+                </Status>
+              ))}
           </span>
         ),
       },
@@ -227,13 +252,13 @@ export function ListingsAdmin() {
         nameOf={(l) => l.title}
         searchLabel={t.admin.searchListings}
         filter={{
-          on: !!status || !!category,
+          on: !!status || !!category || !!mark || !!person,
           node: (
             <>
               <NativeSelect
                 aria-label={t.admin.category}
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(e) => put({ category: e.target.value })}
                 wrapperClassName="flex-[0_1_210px]"
               >
                 <option value="">{t.admin.anyCategory}</option>
@@ -247,7 +272,7 @@ export function ListingsAdmin() {
               <NativeSelect
                 aria-label={t.dashboard.status}
                 value={status}
-                onChange={(e) => setStatus(e.target.value as typeof status)}
+                onChange={(e) => put({ status: e.target.value })}
                 wrapperClassName="flex-[0_1_210px]"
               >
                 <option value="">{t.admin.anyStatus}</option>
@@ -258,6 +283,25 @@ export function ListingsAdmin() {
                   </option>
                 ))}
               </NativeSelect>
+              <NativeSelect
+                aria-label={t.admin.marks.label}
+                value={mark}
+                onChange={(e) => put({ mark: e.target.value })}
+                wrapperClassName="flex-[0_1_210px]"
+              >
+                <option value="">{t.admin.marks.any}</option>
+                {MARKS.map((key) => (
+                  <option key={key} value={key}>
+                    {t.admin.marks.names[key]}
+                  </option>
+                ))}
+              </NativeSelect>
+              {person && (
+                <Chip pressed onClick={() => put({ person: "" })}>
+                  {t.admin.person.onlyTheirs}
+                  <X aria-hidden="true" />
+                </Chip>
+              )}
             </>
           ),
         }}
@@ -278,15 +322,27 @@ export function ListingsAdmin() {
               {
                 label: t.admin.remove,
                 icon: Trash2,
-                run: bulkRemoveListings,
-                confirm: { title: fmt.count(chosen.length, t.admin.removeListings), body: t.admin.removeListingBody },
+                onClick: () => remove(chosen, clear),
               },
             ]}
           />
         )}
         actions={(l) =>
-          l.status !== "removed" && (
+          l.status === "removed" ? (
+            l.can_restore && <RestoreButton name={l.title} onConfirm={async () => list.patch(await restoreAdminListing(l.id))} />
+          ) : (
             <>
+              {!!l.marks?.length && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t.admin.marks.fineOne.replace("{title}", l.title)}
+                  title={t.admin.marks.fine}
+                  onClick={() => checkAdminListing(l.id).then(list.patch, (err) => toast.error(translateApiError(err, t)))}
+                >
+                  <CircleCheck aria-hidden="true" />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -305,21 +361,37 @@ export function ListingsAdmin() {
               >
                 <FolderInput aria-hidden="true" />
               </Button>
-              <ConfirmButton
+              <Button
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t.admin.removeOne.replace("{title}", l.title)}
-                title={t.admin.removeQuestion.replace("{title}", l.title)}
-                body={t.admin.removeListingBody}
-                action={t.admin.remove}
-                onConfirm={async () => list.patch(await removeAdminListing(l.id))}
+                title={t.admin.remove}
+                onClick={() => remove([l])}
               >
                 <Trash2 aria-hidden="true" />
-              </ConfirmButton>
+              </Button>
             </>
           )
         }
       />
+      {removing && (
+        <RemoveDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title={
+            removing.listings.length === 1
+              ? t.admin.removeQuestion.replace("{title}", removing.listings[0].title)
+              : fmt.count(removing.listings.length, t.admin.removeListings)
+          }
+          body={t.admin.removeListingBody}
+          onRemove={async (why) => {
+            if (!removing.clear) return list.patch(await removeAdminListing(removing.listings[0].id, why));
+            say(await bulkRemoveListings(removing.listings.map((l) => l.id), why));
+            removing.clear();
+            list.load();
+          }}
+        />
+      )}
       {sorting && (
         <CategoryChooser
           listings={sorting.listings}

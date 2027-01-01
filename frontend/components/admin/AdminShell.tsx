@@ -6,12 +6,16 @@ import {
   ChartLine,
   Flag,
   FolderTree,
+  HeartPulse,
   LayoutTemplate,
   Megaphone,
   Navigation,
   Newspaper,
   ScrollText,
   ShieldAlert,
+  ShieldCheck,
+  SlidersHorizontal,
+  Star,
   Store,
   Tag,
   Users,
@@ -21,6 +25,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { SecondStepGate } from "@/components/admin/SecondStepGate";
 import { LoginNeeded } from "@/components/auth/LoginNeeded";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { ButtonLink } from "@/components/ui/button";
@@ -31,6 +36,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { listAdminPosts, listAdminReports } from "@/lib/api/admin";
+import { getSecondStep, passSecondStep } from "@/lib/api/secondStep";
 import type { Report } from "@/types/api";
 
 type Waiting = { reports: Report[]; posts: number };
@@ -40,6 +46,9 @@ const WaitingContext = createContext<{ waiting: Waiting | null; refresh: () => v
 });
 /** What waits for a decision. Call `refresh` after one, so that the numbers in the menu follow. */
 export const useWaiting = () => useContext(WaitingContext);
+
+/** A page below another one belongs to it: a person to the list of people. */
+const isAt = (path: string, href: string) => path === href || (href !== "/admin" && path.startsWith(`${href}/`));
 
 /** `adminOnly` repeats what the server says: a moderator would only get an error there. */
 type Item = { href: string; label: string; icon: LucideIcon; adminOnly?: boolean; waits?: number };
@@ -56,6 +65,7 @@ function useGroups(waiting: Waiting | null): { title?: string; items: Item[] }[]
         { href: "/admin/listings", label: t.admin.listings, icon: Tag },
         { href: "/admin/posts", label: t.admin.posts, icon: Newspaper, waits: waiting?.posts },
         { href: "/admin/shops", label: t.admin.shops, icon: Store },
+        { href: "/admin/reviews", label: t.admin.reviews.title, icon: Star },
       ],
     },
     { title: t.admin.people, items: [{ href: "/admin/users", label: t.admin.users, icon: Users, adminOnly: true }] },
@@ -67,9 +77,17 @@ function useGroups(waiting: Waiting | null): { title?: string; items: Item[] }[]
         { href: "/admin/navigation", label: t.admin.navigation, icon: Navigation, adminOnly: true },
         { href: "/admin/notifications", label: t.broadcasts.title, icon: BellRing, adminOnly: true },
         { href: "/admin/site", label: t.admin.site, icon: Megaphone, adminOnly: true },
+        { href: "/admin/settings", label: t.admin.settings.title, icon: SlidersHorizontal, adminOnly: true },
       ],
     },
-    { title: t.admin.records, items: [{ href: "/admin/audit", label: t.admin.audit, icon: ScrollText, adminOnly: true }] },
+    {
+      title: t.admin.records,
+      items: [
+        { href: "/admin/audit", label: t.admin.audit, icon: ScrollText, adminOnly: true },
+        { href: "/admin/health", label: t.admin.health.title, icon: HeartPulse, adminOnly: true },
+        { href: "/admin/security", label: t.admin.second.title, icon: ShieldCheck },
+      ],
+    },
   ];
   if (user?.role === "admin") return groups;
   return groups
@@ -104,7 +122,7 @@ function Rail({ groups }: { groups: ReturnType<typeof useGroups> }) {
                 <Link
                   href={item.href}
                   aria-label={labelOf(item)}
-                  aria-current={path === item.href ? "page" : undefined}
+                  aria-current={isAt(path, item.href) ? "page" : undefined}
                   className="group/item flex min-h-[46px] items-center gap-3 rounded-[13px] px-3.5 pt-0.5 leading-tight font-[560] transition-colors hover:bg-sunk aria-[current=page]:bg-ink aria-[current=page]:text-page"
                 >
                   <item.icon
@@ -162,7 +180,7 @@ function TopBar({ groups }: { groups: ReturnType<typeof useGroups> }) {
         {groups
           .flatMap((group) => group.items)
           .map((item) => (
-            <ChipLink key={item.href} href={item.href} current={path === item.href} aria-label={labelOf(item)}>
+            <ChipLink key={item.href} href={item.href} current={isAt(path, item.href)} aria-label={labelOf(item)}>
               {item.label}
               <Count value={item.waits ?? 0} />
             </ChipLink>
@@ -181,17 +199,31 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const groups = useGroups(waiting);
 
-  const refresh = useCallback(() => {
+  /** Null while nobody knows. When the question fails, the pages ask the server anyway and say what is wrong. */
+  const [locked, setLocked] = useState<boolean | null>(null);
+  useEffect(() => {
     if (!staff) return;
+    let here = true;
+    getSecondStep().then(
+      (step) => here && setLocked(step.needed),
+      () => here && setLocked(false),
+    );
+    return () => {
+      here = false;
+    };
+  }, [staff]);
+
+  const refresh = useCallback(() => {
+    if (!staff || locked !== false) return;
     Promise.all([listAdminReports("pending"), listAdminPosts({}, "pending")]).then(
       ([reports, posts]) => setWaiting({ reports, posts: posts.total }),
       () => {},
     );
-  }, [staff]);
+  }, [staff, locked]);
   useEffect(refresh, [refresh]);
 
   if (!user && !isLoading) return <LoginNeeded next={path} />;
-  const allowed = staff && groups.some((group) => group.items.some((item) => item.href === path));
+  const allowed = staff && groups.some((group) => group.items.some((item) => isAt(path, item.href)));
   if (user && !allowed)
     return (
       <div className="wrap grid min-h-dvh place-items-center py-10">
@@ -211,6 +243,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </div>
     );
 
+  if (user && locked)
+    return (
+      <SecondStepGate
+        onCode={async (code) => {
+          await passSecondStep(code);
+          setLocked(false);
+        }}
+      />
+    );
+
   return (
     <WaitingContext value={{ waiting, refresh }}>
       <div className="min-h-dvh lg:flex">
@@ -218,7 +260,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <TopBar groups={groups} />
         <div className="min-w-0 flex-1 px-4 pt-6 pb-10 md:px-8 lg:px-10 lg:pt-9 lg:pb-[72px]">
           <div className="max-w-[1160px]">
-            {user ? (
+            {user && locked === false ? (
               children
             ) : (
               <div className="grid gap-5" aria-busy="true" aria-label={t.common.loading}>

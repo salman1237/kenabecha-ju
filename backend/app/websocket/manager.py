@@ -188,6 +188,25 @@ class ConnectionManager:
             logger.warning("Redis did not say who is online: %r", exc)
             return False
 
+    async def online_ids(self) -> set[uuid.UUID]:
+        """Everybody connected to any process. While Redis is away only this one is known."""
+        found = set(self._connections)
+        if not self._subscribed.is_set():
+            return found
+        try:
+            now = time.time()
+            prefix = ONLINE_KEY.format("")
+            async for key in self._redis.scan_iter(match=ONLINE_KEY.format("*"), count=500):
+                if await self._redis.zcount(key, now, "+inf"):
+                    found.add(uuid.UUID(key.removeprefix(prefix)))
+        except Exception as exc:  # noqa: BLE001 - a number for staff, nothing depends on it
+            logger.warning("Redis did not say who is online: %r", exc)
+        return found
+
+    def redis(self) -> "redis.Redis | None":
+        """For who only looks or counts. Null before the start and in tests."""
+        return self._redis
+
     def connection_count(self) -> int:
         return sum(len(s) for s in self._connections.values())
 

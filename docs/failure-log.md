@@ -6,6 +6,7 @@ Layers: instructions, tools, environment, state, feedback.
 
 | Date | What failed | Layer | Fix |
 | --- | --- | --- | --- |
+| 2027-01-01 | On a phone, "Most viewed listings" of the Overview was 240 px wider than the screen, and both checks said "no sideways scroll". They compared with `innerWidth`, which grows with a page that is too wide, because a phone zooms out | Feedback | `ui.mjs` and `e2e.mjs` compare with `clientWidth`. Red for the Overview before its repair, and all 42 pages are green after it |
 | 2027-01-01 | The admin lists searched only the newest 100 rows. Nobody saw it until the live site had 117 items, because every sample has fewer | Feedback | `backend/tests/test_admin_lists.py` asks for one row at a time, and `npm run e2e -- F54` adds 100 items first |
 | 2027-01-01 | An open tab got no live messages any more once its 15 minute token was over and the line broke. The server refused it with a code that no browser ever sees, and the tab called every 15 seconds for ever. Nobody noticed: the path for it was written, but never tried in a browser | Feedback | `npm run e2e -- F53` plays a deploy with a token that ran out, and a message written while the line was down |
 | 2027-01-01 | People were logged out after minutes: the chat renewed the login by itself, next to the shared renewal, and the server took the second use of a token for theft | Instructions | The rule against a second renewal had an exception for the chat file; it is gone. The server forgives a lost answer and a second tab, and `npm run e2e -- F52` plays both |

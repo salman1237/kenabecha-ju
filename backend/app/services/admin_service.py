@@ -4,21 +4,24 @@ from typing import TypedDict
 
 from fastapi import BackgroundTasks, status
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorCode
+from app.models.audit import AuditAction, AuditLog
 from app.models.category import Category
 from app.models.conversation import Message
 from app.models.follow import ShopFollow
 from app.models.listing import Listing, ListingStatus
 from app.models.notification import NotificationType
 from app.models.post import PostStatus, ShopPost
-from app.models.report import Report, ReportStatus
+from app.models.rating import Rating
+from app.models.report import Report, ReportReason, ReportStatus
 from app.models.shop import Shop
 from app.models.user import User, UserRole
 from app.schemas.admin import AdminStatsOut
-from app.models.audit import AuditAction
 from app.services import announce_service, audit_service, auth_service, category_service, notification_service
 
 settings = get_settings()
@@ -58,7 +61,13 @@ async def guard_last_admin(db: AsyncSession, target: User) -> None:
 
 
 async def set_user_active(
-    db: AsyncSession, user_id: uuid.UUID, is_active: bool, *, actor: User, detail: dict | None = None
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    is_active: bool,
+    *,
+    actor: User,
+    until: datetime | None = None,
+    detail: dict | None = None,
 ) -> User:
     user = await db.get(User, user_id)
     if user is None or user.is_deleted:
@@ -72,6 +81,9 @@ async def set_user_active(
         await guard_last_admin(db, user)
 
     user.is_active = is_active
+    user.closed_until = None if is_active else until
+    if until is not None:
+        detail = {"until": until.isoformat(), **(detail or {})}
     if not is_active:
         await auth_service.revoke_all_user_tokens(db, user.id)
 
@@ -142,6 +154,110 @@ async def set_user_role(
     return user
 
 
+def removal(reason: ReportReason | None, note: str | None) -> dict:
+    """What the record keeps about a removal. The owner reads it too."""
+    return {
+        **({"removal_reason": reason.value} if reason else {}),
+        **({"note": note.strip()} if note and note.strip() else {}),
+    }
+
+
+def why(detail: dict | None) -> str:
+    """The end of a sentence like "... was removed by a moderator". A note on a report is for the record only."""
+    detail = detail or {}
+    reason = detail.get("removal_reason") or detail.get("report_reason")
+    words = "for violating the rules" if reason in (None, "other") else f"for {reason.replace('_', ' ')}"
+    note = detail.get("note") if "removal_reason" in detail else None
+    return f" {words}." + (f" They wrote: {note}" if note else "")
+
+
+async def removed_by_staff(db: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, AuditLog]:
+    """The removals that staff can take back, by listing or shop. What its owner deleted is not among them."""
+    last = await db.execute(
+        select(AuditLog)
+        .ext(distinct_on(AuditLog.target_id))
+        .where(
+            AuditLog.target_id.in_(ids),
+            AuditLog.action.in_(
+                [
+                    AuditAction.LISTING_REMOVED,
+                    AuditAction.LISTING_RESTORED,
+                    AuditAction.SHOP_REMOVED,
+                    AuditAction.SHOP_RESTORED,
+                ]
+            ),
+        )
+        .order_by(AuditLog.target_id, AuditLog.created_at.desc())
+    )
+    removals = (AuditAction.LISTING_REMOVED, AuditAction.SHOP_REMOVED)
+    return {entry.target_id: entry for entry in last.scalars().unique() if entry.action in removals}
+
+
+async def _restore(
+    db: AsyncSession, thing: Listing | Shop, owner_id: uuid.UUID, background_tasks: BackgroundTasks, *, actor: User
+) -> None:
+    """Gives something back that staff removed, as it was, and tells its owner."""
+    removal = (await removed_by_staff(db, [thing.id])).get(thing.id)
+    if thing.deleted_at is None or removal is None:
+        raise AppError(
+            status.HTTP_400_BAD_REQUEST, ErrorCode.NOT_REMOVED_BY_STAFF, "Only what staff removed can be given back"
+        )
+    owner = await db.get(User, owner_id)
+    if owner is None or owner.is_deleted:
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.PERSON_GONE, "The owner deleted the account")
+    listing = isinstance(thing, Listing)
+    label = thing.title if listing else thing.shop_name
+    thing.deleted_at = None
+    thing.is_active = True
+    if listing:
+        # Old entries do not say what it was.
+        thing.status = ListingStatus((removal.detail or {}).get("was", ListingStatus.active.value))
+    audit_service.record(
+        db,
+        actor=actor,
+        action=AuditAction.LISTING_RESTORED if listing else AuditAction.SHOP_RESTORED,
+        target_type="listing" if listing else "shop",
+        target_id=thing.id,
+        target_label=label,
+    )
+    body = f'"{label}" is back on the site. We are sorry for the trouble.'
+    link_url = f"/listings/{thing.id}" if listing else f"/shops/{thing.slug}"
+    await notification_service.notify(
+        db,
+        background_tasks,
+        owner_id,
+        NotificationType.restored,
+        title="Your listing is back" if listing else "Your shop is back",
+        body=body,
+        link_url=link_url,
+        email_subject=f"Your {'listing' if listing else 'shop'} is back on KenaBecha JU",
+        email_body=f"{body}\n\n{settings.FRONTEND_URL}{link_url}",
+        related_listing_id=thing.id if listing else None,
+        related_shop_id=None if listing else thing.id,
+    )
+    await db.refresh(thing)
+
+
+async def restore_listing(
+    db: AsyncSession, listing_id: uuid.UUID, background_tasks: BackgroundTasks, *, actor: User
+) -> Listing:
+    listing = await db.get(Listing, listing_id)
+    if listing is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
+    await _restore(db, listing, listing.seller_id, background_tasks, actor=actor)
+    return listing
+
+
+async def restore_shop(
+    db: AsyncSession, shop_id: uuid.UUID, background_tasks: BackgroundTasks, *, actor: User
+) -> Shop:
+    shop = await db.get(Shop, shop_id)
+    if shop is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
+    await _restore(db, shop, shop.owner_id, background_tasks, actor=actor)
+    return shop
+
+
 async def admin_remove_listing(
     db: AsyncSession,
     listing_id: uuid.UUID,
@@ -154,6 +270,7 @@ async def admin_remove_listing(
     if listing is None:
         raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.LISTING_NOT_FOUND, "Listing not found")
     if listing.deleted_at is None:
+        was = listing.status
         listing.deleted_at = datetime.now(UTC)
         listing.is_active = False
         listing.status = ListingStatus.removed
@@ -165,7 +282,7 @@ async def admin_remove_listing(
             target_type="listing",
             target_id=listing.id,
             target_label=listing.title,
-            detail={"seller_id": str(listing.seller_id), **(detail or {})},
+            detail={"seller_id": str(listing.seller_id), "was": was.value, **(detail or {})},
         )
         # Positional db/background_tasks/user_id/ntype to match notify()'s
         # signature — this previously passed `type=` and `user_id=` as
@@ -177,12 +294,11 @@ async def admin_remove_listing(
             listing.seller_id,
             NotificationType.listing_removed,
             title="Your listing was removed",
-            body=f'"{listing.title}" was removed by a moderator for violating campus guidelines.',
+            body=f'"{listing.title}" was removed by a moderator{why(detail)}',
             link_url="/listings",
             email_subject="Your listing was removed from KenaBecha JU",
             email_body=(
-                f'Your listing "{listing.title}" was removed by a moderator for violating '
-                "campus guidelines.\n\n"
+                f'Your listing "{listing.title}" was removed by a moderator{why(detail)}\n\n'
                 "If you believe this was a mistake, reply to this email."
             ),
             related_listing_id=listing.id,
@@ -248,6 +364,8 @@ async def admin_remove_shop(
     shop = await db.get(Shop, shop_id)
     if shop is None:
         raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.SHOP_NOT_FOUND, "Shop not found")
+    if shop.deleted_at is not None:
+        return shop
     shop.is_active = False
     shop.deleted_at = datetime.now(UTC)
     audit_service.record(
@@ -268,17 +386,66 @@ async def admin_remove_shop(
         shop.owner_id,
         NotificationType.shop_removed,
         title="Your shop was removed",
-        body=f'"{shop.shop_name}" was removed by a moderator.',
+        body=f'"{shop.shop_name}" was removed by a moderator{why(detail)}',
         link_url=link_url,
         email_subject="Your shop was removed from KenaBecha JU",
         email_body=(
-            f'Your shop "{shop.shop_name}" was removed by a moderator for violating platform policy.\n\n'
+            f'Your shop "{shop.shop_name}" was removed by a moderator{why(detail)}\n\n'
             f"If you believe this was a mistake, reply to this email."
         ),
         related_shop_id=shop.id,
     )
     await db.refresh(shop)
     return shop
+
+
+async def set_review_hidden(
+    db: AsyncSession,
+    review_id: uuid.UUID,
+    hidden: bool,
+    background_tasks: BackgroundTasks,
+    *,
+    actor: User,
+    detail: dict | None = None,
+) -> Rating:
+    """Takes a review out of the site, or gives it back, and tells who wrote it."""
+    review = await db.scalar(
+        select(Rating)
+        .where(Rating.id == review_id)
+        .options(selectinload(Rating.listing), selectinload(Rating.target_shop), selectinload(Rating.target_user))
+    )
+    if review is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, "Review not found")
+    if (review.hidden_at is not None) == hidden:
+        return review
+    review.hidden_at = datetime.now(UTC) if hidden else None
+    title = review.listing.title
+    audit_service.record(
+        db,
+        actor=actor,
+        action=AuditAction.REVIEW_HIDDEN if hidden else AuditAction.REVIEW_SHOWN,
+        target_type="review",
+        target_id=review.id,
+        target_label=title,
+        detail=detail,
+    )
+    if hidden:
+        heading, body = "Your review was removed", f'Your review of "{title}" was removed by a moderator{why(detail)}'
+    else:
+        heading, body = "Your review is back", f'Your review of "{title}" is on the site again. We are sorry for the trouble.'
+    await notification_service.notify(
+        db,
+        background_tasks,
+        review.rater_id,
+        NotificationType.warning if hidden else NotificationType.restored,
+        title=heading,
+        body=body,
+        link_url=f"/listings/{review.listing_id}",
+        email_subject=f"{heading} on KenaBecha JU",
+        email_body=f"{body}\n\nIf you believe this was a mistake, reply to this email." if hidden else body,
+        related_listing_id=review.listing_id,
+    )
+    return review
 
 
 async def get_stats(db: AsyncSession) -> AdminStatsOut:
@@ -362,11 +529,12 @@ async def bulk_remove_listings(
     background_tasks: BackgroundTasks,
     *,
     actor: User,
+    detail: dict | None = None,
 ) -> BulkResult:
     _check_size(ids)
     return await _run_each(
         ids,
-        lambda listing_id: admin_remove_listing(db, listing_id, background_tasks, actor=actor),
+        lambda listing_id: admin_remove_listing(db, listing_id, background_tasks, actor=actor, detail=detail),
     )
 
 
@@ -393,10 +561,11 @@ async def bulk_remove_shops(
     background_tasks: BackgroundTasks,
     *,
     actor: User,
+    detail: dict | None = None,
 ) -> BulkResult:
     _check_size(ids)
     return await _run_each(
-        ids, lambda shop_id: admin_remove_shop(db, shop_id, background_tasks, actor=actor)
+        ids, lambda shop_id: admin_remove_shop(db, shop_id, background_tasks, actor=actor, detail=detail)
     )
 
 

@@ -82,6 +82,7 @@ async def delete_own_account(
     for field in (
         "hashed_password", "google_id", "avatar_url", "phone", "whatsapp_number", "bio",
         "student_id", "registration_no", "hall_id", "department_id", "session", "batch",
+        "second_secret", "second_on_at", "second_spare",
     ):  # fmt: skip
         setattr(user, field, None)
     await db.commit()

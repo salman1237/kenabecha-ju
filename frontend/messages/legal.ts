@@ -202,7 +202,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
 
   privacy: {
     en: {
-      updated: "29 December 2026",
+      updated: "1 January 2027",
       intro:
         "This explains what KenaBecha JU collects, why, and what you can do about it. It reflects what the software actually does.",
       sections: [
@@ -215,6 +215,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
               "**Student verification:** student ID, registration number, hall, session, department and batch, used to confirm you are a JU student.",
               "**Your activity:** listings, shops, ratings and reports you create, and your messages with their photos and voice recordings. The microphone is only on while you record one.",
               "**Listing views:** so sellers can see how a listing is performing. Views are counted once per viewer per day. For signed-out visitors this uses a salted hash of IP address and browser, which cannot be reversed to identify a person or confirm that a given address viewed a given listing.",
+              "**Visits:** that somebody was on the website on a day, so that we know how many people come. We keep a salted hash, made from your account or from IP address and browser, and not which pages you opened.",
               "**Session data:** login tokens, and the IP and browser attached to a session so you can spot unfamiliar logins.",
               "**Phones with our app:** the address that Google gives the phone for notifications, the language of the app, and whether you want news. We keep this also when nobody is logged in. Then it is not connected to any name.",
             ],
@@ -226,6 +227,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           body: [
             "Your name, photo, bio, department, hall, session, batch, ratings and active listings are visible on your public profile. **Your phone and WhatsApp numbers are shown** so buyers can contact you. Leave them blank if you would rather only be reached through chat. Your password is never visible to anyone, including administrators.",
             "Reviews you leave are public. Reports you file are visible only to administrators, not to the person you reported.",
+            "Administrators can see your account details, what you sell, your reviews and reports, how many chats you have, whether you are online and when you were last here. They use it to help people and to keep the marketplace safe. The admin panel does not show what you write in your chats.",
           ],
         },
         {
@@ -286,7 +288,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
       ],
     },
     bn: {
-      updated: "২৯ ডিসেম্বর ২০২৬",
+      updated: "১ জানুয়ারি ২০২৭",
       intro:
         "কেনাবেচা জাবি কোন তথ্য নেয়, কেন নেয় এবং আপনি এ ব্যাপারে কী করতে পারেন, এখানে তা বলা আছে। সফটওয়্যারটি আসলে যা করে, এখানে ঠিক তা-ই লেখা।",
       sections: [
@@ -299,6 +301,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
               "**শিক্ষার্থী যাচাই:** স্টুডেন্ট আইডি, রেজিস্ট্রেশন নম্বর, হল, সেশন, বিভাগ ও ব্যাচ। আপনি জাবির শিক্ষার্থী কি না, তা নিশ্চিত করতে এগুলো লাগে।",
               "**আপনার কার্যক্রম:** আপনার তৈরি পণ্য, দোকান, রেটিং ও রিপোর্ট, আর মেসেজ ও তার সাথের ছবি ও ভয়েস রেকর্ডিং। ভয়েস মেসেজ রেকর্ড করার সময় ছাড়া মাইক্রোফোন বন্ধ থাকে।",
               "**পণ্য দেখার সংখ্যা:** যাতে বিক্রেতা বুঝতে পারেন পণ্যটি কতজন দেখছেন। একজন দর্শক দিনে একবারই গোনা হয়। লগইন না করা দর্শকের ক্ষেত্রে আইপি ঠিকানা ও ব্রাউজারের একটি সল্টেড হ্যাশ ব্যবহার করা হয়, যা থেকে কোনো ব্যক্তিকে চেনা যায় না, কোন ঠিকানা থেকে কোন পণ্য দেখা হয়েছে তাও জানা যায় না।",
+              "**ভিজিট:** কোন দিন কতজন ওয়েবসাইটে এসেছেন, তা জানতে। আপনার অ্যাকাউন্ট অথবা আইপি ঠিকানা ও ব্রাউজার থেকে বানানো একটি সল্টেড হ্যাশ রাখা হয়। কোন কোন পেজ খুলেছেন, তা রাখা হয় না।",
               "**সেশনের তথ্য:** লগইন টোকেন এবং সেশনের আইপি ও ব্রাউজার, যাতে অচেনা লগইন আপনার চোখে পড়ে।",
               "**অ্যাপ আছে এমন ফোন:** নোটিফিকেশনের জন্য Google ফোনটিকে যে ঠিকানা দেয়, অ্যাপের ভাষা, এবং আপনি খবর চান কি না। কেউ লগইন করা না থাকলেও এটুকু রাখা হয়। তখন তা কোনো নামের সঙ্গে যুক্ত থাকে না।",
             ],
@@ -310,6 +313,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           body: [
             "আপনার নাম, ছবি, পরিচিতি, বিভাগ, হল, সেশন, ব্যাচ, রেটিং ও সক্রিয় পণ্য আপনার পাবলিক প্রোফাইলে দেখা যায়। **আপনার ফোন ও হোয়াটসঅ্যাপ নম্বর দেখানো হয়**, যাতে ক্রেতারা যোগাযোগ করতে পারেন। শুধু চ্যাটে কথা বলতে চাইলে নম্বরের ঘর খালি রাখুন। আপনার পাসওয়ার্ড কেউ কখনো দেখতে পান না, অ্যাডমিনরাও না।",
             "আপনার দেওয়া রিভিউ সবাই দেখতে পান। আপনার করা রিপোর্ট শুধু অ্যাডমিনরা দেখেন, যার বিরুদ্ধে রিপোর্ট করেছেন তিনি নন।",
+            "অ্যাডমিনরা আপনার অ্যাকাউন্টের তথ্য, আপনি কী বিক্রি করেন, আপনার রিভিউ ও রিপোর্ট, কতগুলো চ্যাট আছে, এখন অনলাইনে আছেন কি না এবং শেষ কবে এসেছেন, তা দেখতে পারেন। মানুষকে সাহায্য করতে এবং মার্কেটপ্লেস নিরাপদ রাখতে এটি কাজে লাগে। চ্যাটে আপনি কী লেখেন, অ্যাডমিন প্যানেল তা দেখায় না।",
           ],
         },
         {

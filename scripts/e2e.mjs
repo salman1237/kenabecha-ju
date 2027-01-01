@@ -3,6 +3,7 @@
 //   npm run e2e
 //   npm run e2e -- F18       only the step of one feature
 //   npm run e2e -- --keep    leaves the site running on http://localhost:3130 to look at it
+import { createHmac } from "node:crypto";
 import { pickForRope } from "../frontend/lib/rope.ts";
 import { ANDROID } from "./lib/browser.mjs";
 import { compose } from "./lib/docker.mjs";
@@ -586,6 +587,9 @@ if (world) {
       await click("Done", "[role=dialog]");
       await page.until("!document.querySelector('[role=dialog]')", "the window to close");
       await page.evaluate(`${row("Desk lamp")}.querySelector("[aria-label^=Remove]").click()`);
+      await page.until("!!document.querySelector('#removal-reason')", "the question why");
+      await page.evaluate("(() => { const e = document.querySelector('#removal-reason'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, 'spam'); e.dispatchEvent(new Event('change', { bubbles: true })); })()");
+      await page.until("[...document.querySelectorAll('[role=alertdialog] button')].some((b) => b.innerText.trim() === 'Remove' && !b.disabled)", "the button to wake up");
       await click("Remove", "[role=alertdialog]");
       await page.until(`${row("Desk lamp")}.innerText.includes("Removed")`, "the item to be removed");
 
@@ -893,6 +897,7 @@ if (world) {
   }, { id: "F33" });
 
   await step("search engines get the site's own address", async () => {
+    same("the icon that browsers ask for by themselves", (await fetch(`${CHECK.web}/favicon.ico`)).status, 200);
     const sitemap = await (await fetch(`${CHECK.web}/sitemap.xml`)).text();
     same("the listing is in the sitemap", sitemap.includes(`<loc>${CHECK.web}/listings/${ids.listing}</loc>`), true);
     const page = await (await fetch(`${CHECK.web}/listings/${ids.listing}`)).text();
@@ -916,7 +921,7 @@ if (world) {
       const found = [];
       for (const width of [1440, 390]) {
         await page.resize(width);
-        const wide = await page.evaluate("new Promise((r) => requestAnimationFrame(() => r(document.documentElement.scrollWidth - innerWidth)))");
+        const wide = await page.evaluate("new Promise((r) => requestAnimationFrame(() => r(document.documentElement.scrollWidth - document.documentElement.clientWidth)))");
         if (wide > 1) found.push(`${wide} px of sideways scroll at ${width} px`);
       }
       if ((await page.evaluate("document.body.innerText.trim().length")) < 40) found.push("the page is empty");
@@ -1337,6 +1342,435 @@ if (world) {
       await page.close();
     }
   }, { id: "F54" });
+
+  await step("an admin opens the page of one person from the list: what they sell, a report, a review, and shuts them out and in again", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    const says = (text) => `document.querySelector("main")?.innerText.includes(${JSON.stringify(text)})`;
+    const press = (text, where = "main") => page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${where} button`)})].find((b) => b.innerText.trim() === ${JSON.stringify(text)}).click()`);
+    const [, name] = PEOPLE.seller;
+    try {
+      // More than the page shows of one kind. The oldest item has to be found all the same.
+      for (let i = 0; i < 20; i++) await call("POST", "/listings", { token: seller, body: { title: `One of many ${i}`, description: "Sample", price: "5", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate", custom_category: "Odd things" } });
+      await page.go(`${CHECK.web}/admin/users`);
+      await page.until(`[...document.querySelectorAll("tbody a")].some((a) => a.innerText.includes(${JSON.stringify(name)}))`, "the seller in the list");
+      await page.evaluate(`[...document.querySelectorAll("tbody a")].find((a) => a.innerText.includes(${JSON.stringify(name)})).click()`);
+      await page.until(`location.pathname === "/admin/users/${ids.seller}" && document.querySelector("h1")?.innerText === ${JSON.stringify(name)}`, "the page of the seller");
+      for (const text of [PEOPLE.seller[0], "One of many 19", "Batighar Stationery", "Exactly as described.", "Sample report"]) await page.until(says(text), text);
+      same("what was said in a chat is on the page", await page.evaluate(says("Is the table still there?")), false);
+      same("the menu still shows where we are", await page.evaluate(`document.querySelector("nav a[aria-current=page]")?.getAttribute("href")`), "/admin/users");
+
+      await press("Deactivate");
+      await page.until("!!document.querySelector('[role=alertdialog]')", "the question");
+      same("without a reason", await page.evaluate(`[...document.querySelectorAll("[role=alertdialog] button")].find((b) => b.innerText.trim() === "Deactivate").disabled`), true);
+      await page.evaluate("(() => { const e = document.querySelector('#removal-reason'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, 'spam'); e.dispatchEvent(new Event('change', { bubbles: true })); })()");
+      await page.until("[...document.querySelectorAll('[role=alertdialog] button')].some((b) => b.innerText.trim() === 'Deactivate' && !b.disabled)", "the button to wake up");
+      await press("Deactivate", "[role=alertdialog]");
+      await page.until(`${says("Closed until")} && ${says("Deactivated a user")}`, "the new state, and its entry in the record");
+      await press("Reactivate");
+      await page.until(`${says("Reactivated a user")} && !${says("Deactivated\n")}`, "the person is in again");
+
+      const path = `/admin/listings?person=${ids.seller}`;
+      await page.evaluate(`document.querySelector('a[href="${path}"]').click()`);
+      const field = "document.querySelector('main input[type=search]')";
+      await page.until(`location.pathname + location.search === "${path}" && !!${field}`, "the list of everything they sell");
+      await page.evaluate(`(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(${field}, "Study table"); ${field}.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+      await page.until(`document.querySelectorAll("tbody tr").length === 1 && ${says("Study table with two drawers")}`, "their oldest item");
+
+      await page.go(`${CHECK.web}/admin/users/00000000-0000-0000-0000-000000000000`);
+      await page.until(says("Nobody here"), "a page that says nobody is there");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p) && !/^404 /.test(p)), []);
+    } finally {
+      await page.close();
+      await call("PATCH", `/admin/users/${ids.seller}/active?is_active=true`, { token: admin });
+    }
+  }, { id: "F55" });
+
+  await step("the way to the first sale: each step opens the list of who stopped there, and the filter survives the way back", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    const names = "[...document.querySelectorAll('tbody a')].map((a) => a.innerText)";
+    try {
+      const path = await call("GET", "/admin/path", { token: admin });
+      const { stopped } = path.steps.find((s) => s.step === "details");
+      if (!stopped) throw new Error("the sample has nobody with their details and nothing on sale");
+      await page.go(`${CHECK.web}/admin`);
+      const line = "document.querySelector('a[href=\"/admin/users?stopped=details\"]')";
+      await page.until(`!!${line}`, "the line of who has nothing on sale");
+      same("its number", await page.evaluate(`${line}.innerText.trim().startsWith("${stopped} ha")`), true);
+      await page.evaluate(`${line}.click()`);
+      await page.until(`location.search === "?stopped=details" && ${names}.length === ${stopped}`, "exactly these people");
+      same("the filter says so", await page.evaluate("document.querySelector('main select[aria-label=\"How far they came\"]').value"), "details");
+      same("the seller is not among them", await page.evaluate(`${names}.some((n) => n.includes(${JSON.stringify(PEOPLE.seller[0])}))`), false);
+      await page.evaluate("document.querySelector('tbody a').click()");
+      await page.until("/^\\/admin\\/users\\/./.test(location.pathname) && !!document.querySelector('h1')", "one of them");
+      await page.evaluate("history.back()");
+      await page.until(`location.search === "?stopped=details" && ${names}.length === ${stopped}`, "the same list after going back");
+      await page.go(`${CHECK.web}/admin/users?stopped=sold`);
+      await page.until(`${names}.some((n) => n.includes(${JSON.stringify(PEOPLE.seller[0])}))`, "the seller among those who sold something");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F56" });
+
+  await step("the Overview keeps itself up to date: who comes online, a new item, and what needs a look opens its list", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    const says = (text) => `document.querySelector("main")?.innerText.includes(${JSON.stringify(text)})`;
+    const online = `[...document.querySelectorAll("[aria-labelledby=online] li")].some((li) => li.innerText.includes(${JSON.stringify(PEOPLE.buyer[1])}))`;
+    let other;
+    try {
+      await page.go(`${CHECK.web}/admin`);
+      await page.until(`${says("Needs a look")} && ${says("Live, ")}`, "the live Overview");
+      same("the buyer is online before they came", await page.evaluate(online), false);
+      // Nobody touches the page from here on.
+      await page.evaluate("window.untouched = true");
+      other = await openAs(CHECK, people.buyer, { width: 390 });
+      await other.go(`${CHECK.web}/inbox`);
+      const item = { title: "Just now on the rope", description: "Sample", price: "15", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate", custom_category: "Odd things" };
+      for (let n = 0; n < 2; n++) await call("POST", "/listings", { token: seller, body: item });
+      await page.until(online, "the buyer among who is online", 30_000);
+      await page.until(`${says("Just now on the rope")} && ${says("Listings that are there twice")}`, "the new item and the double", 30_000);
+      same("without a reload", await page.evaluate("window.untouched"), true);
+      await other.close();
+      other = null;
+      await page.until(`!${online}`, "the buyer gone again", 30_000);
+
+      const now = await call("GET", "/admin/now", { token: admin });
+      for (const [key, href] of [["doubles", "/admin/listings?mark=double"], ["no_category", "/admin/listings?mark=no_category"]]) {
+        const { count } = now.waiting[key];
+        if (!count) throw new Error(`the sample has no ${key}`);
+        await page.go(`${CHECK.web}/admin`);
+        await page.until(`!!document.querySelector('a[href="${href}"]')`, `the way to ${key}`);
+        await page.evaluate(`document.querySelector('a[href="${href}"]').click()`);
+        await page.until(`location.pathname === "/admin/listings" && document.querySelectorAll("tbody tr").length === ${Math.min(count, 100)}`, `exactly the ${count} of ${key}`);
+      }
+      await page.go(`${CHECK.web}/admin/shops?goods=none`);
+      await page.until(says("Nothing matches"), "no empty shop in the sample");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await other?.close();
+    }
+  }, { id: "F57" });
+
+  await step("visitors of the website are counted once a day, the team is not, and the Overview shows them", async () => {
+    const count = async () => (await call("GET", "/admin/visitors", { token: admin })).site.today;
+    const before = await count();
+    const seen = [];
+    const visit = async (who, agent, routes) => {
+      const page = await openAs(CHECK, who, { width: 390, agent });
+      try {
+        for (const route of routes) {
+          await page.go(CHECK.web + route);
+          await page.settle();
+        }
+        seen.push(...page.problems().filter((p) => !expected.test(p)));
+      } finally {
+        await page.close();
+      }
+    };
+    await visit(null, `${ANDROID} visitor`, ["/", "/shops", "/"]);
+    same("somebody who opened three pages", (await count()) - before, 1);
+    await visit(people.buyer, `${ANDROID} one`, ["/"]);
+    await visit(people.buyer, `${ANDROID} two`, ["/listings"]);
+    same("and a person on two phones", (await count()) - before, 2);
+    await visit(people.admin, ANDROID, ["/"]);
+    await visit(null, undefined, ["/"]); // names itself as a machine
+    same("not the team, and not a machine", (await count()) - before, 2);
+    same("problems in the browser", seen, []);
+
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    try {
+      await page.go(`${CHECK.web}/admin`);
+      const panel = "document.querySelector('[aria-labelledby=visitors] section[aria-label=\"On the website\"] dd')";
+      await page.until(`${panel}?.innerText === "${before + 2}"`, "the number of today on the Overview");
+    } finally {
+      await page.close();
+    }
+  }, { id: "F58" });
+
+  await step("an item is removed with a reason, the seller reads it, and the mistake is taken back", async () => {
+    const { id } = await call("POST", "/listings", { token: seller, body: { title: "Removed by mistake", description: "Sample", price: "90", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate", custom_category: "Odd things" } });
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const put = (selector, kind, value, event) => page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(${kind}.prototype, "value").set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event("${event}", { bubbles: true })); })()`);
+    const button = (name) => `[...document.querySelectorAll("[role=alertdialog] button")].find((b) => b.innerText.trim() === "${name}")`;
+    const told = async () => (await call("GET", "/notifications", { token: seller })).items.filter((n) => n.body?.includes("Removed by mistake"));
+    try {
+      await page.go(`${CHECK.web}/admin/listings`);
+      await put("main input[type=search]", "HTMLInputElement", "Removed by mistake", "input");
+      const remove = "document.querySelector('[aria-label=\"Remove Removed by mistake\"]')";
+      await page.until(`!!${remove} && document.querySelectorAll("tbody tr").length === 1`, "the item");
+      await page.evaluate(`${remove}.click()`);
+      await page.until(`!!${button("Remove")}`, "the question");
+      same("without a reason", await page.evaluate(`${button("Remove")}.disabled`), true);
+      await put("#removal-reason", "HTMLSelectElement", "counterfeit", "change");
+      await put("#removal-note", "HTMLTextAreaElement", "The logo is not real.", "input");
+      await page.until(`!${button("Remove")}.disabled`, "the button to wake up");
+      await page.evaluate(`${button("Remove")}.click()`);
+      const back = "document.querySelector('[aria-label=\"Give back Removed by mistake\"]')";
+      await page.until(`!!${back}`, "the way back");
+      await call("GET", `/listings/${id}`, { status: 404 });
+      const [bad] = await told();
+      same("what the seller reads", bad.body, '"Removed by mistake" was removed by a moderator for counterfeit. They wrote: The logo is not real.');
+
+      await page.evaluate(`${back}.click()`);
+      await page.until(`!!${button("Give back")}`, "the question");
+      await page.evaluate(`${button("Give back")}.click()`);
+      await page.until(`!!${remove}`, "the item as it was");
+      same("on sale again", (await call("GET", `/listings/${id}`)).status, "active");
+      same("the seller is told", (await told()).map((n) => n.type).sort(), ["listing_removed", "restored"]);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F59" });
+
+  await step("a review is taken out with a reason, the average follows, and it comes back", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    const button = (name, where) => `[...document.querySelectorAll(${JSON.stringify(`${where} button`)})].find((b) => b.innerText.trim() === "${name}")`;
+    const rated = async () => (await call("GET", `/users/${ids.seller}`, { token: buyer })).rating_count;
+    const row = "document.querySelector('tbody tr')?.innerText";
+    try {
+      const before = await rated();
+      await page.go(`${CHECK.web}/admin/reviews?stars=5`);
+      await page.evaluate("(() => { const e = document.querySelector('main input[type=search]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, 'exactly described'); e.dispatchEvent(new Event('input', { bubbles: true })); })()");
+      await page.until(`document.querySelectorAll("tbody tr").length === 1 && ${row}.includes("Exactly as described.")`, "the review");
+      await page.evaluate(`${button("Remove", "tbody")}.click()`);
+      await page.until("!!document.querySelector('#removal-reason')", "the question why");
+      await page.evaluate("(() => { const e = document.querySelector('#removal-reason'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, 'spam'); e.dispatchEvent(new Event('change', { bubbles: true })); })()");
+      await page.until(`!${button("Remove", "[role=alertdialog]")}.disabled`, "the button to wake up");
+      await page.evaluate(`${button("Remove", "[role=alertdialog]")}.click()`);
+      await page.until(`${row}.includes("Removed")`, "the new state");
+      same("ratings of the seller", await rated(), before - 1);
+      await page.evaluate(`${button("Give back", "tbody")}.click()`);
+      await page.until(`!!${button("Give back", "[role=alertdialog]")}`, "the question");
+      await page.evaluate(`${button("Give back", "[role=alertdialog]")}.click()`);
+      await page.until(`${row}.includes("Shown")`, "the review again");
+      same("ratings afterwards", await rated(), before);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F60" });
+
+  await step("a person is limited for three days: told why, kept from writing, and free again when an admin ends it", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const buyerId = (await call("GET", "/auth/me", { token: buyer })).id;
+    const choose = (selector, value) => page.evaluate(`(() => { const e = document.querySelector("${selector}"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(e, "${value}"); e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    const button = (name, where) => `[...document.querySelectorAll("${where} button")].find((b) => b.innerText.trim() === "${name}")`;
+    const says = (text) => `document.querySelector("main")?.innerText.includes(${JSON.stringify(text)})`;
+    const write = (status) => call("POST", `/conversations/${ids.conversation}/messages`, { token: buyer, body: { content: "Am I free?" }, status });
+    try {
+      await page.go(`${CHECK.web}/admin/users/${buyerId}`);
+      await page.until(`!!${button("Limit", "main")}`, "the page of the buyer");
+      await page.evaluate(`${button("Limit", "main")}.click()`);
+      await page.until("!!document.querySelector('#sanction-days')", "the question");
+      await choose("#sanction-days", "3");
+      await choose("#removal-reason", "harassment");
+      await page.until(`!${button("Limit", "[role=alertdialog]")}.disabled`, "the button to wake up");
+      await page.evaluate(`${button("Limit", "[role=alertdialog]")}.click()`);
+      await page.until(`${says("Limited until")} && ${says("Limited a user")}`, "the new state, and its entry in the record");
+      await write(403);
+      const other = await openAs(CHECK, people.buyer, { width: 390, locale: "bn" });
+      try {
+        await other.go(`${CHECK.web}/inbox/${ids.conversation}`);
+        await other.until("!!document.querySelector('textarea')", "the chat of the buyer");
+        await other.evaluate("(() => { const e = document.querySelector('textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(e, 'হ্যালো'); e.dispatchEvent(new Event('input', { bubbles: true })); })()");
+        await other.evaluate("document.querySelector('textarea').closest('form').requestSubmit()");
+        await other.until("document.body.innerText.includes('আরও ৩ দিন সীমিত')", "why it is not sent, in Bangla");
+      } finally {
+        await other.close();
+      }
+      await page.evaluate(`${button("End the limit", "main")}.click()`);
+      await page.until(`!${says("Limited until")} && ${says("Ended a limit")}`, "the limit to be gone");
+      await write(201);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await call("DELETE", `/admin/users/${buyerId}/limit`, { token: admin });
+    }
+  }, { id: "F61" });
+
+  await step("two people report the same item: one case with both reasons and the past of the seller, decided once", async () => {
+    const { id } = await call("POST", "/listings", { token: seller, body: { title: "Twice reported", description: "Sample", price: "40", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate", custom_category: "Odd things" } });
+    for (const [token, reason_code, note] of [[buyer, "spam", "The first one"], [admin, "counterfeit", "The second one"]])
+      await call("POST", "/reports", { token, body: { target_type: "listing", target_id: id, reason_code, note } });
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const says = (text) => `document.querySelector("main")?.innerText.includes(${JSON.stringify(text)})`;
+    const row = "[...document.querySelectorAll('main ul button')].filter((b) => b.innerText.includes('Twice reported'))";
+    try {
+      await page.go(`${CHECK.web}/admin/reports`);
+      await page.until(`${row}.length === 1 && ${row}[0].innerText.includes("2 reports")`, "one case for both");
+      await page.evaluate(`${row}[0].click()`);
+      for (const text of ["The first one", "The second one", "2 people reported this", `What we know about ${PEOPLE.seller[1]}`]) await page.until(says(text), text);
+      const choice = "[...document.querySelectorAll('main button:not([disabled])')].find((b) => b.innerText.includes('Nothing else happens.'))";
+      await page.until(`!!${choice}`, "the choices");
+      await page.evaluate(`${choice}.click()`);
+      const answer = "[...document.querySelectorAll('[role=alertdialog] button')].find((b) => b.innerText.trim() === 'Dismiss')";
+      await page.until(`!!${answer} && document.querySelector("[role=alertdialog]").innerText.includes("all 2 reports")`, "the question");
+      await page.evaluate(`${answer}.click()`);
+      await page.until(`${row}.length === 0`, "the case to be closed");
+      const all = (await call("GET", "/admin/reports?limit=500", { token: admin })).filter((r) => r.target_id === id);
+      same("both are closed", all.map((r) => r.status), ["resolved_dismissed", "resolved_dismissed"]);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F62" });
+
+  await step("the page about the health of the site: everything works, then Redis is away and it says so, then it is back", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const says = (text) => `document.querySelector("main")?.innerText.includes(${JSON.stringify(text)})`;
+    const again = "[...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === 'Look again').click()";
+    try {
+      await page.go(`${CHECK.web}/admin/health`);
+      await page.until(`${says("Everything works.")} && ${says("Live chat (Redis)")}`, "all parts to work");
+      await compose("--profile e2e stop --timeout 1 redis");
+      await page.evaluate(again);
+      await page.until(`${says("1 part does not work.")} && ${says("Messages are saved, but arrive late.")}`, "the broken part, and what it means", 20_000);
+      await compose("--profile e2e start redis");
+      for (let i = 0; i < 20 && !(await page.evaluate(says("Everything works."))); i++) {
+        await new Promise((done) => setTimeout(done, 1000));
+        await page.evaluate(again).catch(() => {});
+      }
+      await page.until(says("Everything works."), "all parts to work again");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await compose("--profile e2e start redis");
+      await page.close();
+    }
+  }, { id: "F63" });
+
+  await step("a setting is changed in the admin panel, works at once, and is taken back from the list of changes", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const says = (text) => `document.querySelector("main")?.innerText.includes(${JSON.stringify(text)})`;
+    const limit = async () => (await call("GET", "/navigation")).limits.listing_photos;
+    const type = (value) => page.evaluate(`(() => { const e = document.querySelector("#setting-listing_photos"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "${value}"); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    const save = "document.querySelector('#setting-listing_photos').form.querySelector('button')";
+    try {
+      await page.go(`${CHECK.web}/admin/settings`);
+      await page.until("document.querySelector('#setting-listing_photos')?.value === '8'", "the setting");
+      await type("99");
+      same("a number that makes no sense", await page.evaluate(`${save}.disabled`), true);
+      await type("10");
+      await page.until(`!${save}.disabled`, "the button to wake up");
+      await page.evaluate(`${save}.click()`);
+      await page.until(says("8 → 10"), "the change in the list");
+      same("the site knows it", await limit(), 10);
+      await page.evaluate("[...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === 'Back to 8').click()");
+      await page.until(`${says("10 → 8")} && document.querySelector("#setting-listing_photos").value === "8"`, "the number of before");
+      same("the site knows that as well", await limit(), 8);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F64" });
+
+  await step("a watched word marks an item and nothing else happens to it; staff say it is fine, and the mark is gone", async () => {
+    await call("PUT", "/admin/settings/watched_words", { token: admin, body: { value: "first copy\nreplica" } });
+    const { id } = await call("POST", "/listings", { token: seller, body: { title: "A First Copy watch", description: "Sample", price: "400", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate", custom_category: "Odd things" } });
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    try {
+      await page.go(`${CHECK.web}/admin`);
+      const way = "document.querySelector('a[href=\"/admin/listings?mark=watched\"]')";
+      await page.until(`!!${way}`, "the way to it on the Overview");
+      await page.evaluate(`${way}.click()`);
+      await page.until("document.querySelectorAll('tbody tr').length === 1 && document.querySelector('tbody').innerText.includes('Watched word')", "the marked item");
+      same("still on sale", (await call("GET", `/listings/${id}`)).status, "active");
+      await page.evaluate("document.querySelector('[aria-label=\"A First Copy watch is fine\"]').click()");
+      await page.until("!document.querySelector('tbody').innerText.includes('Watched word')", "the mark to be gone");
+      same("nothing waits any more", (await call("GET", "/admin/now", { token: admin })).waiting.watched.count, 0);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await call("PUT", "/admin/settings/watched_words", { token: admin, body: { value: "" } });
+    }
+  }, { id: "F65" });
+
+  await step("a notification goes to the sellers only, and the reminders are off until somebody switches them on", async () => {
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const chip = (name) => `[...document.querySelectorAll('main button[aria-pressed]')].find((b) => b.innerText.trim() === ${JSON.stringify(name)})`;
+    const setting = async (key) => (await call("GET", "/admin/settings", { token: admin })).settings.find((s) => s.key === key).value;
+    try {
+      const { people: sellers } = await call("GET", "/admin/broadcasts/reach?audience=sellers", { token: admin });
+      await page.go(`${CHECK.web}/admin/notifications`);
+      await page.until(`!!${chip("Sellers")}`, "the groups");
+      await page.evaluate(`${chip("Sellers")}.click()`);
+      await page.until(`${chip("Sellers")}.ariaPressed === "true" && document.querySelector("main [aria-live=polite]")?.innerText.includes("${sellers} ${sellers === 1 ? "person" : "people"}")`, "how many that are");
+
+      await page.go(`${CHECK.web}/admin/settings`);
+      const toggle = "document.querySelector('#setting-remind_answer')";
+      await page.until(`!!${toggle}`, "the switch");
+      same("off at first", await setting("remind_answer"), false);
+      await page.evaluate(`${toggle}.click()`);
+      await page.until("document.querySelector('main').innerText.includes('Off → On')", "the change in the list");
+      same("on now", await setting("remind_answer"), true);
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await call("PUT", "/admin/settings/remind_answer", { token: admin, body: { value: false } });
+    }
+  }, { id: "F66" });
+
+  await step("a moderator switches the second step on, a new login has to give the code, and a colleague resets it", async () => {
+    // As an authenticator app does it (RFC 6238).
+    const codeOf = (secret, away = 0) => {
+      const bits = [...secret].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
+      const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+      const count = Buffer.alloc(8);
+      count.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + away));
+      const hash = createHmac("sha1", key).update(count).digest();
+      return String((hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+    };
+    const buyerId = (await call("GET", "/auth/me", { token: buyer })).id;
+    await call("PATCH", `/admin/users/${buyerId}/role`, { token: admin, body: { role: "moderator" } });
+    const says = (text) => `document.body.innerText.includes(${JSON.stringify(text)})`;
+    const type = (page, code) => page.evaluate(`(() => { const e = document.querySelector("main input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "${code}"); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    const open = async () => {
+      await forgetLogins(CHECK);
+      const { access_token, refresh_token } = await call("POST", "/auth/login", { body: { email: PEOPLE.buyer[0], password: PASSWORD } });
+      const page = await openAs(CHECK, { access_token }, { width: 390 });
+      await page.cookie("refresh_token", refresh_token, `${CHECK.api}/auth`, { path: "/auth", httpOnly: true });
+      return page;
+    };
+    let page = await open();
+    try {
+      await page.go(`${CHECK.web}/admin/security`);
+      const button = (name) => `[...document.querySelectorAll("main button")].find((b) => b.innerText.trim() === "${name}")`;
+      await page.until(`!!${button("Set it up")}`, "the page");
+      await page.evaluate(`${button("Set it up")}.click()`);
+      await page.until("!!document.querySelector('main svg[role=img] path')", "the picture to scan");
+      const secret = await page.evaluate("[...document.querySelectorAll('main p')].map((p) => p.innerText.replaceAll(' ', '')).find((t) => /^[A-Z2-7]{32}$/.test(t))");
+      await type(page, codeOf(secret));
+      await page.until(says("Keep these spare codes"), "the spare codes");
+      same("how many", await page.evaluate("document.querySelectorAll('[aria-labelledby=spare] li').length"), 8);
+      await page.evaluate(`${button("I have kept them")}.click()`);
+      await page.until(says("8 spare codes left."), "that it is on");
+      await page.close();
+
+      page = await open();
+      await page.go(`${CHECK.web}/admin/reports`);
+      await page.until(says("One more step"), "the question for the code");
+      same("the menu of the panel", await page.evaluate("!!document.querySelector('a[href=\"/admin/listings\"]')"), false);
+      await type(page, "000000");
+      await page.until(says('That code is wrong or has expired.'), "that it is wrong");
+      await type(page, codeOf(secret, 1));
+      await page.until("!!document.querySelector('a[href=\"/admin/listings\"]') && document.querySelector('h1')?.innerText === 'Reports'", "the panel");
+      await page.go(`${CHECK.web}/admin/listings`);
+      await page.until("document.querySelectorAll('tbody tr').length > 0", "the next page without a question");
+
+      await call("DELETE", `/admin/users/${buyerId}/second-step`, { token: admin });
+      await page.close();
+      page = await open();
+      await page.go(`${CHECK.web}/admin/reports`);
+      await page.until("document.querySelector('h1')?.innerText === 'Reports'", "the panel without a code after the reset");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await call("DELETE", `/admin/users/${buyerId}/second-step`, { token: admin });
+      await call("PATCH", `/admin/users/${buyerId}/role`, { token: admin, body: { role: "user" } });
+      await forgetLogins(CHECK);
+    }
+  }, { id: "F67" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

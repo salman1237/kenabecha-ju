@@ -4,11 +4,7 @@ from decimal import Decimal
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dependencies import (
-    get_current_admin,
-    get_current_user,
-    get_optional_user,
-)
+from app.core.dependencies import get_current_admin, get_current_user, get_free_user, get_optional_user
 from app.core.errors import AppError
 from app.core.rate_limit import LIMIT_UPLOADS, client_identifier
 from app.db.session import get_db
@@ -33,7 +29,7 @@ router = APIRouter(prefix="/listings", tags=["listings"])
 
 @router.post("", response_model=ListingOut, status_code=status.HTTP_201_CREATED)
 async def create_listing(
-    payload: ListingCreate, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    payload: ListingCreate, user: User = Depends(get_free_user), db: AsyncSession = Depends(get_db)
 ) -> ListingOut:
     listing = await listing_service.create_listing(db, user, payload)
     return ListingOut.model_validate(listing)
@@ -228,7 +224,7 @@ async def mark_out_of_stock(
 async def mark_available(
     listing_id: uuid.UUID,
     background_tasks: BackgroundTasks,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_free_user),
     db: AsyncSession = Depends(get_db),
 ) -> ListingOut:
     listing = await listing_service.get_owned_listing(db, listing_id, user)
@@ -238,7 +234,7 @@ async def mark_available(
 
 @router.post("/{listing_id}/relist", response_model=ListingOut)
 async def relist_listing(
-    listing_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    listing_id: uuid.UUID, user: User = Depends(get_free_user), db: AsyncSession = Depends(get_db)
 ) -> ListingOut:
     listing = await listing_service.get_owned_listing(db, listing_id, user)
     listing = await listing_service.relist(db, listing)

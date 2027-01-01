@@ -15,6 +15,7 @@ import { Panel } from "@/components/ui/panel";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/context/LanguageContext";
+import { useNavigation } from "@/context/NavigationContext";
 import { useDebounce } from "@/hooks/useDebounce";
 import { changeBroadcast, getBroadcastReach, sendBroadcast, testBroadcast, uploadBroadcastImage } from "@/lib/api/broadcasts";
 import { fromCampus, toCampus } from "@/lib/campus-time";
@@ -24,7 +25,6 @@ import type { Broadcast, BroadcastAudience, BroadcastReach } from "@/types/api";
 /** What the server takes. */
 const TITLE = 80;
 const BODY = 300;
-const MOST_A_DAY = 3;
 const DAYS_AHEAD = 60;
 const NOTHING = { title_en: "", title_bn: "", body_en: "", body_bn: "" };
 type Words = typeof NOTHING;
@@ -70,6 +70,7 @@ export function BroadcastForm({
   onLeave: () => void;
 }) {
   const { t, fmt, locale } = useLanguage();
+  const { broadcasts_a_day: most } = useNavigation().limits;
   const [words, setWords] = useState<Words>(
     waiting
       ? { title_en: waiting.title_en, title_bn: waiting.title_bn, body_en: waiting.body_en, body_bn: waiting.body_bn }
@@ -109,7 +110,7 @@ export function BroadcastForm({
 
   const missing = (key: keyof Words) => (tried && !words[key].trim() ? t.fieldErrors.required : undefined);
   const wordsDone = Object.values(words).every((text) => text.trim()) && (!opens || !!target);
-  const who = { everybody: t.broadcasts.everybody, shop_owners: t.broadcasts.shopOwners, person: email.trim() };
+  const who = { ...t.broadcasts.groups, person: email.trim() };
   const usedUp = !later && left === 0 && audience !== "person";
   const sendAt = later ? fromCampus(time) : null;
   const until = opened + DAYS_AHEAD * 86_400_000;
@@ -272,7 +273,7 @@ export function BroadcastForm({
 
           <FieldGroup label={t.broadcasts.who}>
             <div className="flex flex-wrap gap-2">
-              {(["everybody", "shop_owners", "person"] as const).map((key) => (
+              {(["everybody", "sellers", "shop_owners", "nothing_listed", "no_details", "away", "person"] as const).map((key) => (
                 <Chip key={key} pressed={audience === key} onClick={() => setAudience(key)}>
                   {key === "person" ? t.broadcasts.person : who[key]}
                 </Chip>
@@ -353,7 +354,7 @@ export function BroadcastForm({
             )}
             {!later && left !== null && audience !== "person" && (
               <p className="basis-full text-sm text-ink2">
-                {usedUp ? fmt.count(MOST_A_DAY, t.broadcasts.noneLeft) : fmt.count(left, t.broadcasts.left)}
+                {usedUp ? fmt.count(most, t.broadcasts.noneLeft) : fmt.count(left, t.broadcasts.left)}
               </p>
             )}
           </div>

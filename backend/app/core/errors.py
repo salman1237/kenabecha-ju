@@ -12,6 +12,8 @@ English message rather than to a blank error.
 """
 
 import json
+from datetime import UTC, datetime, timedelta
+from math import ceil
 from typing import Any
 
 from fastapi import HTTPException, Request, status
@@ -49,6 +51,8 @@ class ErrorCode:
     INVALID_INPUT = "invalid_input"
     PROFILE_INCOMPLETE = "profile_incomplete"
     ACCOUNT_CLOSED = "account_closed"
+    ACCOUNT_CLOSED_FOR = "account_closed_for"
+    ACCOUNT_LIMITED = "account_limited"
     STUDENT_ID_TAKEN = "student_id_taken"
     REGISTRATION_NO_TAKEN = "registration_no_taken"
     UNKNOWN_HALL = "unknown_hall"
@@ -92,6 +96,10 @@ class ErrorCode:
     BROADCASTS_USED_UP = "broadcasts_used_up"
     BROADCAST_TIME = "broadcast_time"
     BROADCAST_STARTED = "broadcast_started"
+    SECOND_STEP_NEEDED = "second_step_needed"
+    SECOND_STEP_ON = "second_step_on"
+    SETTING_OUT_OF_RANGE = "setting_out_of_range"
+    NOT_REMOVED_BY_STAFF = "not_removed_by_staff"
 
 
 class AppError(HTTPException):
@@ -138,3 +146,8 @@ async def input_error_handler(request: Request, exc: RequestValidationError) -> 
 
 def not_found(what: str, code: str = ErrorCode.NOT_FOUND) -> AppError:
     return AppError(status.HTTP_404_NOT_FOUND, code, f"{what} not found")
+
+
+def days_left(until: datetime) -> int:
+    """Whole days until then, for a message. The last hours are one day."""
+    return max(1, ceil((until - datetime.now(UTC)) / timedelta(days=1)))

@@ -12,22 +12,22 @@ from app.models.broadcast import Broadcast, BroadcastAudience
 from app.models.follow import ShopFollow
 from app.models.post import PostStatus, ShopPost
 from app.models.shop import Shop
+from app.services import settings_service
 from app.services.metrics_service import CAMPUS_TZ
+from app.services.settings_service import SETTINGS
 
-#: Nobody approves a new shop. This leaves its owner time for a logo and the first items, and an admin time to say no.
-SHOP_WAITS = timedelta(minutes=30)
-#: No phone rings at night. In Bangladesh time.
-MORNING, EVENING = 9, 22
+#: No phone rings at night. In Bangladesh time. Admin, Settings changes all three.
+MORNING, EVENING = SETTINGS["day_begins"].default, SETTINGS["day_ends"].default
 #: As long as a title may be (broadcasts.title_en).
 _TITLE = 80
 
 
-def in_daytime(at: datetime) -> datetime:
+def in_daytime(at: datetime, morning_hour: int = MORNING, evening_hour: int = EVENING) -> datetime:
     here = at.astimezone(ZoneInfo(CAMPUS_TZ))
-    if MORNING <= here.hour < EVENING:
+    if morning_hour <= here.hour < evening_hour:
         return at
-    morning = here.replace(hour=MORNING, minute=0, second=0, microsecond=0)
-    return (morning if here.hour < MORNING else morning + timedelta(days=1)).astimezone(UTC)
+    morning = here.replace(hour=morning_hour, minute=0, second=0, microsecond=0)
+    return (morning if here.hour < morning_hour else morning + timedelta(days=1)).astimezone(UTC)
 
 
 def _title(words: str) -> str:
@@ -60,16 +60,22 @@ def _new(kind: str, thing_id: uuid.UUID, send_at: datetime) -> Broadcast:
         audience=BroadcastAudience.everybody,
         link_kind=kind,
         link_id=thing_id,
-        send_at=in_daytime(send_at),
+        send_at=send_at,
         people=0,
         phones=0,
         delivered=0,
     )
 
 
-def new_shop(db: AsyncSession, shop: Shop) -> None:
+async def new_shop(db: AsyncSession, shop: Shop) -> None:
     """Only adds it: the caller commits it together with the shop."""
-    broadcast = _new("shop", shop.id, datetime.now(UTC) + SHOP_WAITS)
+    rules = await settings_service.values(db)
+    if not rules["announce_shops"]:
+        return
+    # Nobody approves a new shop. This leaves its owner time for a logo and the first items, and an admin time to
+    # say no.
+    at = datetime.now(UTC) + timedelta(minutes=rules["shop_wait_minutes"])
+    broadcast = _new("shop", shop.id, in_daytime(at, rules["day_begins"], rules["day_ends"]))
     _tell_shop(broadcast, shop)
     db.add(broadcast)
 
@@ -78,7 +84,10 @@ async def new_post(db: AsyncSession, post: ShopPost) -> None:
     """When staff approve it. One that was changed and approved again is not new."""
     if await db.scalar(select(Broadcast.id).where(Broadcast.key == post.id)) is not None:
         return
-    broadcast = _new("post", post.id, datetime.now(UTC))
+    rules = await settings_service.values(db)
+    if not rules["announce_posts"]:
+        return
+    broadcast = _new("post", post.id, in_daytime(datetime.now(UTC), rules["day_begins"], rules["day_ends"]))
     _tell_post(broadcast, post)
     db.add(broadcast)
 

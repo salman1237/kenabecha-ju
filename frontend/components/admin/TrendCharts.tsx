@@ -13,27 +13,42 @@ export type Days = "7" | "30" | "90";
 type Series = "signups" | "listings" | "messages";
 
 /** One count per day as a line. All three share the pointer, so the same day can be compared. */
-function Trend({ title, points, series, at, onPoint }: { title: string; points: DailyPoint[]; series: Series; at: number | null; onPoint: (i: number | null) => void }) {
+export function Trend({
+  title,
+  days,
+  counts,
+  total: summed = true,
+  at,
+  onPoint,
+}: {
+  title: string;
+  days: string[];
+  counts: number[];
+  /** Off where adding the days up says nothing, as with people who come back. */
+  total?: boolean;
+  at: number | null;
+  onPoint: (i: number | null) => void;
+}) {
   const { t, fmt } = useLanguage();
-  const counts = points.map((p) => p[series]);
   const top = Math.max(1, ...counts);
   const total = fmt.number(counts.reduce((a, b) => a + b, 0));
   const x = (i: number) => (counts.length > 1 ? (i / (counts.length - 1)) * 100 : 50);
   const y = (count: number) => 100 - (count / top) * 100;
   const line = counts.map((count, i) => `${x(i).toFixed(2)} ${y(count).toFixed(2)}`).join("L");
-  const day = at === null ? undefined : points[at];
 
   return (
     <section aria-label={title} className="min-w-0">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="t-h4">{title}</h3>
         <span className="t-num text-ink2">
-          {day ? `${fmt.shortDate(day.date)}: ${fmt.number(day[series])}` : t.admin.inTotal.replace("{n}", total)}
+          {at !== null && days[at]
+            ? `${fmt.shortDate(days[at])}: ${fmt.number(counts[at])}`
+            : summed && t.admin.inTotal.replace("{n}", total)}
         </span>
       </div>
       <div
         role="img"
-        aria-label={`${title}: ${t.admin.inTotal.replace("{n}", total)}`}
+        aria-label={`${title}: ${counts.map((count, i) => `${fmt.shortDate(days[i])} ${fmt.number(count)}`).slice(-7).join(", ")}`}
         className="relative mt-2.5 h-[132px] touch-pan-y border-t border-b border-t-line border-b-ctl"
         onPointerMove={(e) => {
           const box = e.currentTarget.getBoundingClientRect();
@@ -51,19 +66,19 @@ function Trend({ title, points, series, at, onPoint }: { title: string; points: 
           />
         </svg>
         <span className="t-num absolute top-1 left-0 bg-surface pr-1.5 text-sm leading-none text-ink2">{fmt.number(top)}</span>
-        {day && at !== null && (
+        {at !== null && days[at] && (
           <>
             <span className="pointer-events-none absolute inset-y-0 border-l-[1.5px] border-ink2" style={{ left: `${x(at)}%` }} />
             <span
               className="pointer-events-none absolute size-3 -translate-1/2 rounded-full bg-chart-listings ring-2 ring-surface"
-              style={{ left: `${x(at)}%`, top: `${y(day[series])}%` }}
+              style={{ left: `${x(at)}%`, top: `${y(counts[at])}%` }}
             />
           </>
         )}
       </div>
       <div className="mt-1.5 flex justify-between text-sm text-ink2" aria-hidden="true">
-        <span>{points[0] && fmt.shortDate(points[0].date)}</span>
-        <span>{points.length > 1 && fmt.shortDate(points[points.length - 1].date)}</span>
+        <span>{days[0] && fmt.shortDate(days[0])}</span>
+        <span>{days.length > 1 && fmt.shortDate(days[days.length - 1])}</span>
       </div>
     </section>
   );
@@ -150,7 +165,7 @@ export function TrendCharts({ points, days, onDays }: { points: DailyPoint[]; da
       ) : (
         <div className="grid gap-7 xl:grid-cols-3">
           {parts.map(([key, title]) => (
-            <Trend key={key} title={title} points={points} series={key} at={at} onPoint={setAt} />
+            <Trend key={key} title={title} days={points.map((p) => p.date)} counts={points.map((p) => p[key])} at={at} onPoint={setAt} />
           ))}
         </div>
       )}

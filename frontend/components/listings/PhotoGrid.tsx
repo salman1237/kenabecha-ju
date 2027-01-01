@@ -7,12 +7,12 @@ import { FieldError } from "@/components/ui/FormField";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { DragHandle, SortableItem, SortableList } from "@/components/ui/sortable-list";
 import { useLanguage } from "@/context/LanguageContext";
+import { useNavigation } from "@/context/NavigationContext";
 import { deleteListingImage, getListing, reorderListingImages, uploadListingImage } from "@/lib/api/listings";
 import { translateApiError } from "@/lib/i18n/errors";
 import { cn } from "@/lib/utils";
 import type { Listing } from "@/types/api";
 
-const MAX_PHOTOS = 8;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -29,6 +29,7 @@ export interface PhotoList {
 
 /** Photos of a listing that does not exist yet. They wait here until it does. */
 export function useLocalPhotos(): PhotoList & { files: File[]; clear: () => void } {
+  const { listing_photos: most } = useNavigation().limits;
   const [list, setList] = useState<(Photo & { file: File })[]>([]);
   const all = useRef<string[]>([]);
   useEffect(() => () => all.current.forEach((url) => URL.revokeObjectURL(url)), []);
@@ -41,7 +42,7 @@ export function useLocalPhotos(): PhotoList & { files: File[]; clear: () => void
         all.current.push(url);
         return { id: url, url, file };
       });
-      setList((before) => [...before, ...added].slice(0, MAX_PHOTOS));
+      setList((before) => [...before, ...added].slice(0, most));
     },
     remove: (id) => setList((before) => before.filter((p) => p.id !== id)),
     reorder: (ids) => setList((before) => ids.map((id) => before.find((p) => p.id === id)!)),
@@ -90,7 +91,8 @@ export function PhotoGrid({ list }: { list: PhotoList }) {
   const { t, fmt } = useLanguage();
   const { photos, busy } = list;
   const ids = photos.map((p) => p.id);
-  const room = MAX_PHOTOS - photos.length;
+  const { listing_photos: most } = useNavigation().limits;
+  const room = most - photos.length;
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -103,7 +105,7 @@ export function PhotoGrid({ list }: { list: PhotoList }) {
       bad
         ? t.listingForm.photoWrong.replace("{name}", bad.name)
         : good.length > room
-          ? t.listingForm.photoTooMany.replace("{n}", fmt.number(MAX_PHOTOS))
+          ? t.listingForm.photoTooMany.replace("{n}", fmt.number(most))
           : null,
     );
     if (good.length) list.add(good.slice(0, room));

@@ -60,6 +60,8 @@ export interface Shop {
   is_following: boolean | null;
   average_rating: number | null;
   rating_count: number;
+  /** Only in the admin panel: staff removed it, and not its owner. */
+  can_restore: boolean;
 }
 
 export interface ShopStats {
@@ -198,6 +200,10 @@ export interface Listing {
   // literal seller, or anyone with management access to the listing's shop
   // (owner or accepted collaborator). Defaults to false elsewhere.
   can_manage?: boolean;
+  /** Only in the admin panel: staff removed it, and not its seller. */
+  can_restore?: boolean;
+  /** Only in the admin panel: what the site finds wrong about it. */
+  marks?: Mark[];
 }
 
 export interface Page<T> {
@@ -361,7 +367,8 @@ export type ReportStatus =
   | "resolved_dismissed"
   | "resolved_removed"
   | "resolved_warned"
-  | "resolved_banned";
+  | "resolved_banned"
+  | "resolved_limited";
 
 export interface Report {
   id: string;
@@ -389,6 +396,163 @@ export interface AdminUser {
   created_at: string;
 }
 
+/** Why staff take something down. */
+export type Removal = { reason: ReportReason; note: string };
+
+export interface AdminReview {
+  id: string;
+  listing_id: string;
+  listing_title: string;
+  stars: number;
+  review_text: string | null;
+  created_at: string;
+  rater: { id: string; full_name: string; is_deleted: boolean };
+  /** The shop or the person it is about. */
+  about: string;
+  about_user_id: string;
+  hidden_at: string | null;
+}
+
+/** What happened with the person behind a report before. */
+export interface ReportHistory {
+  person_id: string;
+  person_name: string;
+  joined: string;
+  is_active: boolean;
+  limited: boolean;
+  /** Other reports about the same thing, open and decided. */
+  same_target: Report[];
+  /** About other things of theirs. */
+  others: Report[];
+  record: Pick<AuditLogEntry, "id" | "action" | "target_label" | "detail" | "created_at">[];
+}
+
+export interface AdminHealth {
+  parts: { name: string; ok: boolean; facts: Record<string, number>; since: string | null }[];
+  /** The last requests that broke, without ids. */
+  errors: string[];
+  looked_at: string | null;
+  email_ready: boolean;
+  push_ready: boolean;
+}
+
+export interface AdminSetting {
+  key: string;
+  value: number | boolean | string;
+  default: number | boolean | string;
+  low: number;
+  high: number;
+}
+
+export interface AdminSettings {
+  settings: AdminSetting[];
+  history: { id: string; key: string; before: AdminSetting["value"]; after: AdminSetting["value"]; at: string; by: string }[];
+}
+
+/** What the site finds wrong about a listing. */
+export type Mark = "watched" | "double" | "no_category" | "no_photo";
+
+/** The code from the phone before the admin panel opens. */
+export interface SecondStep {
+  on: boolean;
+  /** On, and this login has not given the code yet. */
+  needed: boolean;
+  since: string | null;
+  spare_left: number;
+}
+
+export interface SecondStepStart {
+  secret: string;
+  address: string;
+  /** The QR code, row by row: "1" is dark. */
+  picture: string[];
+}
+
+type TodayNumber = { now: number; /** Yesterday until the same time of day. */ before: number };
+type Waiting = { count: number; since: string | null };
+
+/** What is going on right now, for the Overview. */
+export interface AdminNow {
+  at: string;
+  online_count: number;
+  online: { id: string; full_name: string; avatar_url: string | null }[];
+  today: Record<"signups" | "listings" | "shops" | "chats" | "messages" | "views" | "visitors" | "lookers", TodayNumber>;
+  waiting: Record<"reports" | "posts" | "unanswered" | "no_category" | "doubles" | "watched" | "no_photo" | "empty_shops" | "broken", Waiting>;
+  latest: {
+    kind: "signup" | "listing" | "shop" | "post" | "report" | "review";
+    at: string;
+    id: string;
+    label: string;
+    by: string | null;
+    slug: string | null;
+  }[];
+}
+
+type VisitorNumbers = Record<"today" | "week" | "month" | "all", number>;
+
+/** People, not pages: who came on three days is one person in every number but the daily ones. */
+export interface AdminVisitors {
+  /** The first day on which visitors of the site were counted. */
+  since: string | null;
+  site: VisitorNumbers;
+  listings: VisitorNumbers;
+  series: { date: string; site: number; listings: number }[];
+}
+
+/** The way from signing up to a first sale, in order. */
+export type PathStep = "signed_up" | "confirmed" | "details" | "listed" | "asked" | "sold";
+
+export interface AdminPath {
+  days: number | null;
+  steps: { step: PathStep; reached: number; stopped: number }[];
+  /** Nothing listed, but they wrote to a seller: they came to buy. */
+  buyers: number;
+}
+
+/** Everything about one person, for admins. The lists hold the newest 20, the counts all. */
+export interface AdminPerson {
+  user: AdminUser & {
+    avatar_url: string | null;
+    auth_provider: "local" | "google";
+    hall: Hall | null;
+    department: Department | null;
+    session: string | null;
+    batch: number | null;
+    limited_until: string | null;
+    /** Null for a closed account means until an admin opens it. */
+    closed_until: string | null;
+    /** Since when the admin panel asks them for a code from their phone. */
+    second_on_at: string | null;
+  };
+  /** They cannot sell or write right now. */
+  limited: boolean;
+  /** JU details that are not filled in. With one missing they cannot sell. */
+  missing: ("phone" | "student_id" | "registration_no" | "hall" | "department" | "session" | "batch")[];
+  online: boolean;
+  /** Right to about 15 minutes. */
+  last_seen_at: string | null;
+  average_rating: number | null;
+  rating_count: number;
+  counts: {
+    listings: number;
+    active_listings: number;
+    sold_listings: number;
+    shops: number;
+    chats_as_seller: number;
+    chats_as_buyer: number;
+    unanswered: number;
+    messages_sent: number;
+    reports_about: number;
+    reports_made: number;
+  };
+  listings: Listing[];
+  shops: Shop[];
+  reports_about: Report[];
+  reports_made: Report[];
+  ratings: Rating[];
+  record: AuditLogEntry[];
+}
+
 export type NotificationType =
   | "new_message"
   | "new_rating"
@@ -402,7 +566,8 @@ export type NotificationType =
   | "shop_collaborator_invite"
   | "shop_collaborator_responded"
   | "warning"
-  | "announcement";
+  | "announcement"
+  | "restored";
 
 export interface Notification {
   id: string;
@@ -418,7 +583,7 @@ export interface Notification {
   created_at: string;
 }
 
-export type BroadcastAudience = "everybody" | "shop_owners" | "person";
+export type BroadcastAudience = "everybody" | "shop_owners" | "sellers" | "nothing_listed" | "no_details" | "away" | "person";
 
 /** A message that an admin sent to many people at once. */
 export interface Broadcast {
@@ -550,6 +715,8 @@ export interface SiteInfo {
 export interface Navigation {
   menus: NavMenu[];
   navbar_controls: Record<string, boolean>;
+  /** From Admin, Settings. */
+  limits: { listing_photos: number; featured_days: number; broadcasts_a_day: number };
   /** The site-wide banner, when one is live. Null is the normal case. */
   announcement?: Announcement | null;
   site_info: SiteInfo;

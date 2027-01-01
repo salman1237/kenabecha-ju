@@ -57,6 +57,7 @@ export function visibleLinks(menu: NavMenu, signedIn: boolean): NavLink[] {
  */
 export const FALLBACK_NAVIGATION: Navigation = {
   navbar_controls: { search: true, language: true, theme: true, notifications: true },
+  limits: { listing_photos: 8, featured_days: 7, broadcasts_a_day: 3 },
   site_info: { logo_url: null, contact_email: null, whatsapp_number: null, social_links: {}, app_min_version: null, app_update_url: null },
   menus: [
     {

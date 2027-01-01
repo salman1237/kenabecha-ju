@@ -68,7 +68,7 @@ async def get_dashboard_stats(db: AsyncSession, user: User) -> dict:
     ).scalar_one()
 
     avg_row = await db.execute(
-        select(func.avg(Rating.stars), func.count()).where(Rating.target_user_id == user.id)
+        select(func.avg(Rating.stars), func.count()).where(Rating.target_user_id == user.id, Rating.hidden_at.is_(None))
     )
     avg, rating_count = avg_row.one()
 

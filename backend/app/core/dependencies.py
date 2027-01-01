@@ -1,10 +1,11 @@
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import Cookie, Depends, Header, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import AppError, ErrorCode
-from app.core.security import decode_access_token
+from app.core.errors import AppError, ErrorCode, days_left
+from app.core.security import decode_access_token, has_second_step
 from app.db.session import get_db
 from app.models.user import User, UserRole
 
@@ -76,7 +77,21 @@ async def get_user_or_visitor(
     return await get_current_user(access_token, authorization, db)
 
 
-async def get_seller(user: User = Depends(get_current_user)) -> User:
+async def get_free_user(user: User = Depends(get_current_user)) -> User:
+    """Gate for everything that reaches other people: selling, posting, reviewing and writing. An admin can close it
+    for some days, and then the person still logs in, reads, and takes things off sale."""
+    if user.limited_until is not None and user.limited_until > datetime.now(UTC):
+        days = days_left(user.limited_until)
+        raise AppError(
+            status.HTTP_403_FORBIDDEN,
+            ErrorCode.ACCOUNT_LIMITED,
+            f"Your account is limited for {days} more day{'s' if days > 1 else ''}",
+            params={"days": days},
+        )
+    return user
+
+
+async def get_seller(user: User = Depends(get_free_user)) -> User:
     """Gate for actions that require the full JU-verification profile — opening a
     shop or listing an item. Google-lite buyers hit this until they complete it."""
     if not user.profile_complete:
@@ -88,7 +103,30 @@ async def get_seller(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-async def get_current_staff(user: User = Depends(get_current_user)) -> User:
+async def passed_second_step(
+    access_token: str | None = Cookie(default=None, alias=ACCESS_TOKEN_COOKIE),
+    authorization: str | None = Header(default=None),
+) -> bool:
+    token = resolve_access_token(access_token, authorization)
+    return token is not None and has_second_step(token)
+
+
+def _second_step(user: User, passed: bool) -> None:
+    """Last of the checks: who is not staff hears that, and not about a code."""
+    if user.second_on_at is not None and not passed:
+        raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.SECOND_STEP_NEEDED, "Enter the code from your phone")
+
+
+async def get_staff_before_code(user: User = Depends(get_current_user)) -> User:
+    """Only for the page that asks for the code. Everything else of the panel wants `get_current_staff`."""
+    if not user.role.is_staff:
+        raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "Moderator access required")
+    return user
+
+
+async def get_current_staff(
+    user: User = Depends(get_current_user), passed: bool = Depends(passed_second_step)
+) -> User:
     """Moderation surface: reports, removing listings and shops.
 
     Admins and moderators both pass. Separate from get_current_admin so a
@@ -97,16 +135,20 @@ async def get_current_staff(user: User = Depends(get_current_user)) -> User:
     """
     if not user.role.is_staff:
         raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "Moderator access required")
+    _second_step(user, passed)
     return user
 
 
-async def get_current_admin(user: User = Depends(get_current_user)) -> User:
+async def get_current_admin(
+    user: User = Depends(get_current_user), passed: bool = Depends(passed_second_step)
+) -> User:
     """Administration: user management, role changes, site content.
 
     Admin only — deliberately narrower than get_current_staff.
     """
     if user.role != UserRole.admin:
         raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.FORBIDDEN, "Admin access required")
+    _second_step(user, passed)
     return user
 
 

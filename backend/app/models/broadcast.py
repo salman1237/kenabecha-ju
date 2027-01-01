@@ -17,6 +17,14 @@ class BroadcastAudience(str, enum.Enum):
     everybody = "everybody"
     shop_owners = "shop_owners"
     person = "person"
+    #: Their JU details are missing, so they cannot sell.
+    no_details = "no_details"
+    #: They could sell, and never put anything on sale.
+    nothing_listed = "nothing_listed"
+    #: They have something on sale now.
+    sellers = "sellers"
+    #: Nobody used their login for a month.
+    away = "away"
 
 
 class Broadcast(UUIDPKMixin, CreatedAtMixin, Base):

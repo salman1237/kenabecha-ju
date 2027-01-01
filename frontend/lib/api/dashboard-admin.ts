@@ -1,14 +1,14 @@
 import { apiFetch } from "@/lib/api/client";
-import type { AdminAnnouncement, AdminDashboard, AssistantSettings, BulkResult } from "@/types/api";
+import type { AdminAnnouncement, AdminDashboard, AssistantSettings, BulkResult, Removal } from "@/types/api";
 
 export function getAdminDashboard(days: number) {
   return apiFetch<AdminDashboard>(`/admin/dashboard?days=${days}`);
 }
 
-export function bulkRemoveListings(ids: string[]) {
-  return apiFetch<BulkResult>("/admin/listings/bulk-remove", {
+export function bulkRemoveListings(ids: string[], why: Removal) {
+  return apiFetch<BulkResult>("/admin/listings/remove-many", {
     method: "POST",
-    body: JSON.stringify({ ids }),
+    body: JSON.stringify({ ids, ...why }),
   });
 }
 
@@ -26,10 +26,10 @@ export function bulkSetListingTop(ids: string[], isTop: boolean) {
   });
 }
 
-export function bulkRemoveShops(ids: string[]) {
-  return apiFetch<BulkResult>("/admin/shops/bulk-remove", {
+export function bulkRemoveShops(ids: string[], why: Removal) {
+  return apiFetch<BulkResult>("/admin/shops/remove-many", {
     method: "POST",
-    body: JSON.stringify({ ids }),
+    body: JSON.stringify({ ids, ...why }),
   });
 }
 

@@ -29,6 +29,8 @@ class RefreshToken(UUIDPKMixin, Base):
     replaced_by_token_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("refresh_tokens.id", ondelete="SET NULL")
     )
+    #: The code from the phone was right on this device, and the admin panel stays open until then.
+    second_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     user_agent: Mapped[str | None] = mapped_column(Text)
     ip_address: Mapped[str | None] = mapped_column(INET)
 

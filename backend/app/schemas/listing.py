@@ -185,6 +185,10 @@ class ListingOut(BaseModel):
     # False everywhere else rather than being computed per row in bulk
     # browse results.
     can_manage: bool = False
+    # Only in the admin panel: staff removed it, and not the seller, so staff can give it back.
+    can_restore: bool = False
+    # Only in the admin panel: what the site finds wrong about it.
+    marks: list[str] = Field(default_factory=list)
 
     @computed_field
     @property

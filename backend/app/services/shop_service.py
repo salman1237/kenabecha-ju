@@ -74,7 +74,7 @@ async def create_shop(db: AsyncSession, owner: User, payload: ShopCreate) -> Sho
     )
     db.add(shop)
     await db.flush()
-    announce_service.new_shop(db, shop)
+    await announce_service.new_shop(db, shop)
     await db.commit()
     await db.refresh(shop)
     return shop
@@ -223,7 +223,7 @@ async def get_shop_stats(db: AsyncSession, shop: Shop) -> dict:
     ).scalar_one()
 
     reviews = (
-        await db.execute(select(func.count()).select_from(Rating).where(Rating.target_shop_id == shop.id))
+        await db.execute(select(func.count()).select_from(Rating).where(Rating.target_shop_id == shop.id, Rating.hidden_at.is_(None)))
     ).scalar_one()
 
     return {

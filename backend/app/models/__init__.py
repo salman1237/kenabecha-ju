@@ -20,6 +20,8 @@ from app.models.shop import Shop, ShopOldSlug
 from app.models.shop_collaborator import ShopCollaborator, ShopCollaboratorStatus
 from app.models.token import AuthToken, RefreshToken
 from app.models.user import User
+from app.models.reminder import Reminder
+from app.models.visit import Visit
 
 __all__ = [
     "User",
@@ -63,4 +65,6 @@ __all__ = [
     "post_listings",
     "ShopCollaborator",
     "ShopCollaboratorStatus",
+    "Reminder",
+    "Visit",
 ]

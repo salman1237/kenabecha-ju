@@ -2,31 +2,41 @@
 
 import { Ban, CircleCheck } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useMemo } from "react";
 
 import { type Column, DataTable } from "@/components/admin/DataTable";
-import { Button } from "@/components/ui/button";
-import { ConfirmButton, ConfirmDialog } from "@/components/ui/confirm-button";
+import { ROLES, RoleSelect } from "@/components/admin/PersonActions";
+import { ActiveButton } from "@/components/admin/SanctionButtons";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Status } from "@/components/ui/status";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAddress } from "@/hooks/useAddress";
 import { useAdminList } from "@/hooks/useAdminList";
-import { type Ask, listAdminUsers, setUserActive, setUserRole } from "@/lib/api/admin";
-import { translateApiError } from "@/lib/i18n/errors";
-import type { AdminUser, UserRole } from "@/types/api";
+import { type Ask, listAdminUsers } from "@/lib/api/admin";
+import type { AdminUser, PathStep } from "@/types/api";
 
-const ROLES: UserRole[] = ["user", "moderator", "admin"];
+const STEPS: PathStep[] = ["signed_up", "confirmed", "details", "listed", "asked", "sold"];
+const UNANSWERED = "unanswered";
+const JOINED = ["7", "30", "90"] as const;
 
 export function UsersAdmin() {
   const { t, fmt } = useLanguage();
-  const { user: me } = useAuth();
-  const [role, setRole] = useState<UserRole | "">("");
-  const list = useAdminList<AdminUser>(useCallback((ask: Ask) => listAdminUsers(ask, role || undefined), [role]));
-  const [change, setChange] = useState<{ user: AdminUser; role: UserRole } | null>(null);
-  const [asking, setAsking] = useState(false);
+  const { put, pick } = useAddress();
+  const role = pick("role", ROLES);
+  const stopped = pick("stopped", [...STEPS, UNANSWERED]);
+  const joined = pick("joined", JOINED);
+  const list = useAdminList<AdminUser>(
+    useCallback(
+      (ask: Ask) =>
+        listAdminUsers(ask, {
+          role: role || undefined,
+          ...(stopped === UNANSWERED ? { unanswered: true } : { stopped: stopped || undefined }),
+          joined_days: joined,
+        }),
+      [role, stopped, joined],
+    ),
+  );
   const { patch } = list;
 
   const columns = useMemo<Column<AdminUser>[]>(
@@ -38,7 +48,7 @@ export function UsersAdmin() {
         value: (u) => u.full_name,
         className: "lg:w-[30%]",
         cell: (u) => (
-          <Link href={`/profile/${u.id}`} className="group/row flex min-w-0 items-center gap-3">
+          <Link href={`/admin/users/${u.id}`} className="group/row flex min-w-0 items-center gap-3">
             <UserAvatar name={u.full_name} avatarUrl={null} className="size-11" />
             <span className="min-w-0">
               <span className="block leading-snug font-semibold wrap-break-word underline-offset-4 group-hover/row:underline">
@@ -61,28 +71,7 @@ export function UsersAdmin() {
         sorts: true,
         header: t.admin.role,
         value: (u) => u.role,
-        cell: (u) =>
-          // The server refuses a change to your own role.
-          u.id === me?.id ? (
-            <b className="font-semibold">{t.roles[u.role]}</b>
-          ) : (
-            <NativeSelect
-              aria-label={t.admin.roleOf.replace("{name}", u.full_name)}
-              value={u.role}
-              onChange={(e) => {
-                setChange({ user: u, role: e.target.value as UserRole });
-                setAsking(true);
-              }}
-              wrapperClassName="w-[160px]"
-              className="min-h-[46px]"
-            >
-              {ROLES.map((key) => (
-                <option key={key} value={key}>
-                  {t.roles[key]}
-                </option>
-              ))}
-            </NativeSelect>
-          ),
+        cell: (u) => <RoleSelect user={u} onChange={patch} />,
       },
       {
         key: "status",
@@ -108,27 +97,27 @@ export function UsersAdmin() {
         cell: (u) => <span className="whitespace-nowrap">{fmt.date(u.created_at)}</span>,
       },
     ],
-    [t, fmt, me?.id],
+    [t, fmt, patch],
   );
 
   return (
-    <>
-      <DataTable
-        {...list}
-        title={t.admin.users}
-        onRetry={list.load}
-        onMore={list.more}
-        columns={columns}
-        nameOf={(u) => u.full_name}
-        searchLabel={t.admin.searchUsers}
-        filter={{
-          on: !!role,
-          node: (
+    <DataTable
+      {...list}
+      title={t.admin.users}
+      onRetry={list.load}
+      onMore={list.more}
+      columns={columns}
+      nameOf={(u) => u.full_name}
+      searchLabel={t.admin.searchUsers}
+      filter={{
+        on: !!role || !!stopped || !!joined,
+        node: (
+          <>
             <NativeSelect
               aria-label={t.admin.role}
               value={role}
-              onChange={(e) => setRole(e.target.value as UserRole | "")}
-              wrapperClassName="flex-[0_1_210px]"
+              onChange={(e) => put({ role: e.target.value })}
+              wrapperClassName="flex-[0_1_190px]"
             >
               <option value="">{t.admin.anyRole}</option>
               {ROLES.map((key) => (
@@ -137,50 +126,39 @@ export function UsersAdmin() {
                 </option>
               ))}
             </NativeSelect>
-          ),
-        }}
-        exportName="users"
-        note={<p className="mt-3.5 max-w-[70ch] text-sm text-ink2">{t.admin.rolesHint}</p>}
-        actions={(u) =>
-          u.id === me?.id ? (
-            <span className="text-ink2 lg:px-3">{t.admin.you}</span>
-          ) : u.is_active ? (
-            <ConfirmButton
-              variant="outline"
-              size="sm"
-              title={t.admin.deactivateQuestion.replace("{name}", u.full_name)}
-              body={t.admin.deactivateBody}
-              action={t.admin.deactivate}
-              onConfirm={async () => patch(await setUserActive(u.id, false))}
+            <NativeSelect
+              aria-label={t.admin.path.where}
+              value={stopped}
+              onChange={(e) => put({ stopped: e.target.value })}
+              wrapperClassName="flex-[0_1_260px]"
             >
-              {t.admin.deactivate}
-            </ConfirmButton>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setUserActive(u.id, true).then(patch, (err) => toast.error(translateApiError(err, t)))}
+              <option value="">{t.admin.path.anywhere}</option>
+              <option value={UNANSWERED}>{t.admin.path.unanswered}</option>
+              {STEPS.map((key) => (
+                <option key={key} value={key}>
+                  {t.admin.path.now[key]}
+                </option>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label={t.admin.joined}
+              value={joined}
+              onChange={(e) => put({ joined: e.target.value })}
+              wrapperClassName="flex-[0_1_210px]"
             >
-              {t.admin.reactivate}
-            </Button>
-          )
-        }
-      />
-      <ConfirmDialog
-        open={asking}
-        onOpenChange={setAsking}
-        title={
-          change
-            ? t.admin.roleQuestion.replace("{name}", change.user.full_name).replace("{role}", t.roles[change.role])
-            : ""
-        }
-        body={change ? t.roleHints[change.role] : ""}
-        action={t.admin.changeRole}
-        variant="ink"
-        onConfirm={async () => {
-          if (change) patch(await setUserRole(change.user.id, change.role));
-        }}
-      />
-    </>
+              <option value="">{t.admin.path.anyTime}</option>
+              {JOINED.map((days) => (
+                <option key={days} value={days}>
+                  {fmt.count(Number(days), t.admin.path.joinedIn)}
+                </option>
+              ))}
+            </NativeSelect>
+          </>
+        ),
+      }}
+      exportName="users"
+      note={<p className="mt-3.5 max-w-[70ch] text-sm text-ink2">{t.admin.rolesHint}</p>}
+      actions={(u) => <ActiveButton user={u} onChange={patch} />}
+    />
   );
 }

@@ -4,23 +4,34 @@ import { CircleCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { BulkButtons } from "@/components/admin/BulkBar";
+import { BulkButtons, useBulkResult } from "@/components/admin/BulkBar";
 import { type Column, DataTable } from "@/components/admin/DataTable";
-import { ConfirmButton } from "@/components/ui/confirm-button";
+import { RemoveDialog, RestoreButton } from "@/components/admin/RemoveDialog";
+import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Status } from "@/components/ui/status";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAddress } from "@/hooks/useAddress";
 import { useAdminList } from "@/hooks/useAdminList";
-import { type Ask, listAdminShops, listShopTypes, removeAdminShop } from "@/lib/api/admin";
+import { type Ask, listAdminShops, listShopTypes, removeAdminShop, restoreAdminShop } from "@/lib/api/admin";
 import { bulkRemoveShops } from "@/lib/api/dashboard-admin";
 import type { Shop } from "@/types/api";
 
 export function ShopsAdmin() {
   const { t, fmt } = useLanguage();
-  const [type, setType] = useState("");
+  const { put, params, pick } = useAddress();
+  const type = params.get("type") ?? "";
+  const goods = pick("goods", ["none"]);
   const [types, setTypes] = useState<string[]>([]);
-  const list = useAdminList<Shop>(useCallback((ask: Ask) => listAdminShops(ask, type), [type]));
+  const list = useAdminList<Shop>(useCallback((ask: Ask) => listAdminShops(ask, { shop_type: type, empty: goods === "none" }), [type, goods]));
+  const say = useBulkResult();
+  const [removing, setRemoving] = useState<{ shops: Shop[]; clear?: () => void } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const remove = (shops: Shop[], clear?: () => void) => {
+    setRemoving({ shops, clear });
+    setAsking(true);
+  };
   useEffect(() => {
     listShopTypes().then(setTypes, () => {});
   }, []);
@@ -89,60 +100,85 @@ export function ShopsAdmin() {
   );
 
   return (
-    <DataTable
-      {...list}
-      title={t.admin.shops}
-      onRetry={list.load}
-      onMore={list.more}
-      columns={columns}
-      nameOf={(s) => s.shop_name}
-      searchLabel={t.admin.searchShops}
-      filter={{
-        on: !!type,
-        node: (
-          <NativeSelect
-            aria-label={t.admin.category}
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            wrapperClassName="flex-[0_1_210px]"
-          >
-            <option value="">{t.admin.anyCategory}</option>
-            {types.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </NativeSelect>
-        ),
-      }}
-      exportName="shops"
-      selection={(chosen, clear) => (
-        <BulkButtons
-          ids={chosen.map((s) => s.id)}
-          clear={clear}
-          onDone={list.load}
-          actions={[
-            {
-              label: t.admin.remove,
-              icon: Trash2,
-              run: bulkRemoveShops,
-              confirm: { title: fmt.count(chosen.length, t.admin.removeShops), body: t.admin.removeShopBody },
-            },
-          ]}
+    <>
+      <DataTable
+        {...list}
+        title={t.admin.shops}
+        onRetry={list.load}
+        onMore={list.more}
+        columns={columns}
+        nameOf={(s) => s.shop_name}
+        searchLabel={t.admin.searchShops}
+        filter={{
+          on: !!type || !!goods,
+          node: (
+            <>
+              <NativeSelect
+                aria-label={t.admin.category}
+                value={type}
+                onChange={(e) => put({ type: e.target.value })}
+                wrapperClassName="flex-[0_1_210px]"
+              >
+                <option value="">{t.admin.anyCategory}</option>
+                {types.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </NativeSelect>
+              <NativeSelect
+                aria-label={t.admin.listings}
+                value={goods}
+                onChange={(e) => put({ goods: e.target.value })}
+                wrapperClassName="flex-[0_1_210px]"
+              >
+                <option value="">{t.admin.now.anyGoods}</option>
+                <option value="none">{t.admin.now.noGoods}</option>
+              </NativeSelect>
+            </>
+          ),
+        }}
+        exportName="shops"
+        selection={(chosen, clear) => (
+          <BulkButtons
+            ids={chosen.map((s) => s.id)}
+            clear={clear}
+            onDone={list.load}
+            actions={[
+              {
+                label: t.admin.remove,
+                icon: Trash2,
+                onClick: () => remove(chosen, clear),
+              },
+            ]}
+          />
+        )}
+        actions={(s) =>
+          s.is_active ? (
+            <Button variant="outline" size="sm" onClick={() => remove([s])}>
+              {t.admin.remove}
+            </Button>
+          ) : (
+            s.can_restore && <RestoreButton name={s.shop_name} onConfirm={async () => list.patch(await restoreAdminShop(s.id))} />
+          )
+        }
+      />
+      {removing && (
+        <RemoveDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title={
+            removing.shops.length === 1
+              ? t.admin.removeQuestion.replace("{title}", removing.shops[0].shop_name)
+              : fmt.count(removing.shops.length, t.admin.removeShops)
+          }
+          body={t.admin.removeShopBody}
+          onRemove={async (why) => {
+            if (!removing.clear) return list.patch(await removeAdminShop(removing.shops[0].id, why));
+            say(await bulkRemoveShops(removing.shops.map((s) => s.id), why));
+            removing.clear();
+            list.load();
+          }}
         />
       )}
-      actions={(s) =>
-        s.is_active && (
-          <ConfirmButton
-            variant="outline"
-            size="sm"
-            title={t.admin.removeQuestion.replace("{title}", s.shop_name)}
-            body={t.admin.removeShopBody}
-            action={t.admin.remove}
-            onConfirm={async () => list.patch(await removeAdminShop(s.id))}
-          >
-            {t.admin.remove}
-          </ConfirmButton>
-        )
-      }
-    />
+    </>
   );
 }

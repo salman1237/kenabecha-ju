@@ -17,23 +17,26 @@ from app.db.session import async_session_maker
 from app.models.audit import AuditAction
 from app.models.broadcast import Broadcast, BroadcastAudience
 from app.models.device_token import DeviceToken
+from app.models.listing import Listing, ListingStatus
 from app.models.notification import Notification, NotificationType
 from app.models.shop import Shop
+from app.models.token import RefreshToken
 from app.models.user import User, UserRole
 from app.schemas.broadcast import BroadcastIn, BroadcastLinkIn, BroadcastOut, BroadcastReach, BroadcastTestOut, BroadcastWords
 from app.schemas.notification import NotificationOut
-from app.services import announce_service, audit_service, listing_service, push_service
+from app.services import admin_people_service, announce_service, audit_service, listing_service, push_service, settings_service
 from app.websocket.manager import manager
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
-#: More than this and people switch everything off. A message to one person does not count.
-MOST_A_DAY = 3
+#: More than this and people switch everything off. A message to one person does not count. Admin, Settings changes it.
+MOST_A_DAY = settings_service.SETTINGS["broadcasts_a_day"].default
 #: A send that takes longer than this was cut off, for example by a deploy.
 CUT_OFF = timedelta(minutes=15)
 DAY = timedelta(days=1)
 LATEST = timedelta(days=60)
+AWAY = timedelta(days=30)
 #: After a longer outage "only today" may be wrong by now, so it stays unsent.
 TOO_LATE = timedelta(hours=1)
 #: Seconds.
@@ -53,6 +56,16 @@ def _people(
         return here.where(
             User.id.in_(select(Shop.owner_id).where(Shop.is_active.is_(True), Shop.deleted_at.is_(None)))
         )
+    if audience == BroadcastAudience.no_details:
+        return here.where(admin_people_service.STEP == "confirmed")
+    if audience == BroadcastAudience.nothing_listed:
+        return here.where(admin_people_service.STEP == "details")
+    if audience == BroadcastAudience.sellers:
+        on_sale = select(Listing.seller_id).where(Listing.status == ListingStatus.active)
+        return here.where(User.id.in_(on_sale))
+    if audience == BroadcastAudience.away:
+        lately = select(RefreshToken.user_id).where(RefreshToken.issued_at > datetime.now(UTC) - AWAY)
+        return here.where(User.id.not_in(lately), User.created_at < datetime.now(UTC) - AWAY)
     if audience == BroadcastAudience.person:
         return here.where(User.id == (person.id if person else None))
     return here
@@ -129,16 +142,17 @@ async def _group_times(db: AsyncSession, but: uuid.UUID | None = None) -> list[d
     return list(found.scalars().all())
 
 
-def _too_many(times: list[datetime], at: datetime) -> bool:
+def _too_many(times: list[datetime], at: datetime, most: int) -> bool:
     """Whether one more at this time makes too many within any 24 hours, before or after it."""
     line = sorted([*times, at])
-    runs = (line[i : i + MOST_A_DAY + 1] for i in range(len(line) - MOST_A_DAY))
+    runs = (line[i : i + most + 1] for i in range(len(line) - most))
     return any(run[0] <= at <= run[-1] and run[-1] - run[0] < DAY for run in runs)
 
 
 async def left_today(db: AsyncSession) -> int:
+    most = await settings_service.get(db, "broadcasts_a_day")
     times, now, left = await _group_times(db), datetime.now(UTC), 0
-    while left < MOST_A_DAY and not _too_many(times, now):
+    while left < most and not _too_many(times, now, most):
         times.append(now)
         left += 1
     return left
@@ -161,14 +175,15 @@ async def _fill(db: AsyncSession, broadcast: Broadcast, payload: BroadcastIn, *,
             f"Choose a time within the next {LATEST.days} days",
             params={"days": LATEST.days},
         )
+    most = await settings_service.get(db, "broadcasts_a_day")
     if payload.audience != BroadcastAudience.person and _too_many(
-        await _group_times(db, but=broadcast.id), payload.send_at or now
+        await _group_times(db, but=broadcast.id), payload.send_at or now, most
     ):
         raise AppError(
             status.HTTP_429_TOO_MANY_REQUESTS,
             ErrorCode.BROADCASTS_USED_UP,
-            f"At most {MOST_A_DAY} messages to a group in 24 hours",
-            params={"max": MOST_A_DAY},
+            f"At most {most} messages to a group in 24 hours",
+            params={"max": most},
         )
     person = await _person(db, payload.audience, payload.person_email)
     broadcast.link_url, broadcast.link_label = await _link(db, payload.link)

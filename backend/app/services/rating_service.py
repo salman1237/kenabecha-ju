@@ -20,6 +20,9 @@ REFUSALS = {
     "You've already rated this transaction": ErrorCode.ALREADY_RATED,
 }
 
+#: Belongs into every question about ratings that somebody reads the answer to. Not into "have you rated this yet?".
+VISIBLE = Rating.hidden_at.is_(None)
+
 
 async def check_eligibility(db: AsyncSession, listing: Listing, user: User) -> tuple[bool, str | None]:
     if listing.status not in (ListingStatus.sold, ListingStatus.out_of_stock):
@@ -105,7 +108,7 @@ async def create_rating(db: AsyncSession, listing: Listing, user: User, payload:
 
 async def get_shop_rating_summary(db: AsyncSession, shop_id: uuid.UUID) -> tuple[float | None, int]:
     result = await db.execute(
-        select(func.avg(Rating.stars), func.count(Rating.id)).where(Rating.target_shop_id == shop_id)
+        select(func.avg(Rating.stars), func.count(Rating.id)).where(Rating.target_shop_id == shop_id, VISIBLE)
     )
     avg, count = result.one()
     return (float(avg) if avg is not None else None), count
@@ -116,7 +119,7 @@ async def get_shops_rating_summaries(db: AsyncSession, shop_ids: list[uuid.UUID]
         return {}
     result = await db.execute(
         select(Rating.target_shop_id, func.avg(Rating.stars), func.count(Rating.id))
-        .where(Rating.target_shop_id.in_(shop_ids))
+        .where(Rating.target_shop_id.in_(shop_ids), VISIBLE)
         .group_by(Rating.target_shop_id)
     )
     return {
@@ -127,7 +130,7 @@ async def get_shops_rating_summaries(db: AsyncSession, shop_ids: list[uuid.UUID]
 
 async def get_user_rating_summary(db: AsyncSession, user_id: uuid.UUID) -> tuple[float | None, int]:
     result = await db.execute(
-        select(func.avg(Rating.stars), func.count(Rating.id)).where(Rating.target_user_id == user_id)
+        select(func.avg(Rating.stars), func.count(Rating.id)).where(Rating.target_user_id == user_id, VISIBLE)
     )
     avg, count = result.one()
     return (float(avg) if avg is not None else None), count
@@ -136,7 +139,7 @@ async def get_user_rating_summary(db: AsyncSession, user_id: uuid.UUID) -> tuple
 async def list_shop_ratings(db: AsyncSession, shop_id: uuid.UUID, limit: int = 20) -> list[Rating]:
     result = await db.execute(
         select(Rating)
-        .where(Rating.target_shop_id == shop_id)
+        .where(Rating.target_shop_id == shop_id, VISIBLE)
         .order_by(Rating.created_at.desc())
         .limit(limit)
     )
@@ -146,7 +149,7 @@ async def list_shop_ratings(db: AsyncSession, shop_id: uuid.UUID, limit: int = 2
 async def list_user_ratings(db: AsyncSession, user_id: uuid.UUID, limit: int = 20) -> list[Rating]:
     result = await db.execute(
         select(Rating)
-        .where(Rating.target_user_id == user_id)
+        .where(Rating.target_user_id == user_id, VISIBLE)
         .order_by(Rating.created_at.desc())
         .limit(limit)
     )
@@ -162,7 +165,7 @@ async def get_star_breakdown(
     target = shop_id if shop_id is not None else user_id
 
     rows = await db.execute(
-        select(Rating.stars, func.count()).where(column == target).group_by(Rating.stars)
+        select(Rating.stars, func.count()).where(column == target, VISIBLE).group_by(Rating.stars)
     )
     counts = {star: 0 for star in range(1, 6)}
     for star, count in rows.all():
@@ -175,7 +178,7 @@ async def list_recent_reviews(db: AsyncSession, limit: int = 6) -> list[Rating]:
     Only those with written text — a bare star score makes a poor testimonial."""
     result = await db.execute(
         select(Rating)
-        .where(Rating.review_text.is_not(None), Rating.review_text != "")
+        .where(Rating.review_text.is_not(None), Rating.review_text != "", VISIBLE)
         .order_by(Rating.created_at.desc())
         .limit(limit)
     )

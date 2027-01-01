@@ -1,0 +1,14 @@
+$ npm run test -- tests/test_site_health.py && npm run e2e -- F63
+2027-01-01T17:16:02.323Z  commit 120a004 + uncommitted changes
+
+ok    tests      10.2 s
+10 tests passed
+(node:1101181) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/campus365flutter/projects/kenabecha-ju/frontend/lib/rope.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/campus365flutter/projects/kenabecha-ju/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+building and starting the production images...
+      started in 24.6 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+ok    F63 the page about the health of the site: everything works, then Redis is away and it says so, then it is back  5.5 s
+      36.0 s in all

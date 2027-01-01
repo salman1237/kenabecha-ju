@@ -30,6 +30,8 @@ class NotificationType(str, enum.Enum):
     shop_collaborator_responded = "shop_collaborator_responded"
     warning = "warning"
     announcement = "announcement"
+    #: Staff gave a listing or shop back that they had removed.
+    restored = "restored"
 
 
 class Notification(UUIDPKMixin, CreatedAtMixin, Base):

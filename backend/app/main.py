@@ -3,7 +3,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, status
+from fastapi import Depends, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -34,13 +34,15 @@ from app.routers import (
     ratings,
     reference,
     reports,
+    second_step,
     shop_invites,
     shops,
     tags,
     users,
+    visits,
     ws,
 )
-from app.services import broadcast_service
+from app.services import broadcast_service, health_service, reminder_service, sanction_service
 
 setup_logging()
 settings = get_settings()
@@ -55,9 +57,13 @@ async def lifespan(_app: FastAPI):
     # backend's worker processes) starts here rather than at import time.
     manager.start_heartbeat()
     await manager.start_pubsub()
-    clock = asyncio.create_task(broadcast_service.watch_the_clock())
+    watchers = [
+        asyncio.create_task(service.watch_the_clock())
+        for service in (broadcast_service, sanction_service, health_service, reminder_service)
+    ]
     yield
-    clock.cancel()
+    for watcher in watchers:
+        watcher.cancel()
     await manager.stop_heartbeat()
     await manager.stop_pubsub()
 
@@ -71,6 +77,20 @@ app = FastAPI(
     # completely before any of our code can look at its size.
     max_body_size=6 * 1024 * 1024,
 )
+
+
+@app.middleware("http")
+async def count_errors(request: Request, call_next):
+    """Admin, Health shows which requests broke. /health itself says 503 on purpose."""
+    try:
+        response = await call_next(request)
+    except Exception:
+        await health_service.note_error(request.method, request.url.path)
+        raise
+    if response.status_code >= 500 and request.url.path != "/health":
+        await health_service.note_error(request.method, request.url.path)
+    return response
+
 
 # Outermost so the id is set before anything else logs, including CORS
 # rejections and the error handler.
@@ -92,6 +112,7 @@ app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(RequestValidationError, input_error_handler)
 
 app.include_router(auth.router)
+app.include_router(second_step.router)
 app.include_router(public.router)
 app.include_router(reference.router)
 app.include_router(categories.router)
@@ -115,6 +136,7 @@ app.include_router(notifications.router)
 app.include_router(admin_broadcasts.router)
 app.include_router(dashboard.router)
 app.include_router(posts.router)
+app.include_router(visits.router)
 
 
 @app.get("/health", tags=["meta"])

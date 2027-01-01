@@ -9,12 +9,15 @@ import {
   CircleX,
   EyeOff,
   Flag,
+  Hourglass,
   FolderInput,
   Lock,
   type LucideIcon,
   Megaphone,
   Plus,
+  RotateCcw,
   Settings,
+  ShieldCheck,
   SquarePen,
   Star,
   Trash2,
@@ -47,30 +50,42 @@ const ICONS: Record<string, LucideIcon> = {
   category_changed: FolderInput,
   featured: Star,
   resolved: Flag,
+  restored: RotateCcw,
+  limited: Hourglass,
+  limit_ended: RotateCcw,
+  checked: CircleCheck,
+  hidden: Trash2,
+  shown: RotateCcw,
   sent: BellRing,
   scheduled: BellRing,
   cancelled: CircleX,
 };
 
-const iconOf = (action: string) =>
-  action.startsWith("announcement") ? Megaphone : (ICONS[action.split(".")[1]] ?? Settings);
+export const iconOf = (action: string) =>
+  action.startsWith("announcement") ? Megaphone : action.startsWith("second_step") ? ShieldCheck : (ICONS[action.split(".")[1]] ?? Settings);
 
-const nameOf = (action: string, t: Translations) =>
+export const nameOf = (action: string, t: Translations) =>
   t.auditActions[action.replace(".", "_") as keyof Translations["auditActions"]] ?? action;
 
 /** The part of an entry that says more than its name: from what to what, or why. */
-function detailOf({ action, detail }: AuditLogEntry, t: Translations): string {
+export function detailOf({ action, detail }: Pick<AuditLogEntry, "action" | "detail">, t: Translations): string {
   if (!detail) return "";
+  if (detail.time_over) return t.admin.sanction.timeOver;
+  const until = typeof detail.until === "string" ? `${t.admin.untilLabel} ${detail.until.slice(0, 10)}` : "";
   if (action === "user.role_changed")
     return `${t.roles[detail.from as UserRole] ?? detail.from} → ${t.roles[detail.to as UserRole] ?? detail.to}`;
   if (action === "listing.top_changed") return detail.is_top ? t.admin.on : t.admin.off;
   if (action === "listing.category_changed")
     return `${detail.from ? categoryName(String(detail.from), t) : t.admin.none} → ${categoryName(String(detail.to), t)}`;
   if (typeof detail.reason === "string") return detail.reason;
+  if (typeof detail.removal_reason === "string")
+    return [until, t.report[detail.removal_reason as ReportReason] ?? detail.removal_reason, detail.note].filter(Boolean).join(" · ");
+  // Whose it was and what it was before are for the way back, not for reading.
+  if (/^(listing|shop)\.(removed|restored)$/.test(action) && !detail.report_reason) return "";
   if (typeof detail.report_reason === "string") {
     const reason = t.report[detail.report_reason as ReportReason] ?? detail.report_reason;
     const decision = t.reportResults[detail.decision as keyof Translations["reportResults"]];
-    return [decision, `${t.admin.report}: ${reason}`, detail.note].filter(Boolean).join(" · ");
+    return [decision, until, `${t.admin.report}: ${reason}`, detail.note].filter(Boolean).join(" · ");
   }
   return Object.entries(detail)
     .filter(([key]) => !key.endsWith("_id"))

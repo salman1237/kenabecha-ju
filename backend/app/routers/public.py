@@ -29,7 +29,7 @@ async def get_public_stats(db: AsyncSession = Depends(get_db)) -> PublicStatsOut
             .where(Listing.status == ListingStatus.active, Listing.deleted_at.is_(None))
         )
     ).scalar_one()
-    total_ratings = (await db.execute(select(func.count()).select_from(Rating))).scalar_one()
+    total_ratings = (await db.execute(select(func.count()).select_from(Rating).where(Rating.hidden_at.is_(None)))).scalar_one()
 
     return PublicStatsOut(
         total_users=total_users,

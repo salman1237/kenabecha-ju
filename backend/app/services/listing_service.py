@@ -28,9 +28,9 @@ from app.models.notification import NotificationType
 from app.models.shop import Shop
 from app.models.user import User
 from app.schemas.listing import OFFERS_PICKUP, ListingCreate, ListingUpdate, ListingVariantIn
-from app.services import category_service, notification_service, shop_service, tag_service
+from app.services import category_service, notification_service, settings_service, shop_service, tag_service
 
-MAX_IMAGES_PER_LISTING = 8
+MAX_IMAGES_PER_LISTING = settings_service.SETTINGS["listing_photos"].default
 MAX_VARIANTS_PER_LISTING = 20
 
 
@@ -442,6 +442,7 @@ async def update_listing(db: AsyncSession, listing: Listing, payload: ListingUpd
         )
     for field, value in data.items():
         setattr(listing, field, value)
+    listing.checked_at = None
 
     # Validated against the merged state rather than the payload: a partial
     # update may change only one of the two fields.
@@ -798,12 +799,13 @@ async def delete_listing(db: AsyncSession, listing: Listing) -> None:
 
 
 async def add_image(db: AsyncSession, listing: Listing, image_url: str) -> ListingImage:
-    if len(listing.images) >= MAX_IMAGES_PER_LISTING:
+    most = await settings_service.get(db, "listing_photos")
+    if len(listing.images) >= most:
         raise AppError(
             status.HTTP_400_BAD_REQUEST,
             ErrorCode.TOO_MANY_IMAGES,
-            f"A listing can have at most {MAX_IMAGES_PER_LISTING} images",
-            params={"max": MAX_IMAGES_PER_LISTING},
+            f"A listing can have at most {most} images",
+            params={"max": most},
         )
     next_sort_order = len(listing.images)
     image = ListingImage(listing_id=listing.id, image_url=image_url, sort_order=next_sort_order)

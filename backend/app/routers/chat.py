@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, get_free_user
 from app.core.rate_limit import LIMIT_MESSAGES, LIMIT_UPLOADS
 from app.db.session import get_db
 from app.models.conversation import Conversation, Message
@@ -65,7 +65,7 @@ async def _to_conversation_out(
     "/listings/{listing_id}/contact", response_model=ConversationOut, status_code=status.HTTP_201_CREATED
 )
 async def contact_seller(
-    listing_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    listing_id: uuid.UUID, user: User = Depends(get_free_user), db: AsyncSession = Depends(get_db)
 ) -> ConversationOut:
     listing = await listing_service.get_listing(db, listing_id)
     conversation = await chat_service.get_or_create_conversation(db, listing, user)
@@ -171,7 +171,7 @@ async def post_message(
     conversation_id: uuid.UUID,
     payload: SendMessageRequest,
     background_tasks: BackgroundTasks,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_free_user),
     db: AsyncSession = Depends(get_db),
 ) -> Message:
     conversation = await chat_service.get_conversation_for_user(db, conversation_id, user)
@@ -232,7 +232,7 @@ async def send_attachment(
     file: UploadFile,
     caption: str = Form(default=""),
     reply_to_id: uuid.UUID | None = Form(default=None),
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_free_user),
     db: AsyncSession = Depends(get_db),
 ) -> Message:
     conversation = await chat_service.get_conversation_for_user(db, conversation_id, user)
@@ -278,7 +278,7 @@ async def send_voice(
     file: UploadFile,
     seconds: int = Form(ge=1, le=media_service.MAX_VOICE_SECONDS),
     reply_to_id: uuid.UUID | None = Form(default=None),
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_free_user),
     db: AsyncSession = Depends(get_db),
 ) -> Message:
     conversation = await chat_service.get_conversation_for_user(db, conversation_id, user)

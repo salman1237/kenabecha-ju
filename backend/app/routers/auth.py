@@ -31,22 +31,25 @@ settings = get_settings()
 REFRESH_COOKIE_PATH = "/auth"
 
 
-def _set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
-    secure = settings.ENV != "development"
+def set_access_cookie(response: Response, access_token: str) -> None:
     response.set_cookie(
         ACCESS_TOKEN_COOKIE,
         access_token,
         httponly=True,
-        secure=secure,
+        secure=settings.ENV != "development",
         samesite="lax",
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         path="/",
     )
+
+
+def _set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
+    set_access_cookie(response, access_token)
     response.set_cookie(
         REFRESH_TOKEN_COOKIE,
         refresh_token,
         httponly=True,
-        secure=secure,
+        secure=settings.ENV != "development",
         samesite="lax",
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
         path=REFRESH_COOKIE_PATH,
@@ -171,10 +174,10 @@ async def refresh(
     if raw_refresh_token is None:
         raise AppError(status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, "Not authenticated")
 
-    user, new_refresh_token = await auth_service.rotate_refresh_token(
+    user, new_refresh_token, passed = await auth_service.rotate_refresh_token(
         db, raw_refresh_token, request.headers.get("user-agent"), request.client.host if request.client else None
     )
-    access_token = create_access_token(str(user.id))
+    access_token = create_access_token(str(user.id), second_step=passed)
     _set_auth_cookies(response, access_token, new_refresh_token)
     return _token_response(user, access_token, new_refresh_token)
 

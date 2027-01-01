@@ -1,35 +1,23 @@
 "use client";
 
-import { ArrowRight, MessageCircle, Store, Tag, Users, type LucideIcon } from "lucide-react";
+import { MessageCircle, Store, Tag, Users, WifiOff, Zap, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useWaiting } from "@/components/admin/AdminShell";
+import { Latest, NeedsALook, Online, Today } from "@/components/admin/OverviewNow";
+import { PathPanel } from "@/components/admin/PathPanel";
 import { type Days, TrendCharts } from "@/components/admin/TrendCharts";
+import { VisitorsPanel } from "@/components/admin/VisitorsPanel";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { PageTitle } from "@/components/ui/page-title";
 import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Status } from "@/components/ui/status";
 import { useLanguage } from "@/context/LanguageContext";
+import { useNow } from "@/hooks/useNow";
 import { getAdminDashboard } from "@/lib/api/dashboard-admin";
 import type { AdminDashboard } from "@/types/api";
-
-function Ask({ href, value, title, hint }: { href: string; value: number; title: string; hint: string }) {
-  const { fmt } = useLanguage();
-  return (
-    <Link
-      href={href}
-      className="group/ask flex items-center gap-[18px] rounded-3xl bg-surface px-[22px] py-5 transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--ctl)]"
-    >
-      <span className="t-figure min-w-[34px] pt-1 text-[2.75rem] text-flower-ink">{fmt.number(value)}</span>
-      <span className="min-w-0 flex-1">
-        <b className="t-h4 block">{title}</b>
-        <span className="text-ink2">{hint}</span>
-      </span>
-      <ArrowRight className="size-[22px] shrink-0 transition-transform duration-200 ease-snap group-hover/ask:translate-x-1" aria-hidden="true" />
-    </Link>
-  );
-}
 
 function Tile({ icon: Icon, label, value, added, days, href }: { icon: LucideIcon; label: string; value: number; added: number; days: number; href?: string }) {
   const { t, fmt } = useLanguage();
@@ -57,7 +45,7 @@ function Tile({ icon: Icon, label, value, added, days, href }: { icon: LucideIco
 
 export function AdminOverview() {
   const { t, fmt } = useLanguage();
-  const { waiting } = useWaiting();
+  const { refresh } = useWaiting();
   const [days, setDays] = useState<Days>("30");
   const [data, setData] = useState<AdminDashboard | null>(null);
   const [failed, setFailed] = useState(false);
@@ -77,13 +65,17 @@ export function AdminOverview() {
     };
   }, [days]);
   useEffect(load, [load]);
+  const { now, failed: silent } = useNow(() => {
+    load();
+    refresh();
+  });
 
-  if (!data)
+  if (!data || !now)
     return (
       <>
         <PageTitle>{t.admin.overview}</PageTitle>
-        {failed ? (
-          <ErrorState onRetry={load} />
+        {failed || silent ? (
+          <ErrorState onRetry={() => window.location.reload()} />
         ) : (
           <div className="grid gap-4" aria-busy="true" aria-label={t.common.loading}>
             <Skeleton className="h-24 rounded-3xl" />
@@ -95,25 +87,39 @@ export function AdminOverview() {
     );
 
   const { totals, top_listings: top } = data;
-  const oldest = waiting?.reports[waiting.reports.length - 1];
   const most = Math.max(1, ...top.map((l) => l.view_count));
   return (
     <>
-      <PageTitle>{t.admin.overview}</PageTitle>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Ask
-          href="/admin/reports"
-          value={totals.pending_reports}
-          title={t.admin.reportsToDecide}
-          hint={oldest ? t.admin.oldest.replace("{when}", fmt.relativeTime(oldest.created_at)) : t.admin.nothingWaits}
-        />
-        <Ask
-          href="/admin/posts"
-          value={waiting?.posts ?? 0}
-          title={t.admin.postsToCheck}
-          hint={waiting?.posts ? t.admin.postsToCheckHint : t.admin.nothingWaits}
-        />
+      <PageTitle
+        action={
+          silent ? (
+            <Status tone="warn" icon={WifiOff}>
+              {t.admin.now.silent.replace("{time}", fmt.time(now.at))}
+            </Status>
+          ) : (
+            <Status tone="ok" icon={Zap}>
+              {t.admin.now.live.replace("{time}", fmt.time(now.at))}
+            </Status>
+          )
+        }
+      >
+        {t.admin.overview}
+      </PageTitle>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+        <NeedsALook waiting={now.waiting} />
+        <Today today={now.today} />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+            <Online count={now.online_count} people={now.online} />
+            <PathPanel />
+          </div>
+          <Latest latest={now.latest} />
+        </div>
       </div>
+      <div className="mt-5">
+        <VisitorsPanel live={`${now.today.visitors.now} ${now.today.lookers.now}`} />
+      </div>
+      <h2 className="t-h3 mt-8">{t.admin.now.inAll}</h2>
       <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Tile icon={Users} label={t.admin.users} value={totals.total_users} added={totals.new_users} days={data.days} href="/admin/users" />
         <Tile icon={Tag} label={t.dashboard.activeListings} value={totals.total_active_listings} added={totals.new_listings} days={data.days} href="/admin/listings" />
@@ -127,10 +133,10 @@ export function AdminOverview() {
             {t.admin.mostViewed}
           </h2>
           {top.length ? (
-            <ol className="grid gap-4">
+            <ol className="grid grid-cols-[minmax(0,1fr)] gap-4">
               {top.map((listing, i) => (
                 <li key={listing.id}>
-                  <Link href={`/listings/${listing.id}`} className="group/top grid gap-1.5">
+                  <Link href={`/listings/${listing.id}`} className="group/top grid grid-cols-[minmax(0,1fr)] gap-1.5">
                     <span className="flex items-baseline justify-between gap-4">
                       <b className="min-w-0 truncate font-semibold underline-offset-4 group-hover/top:underline">{listing.title}</b>
                       <span className="t-num shrink-0 font-semibold">{fmt.count(listing.view_count, t.counts.views)}</span>

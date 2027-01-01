@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Newspaper,
   Package,
+  RotateCcw,
   Star,
   Store,
   TriangleAlert,
@@ -48,6 +49,7 @@ const LOOKS: Record<Notification["type"], [LucideIcon, Tone]> = {
   shop_reported: [Flag, "no"],
   warning: [TriangleAlert, "no"],
   announcement: [Megaphone, "hot"],
+  restored: [RotateCcw, "ok"],
 };
 
 const rowClass =

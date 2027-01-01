@@ -44,7 +44,12 @@ const nextConfig: NextConfig = {
     return [{ source: "/app", destination: "https://play.google.com/store/apps/details?id=com.kenabechaju.app", permanent: false }];
   },
   async rewrites() {
-    return [{ source: "/media/:path*", destination: `${mediaApiUrl}/media/:path*` }];
+    return [
+      { source: "/media/:path*", destination: `${mediaApiUrl}/media/:path*` },
+      // A browser asks for this by itself when it leaves a page before it has read the icon there. Not a file of this
+      // name: Next would add a second icon to every page.
+      { source: "/favicon.ico", destination: "/favicon-default.ico" },
+    ];
   },
 };
 
