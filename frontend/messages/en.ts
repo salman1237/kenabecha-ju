@@ -1102,7 +1102,7 @@ export const en = {
     select: "Select {title}",
     selectShort: "Select",
     actions: "Actions",
-    loaded: "The newest {n} of {total} are loaded",
+    loaded: "{n} of {total} are loaded",
     loadMore: "Load more",
     forSelected: "For what you selected",
     selected: "{n} selected",

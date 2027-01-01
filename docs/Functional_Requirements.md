@@ -52,6 +52,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-15:** reasons are spam, scam or fraud, inappropriate, counterfeit, harassment, other. Moderators see reports, admins decide.
 - **FR-16:** off until an admin switches it on. It never names an item or shop that a real search did not return.
 - **FR-17:** many at once means at most 100. Each one is handled on its own, and the answer says which ones failed.
+- **FR-17, FR-18, lists:** in the admin panel the search, the filters, the order and the file (CSV) cover everything. The page shows 100 rows at a time. Each word of a search has to be somewhere in the row: title, seller and shop for a listing; name, email and student ID for a person.
 - **FR-18:** nobody changes their own role. The last active admin cannot be removed. Losing a role or being deactivated ends every session.
 - **FR-19:** a new landing page section starts hidden. A category with items or children asks where they should move before it is deleted.
 - **FR-19, notifications:** in Admin, Notifications, an admin writes in both languages to everybody, to shop owners or to one person. A picture, and a shop or an item that opens on a touch, are optional. It goes into the bell and to phones, also to phones where nobody is logged in (only what is for everybody). At most 3 a day to a group. The same message sent twice arrives once. Nobody gets an email. A phone can switch these off and keep chats.

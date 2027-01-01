@@ -14,8 +14,7 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAdminList } from "@/hooks/useAdminList";
-import { useDebounce } from "@/hooks/useDebounce";
-import { listAdminUsers, setUserActive, setUserRole } from "@/lib/api/admin";
+import { type Ask, listAdminUsers, setUserActive, setUserRole } from "@/lib/api/admin";
 import { translateApiError } from "@/lib/i18n/errors";
 import type { AdminUser, UserRole } from "@/types/api";
 
@@ -24,11 +23,8 @@ const ROLES: UserRole[] = ["user", "moderator", "admin"];
 export function UsersAdmin() {
   const { t, fmt } = useLanguage();
   const { user: me } = useAuth();
-  const [query, setQuery] = useState("");
-  const asked = useDebounce(query, 250);
-  // The server searches in everybody, also by student ID, which is not in every row here.
-  const list = useAdminList<AdminUser>(useCallback((offset: number) => listAdminUsers(asked.trim(), offset), [asked]));
   const [role, setRole] = useState<UserRole | "">("");
+  const list = useAdminList<AdminUser>(useCallback((ask: Ask) => listAdminUsers(ask, role || undefined), [role]));
   const [change, setChange] = useState<{ user: AdminUser; role: UserRole } | null>(null);
   const [asking, setAsking] = useState(false);
   const { patch } = list;
@@ -37,6 +33,7 @@ export function UsersAdmin() {
     () => [
       {
         key: "name",
+        sorts: true,
         header: t.admin.name,
         value: (u) => u.full_name,
         className: "lg:w-[30%]",
@@ -54,12 +51,14 @@ export function UsersAdmin() {
       },
       {
         key: "student",
+        sorts: true,
         header: t.profile.studentId,
         value: (u) => u.student_id ?? "",
         cell: (u) => u.student_id ?? <span className="text-ink2">{t.profile.notSet}</span>,
       },
       {
         key: "role",
+        sorts: true,
         header: t.admin.role,
         value: (u) => u.role,
         cell: (u) =>
@@ -87,6 +86,7 @@ export function UsersAdmin() {
       },
       {
         key: "status",
+        sorts: true,
         header: t.dashboard.status,
         value: (u) => (u.is_active ? t.statuses.active : t.admin.deactivated),
         cell: (u) =>
@@ -102,6 +102,7 @@ export function UsersAdmin() {
       },
       {
         key: "joined",
+        sorts: true,
         header: t.admin.joined,
         value: (u) => u.created_at,
         cell: (u) => <span className="whitespace-nowrap">{fmt.date(u.created_at)}</span>,
@@ -120,10 +121,8 @@ export function UsersAdmin() {
         columns={columns}
         nameOf={(u) => u.full_name}
         searchLabel={t.admin.searchUsers}
-        search={{ value: query, onChange: setQuery }}
         filter={{
           on: !!role,
-          keep: role ? (u) => u.role === role : undefined,
           node: (
             <NativeSelect
               aria-label={t.admin.role}

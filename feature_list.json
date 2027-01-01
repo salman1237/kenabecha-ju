@@ -580,6 +580,27 @@
       "verification": "npm run test -- tests/test_stay_logged_in.py && npm run e2e -- F52",
       "state": "passing",
       "evidence": "evidence/F52.log"
+    },
+    {
+      "id": "F53",
+      "requirements": [
+        "FR-12"
+      ],
+      "behavior": "An open tab gets its live line back after the login token ran out, and shows what was written meanwhile",
+      "verification": "npm run test -- tests/test_live_login.py && npm run e2e -- F53",
+      "state": "passing",
+      "evidence": "evidence/F53.log"
+    },
+    {
+      "id": "F54",
+      "requirements": [
+        "FR-17",
+        "FR-18"
+      ],
+      "behavior": "Search, filters, order and the file of the admin lists cover everything, not only the newest 100 rows",
+      "verification": "npm run test -- tests/test_admin_lists.py && npm run e2e -- F54",
+      "state": "passing",
+      "evidence": "evidence/F54.log"
     }
   ]
 }

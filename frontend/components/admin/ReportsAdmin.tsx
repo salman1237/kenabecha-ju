@@ -59,14 +59,14 @@ const KIND_ICONS: Record<Report["target_type"], LucideIcon> = { listing: Tag, sh
 type Target = { listing?: Listing; person?: UserProfile; shop?: Shop };
 
 /** What the report is about, as it is now. An empty answer means that it is gone or cannot be read. */
-async function loadTarget({ target_type, target_id }: Report): Promise<Target> {
+async function loadTarget({ target_type, target_id, target_label }: Report): Promise<Target> {
   try {
     if (target_type === "listing") {
       const listing = await getListing(target_id);
       return { listing, person: await getUserProfile(listing.seller.id) };
     }
     if (target_type === "user") return { person: await getUserProfile(target_id) };
-    const shop = (await listAdminShops()).items.find((s) => s.id === target_id);
+    const shop = (await listAdminShops({ q: target_label })).items.find((s) => s.id === target_id);
     return shop ? { shop, person: await getUserProfile(shop.owner_id) } : {};
   } catch {
     return {};

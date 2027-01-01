@@ -273,6 +273,9 @@ GET /admin/audit ?action null or string
 GET /admin/audit ?actor_id null or uuid
 GET /admin/audit ?limit integer
 GET /admin/audit ?offset integer
+GET /admin/audit ?q null or string
+GET /admin/audit ?sort null or string
+GET /admin/audit ?up boolean
 GET /admin/audit answers 200 Page_AuditLogOut_
 GET /admin/audit/actions
 GET /admin/audit/actions answers 200 list of string
@@ -290,15 +293,25 @@ GET /admin/dashboard
 GET /admin/dashboard ?days integer
 GET /admin/dashboard answers 200 DashboardOut
 GET /admin/listings
+GET /admin/listings ?category_id null or uuid
 GET /admin/listings ?limit integer
 GET /admin/listings ?offset integer
+GET /admin/listings ?promoted boolean
+GET /admin/listings ?q null or string
+GET /admin/listings ?sort null or string
+GET /admin/listings ?status ListingStatus or null
+GET /admin/listings ?uncategorized boolean
+GET /admin/listings ?up boolean
 GET /admin/listings answers 200 Page_ListingOut_
 GET /admin/navigation
 GET /admin/navigation answers 200 NavigationOut
 GET /admin/posts
 GET /admin/posts ?limit integer
 GET /admin/posts ?offset integer
+GET /admin/posts ?q null or string
+GET /admin/posts ?sort null or string
 GET /admin/posts ?status PostStatus or null
+GET /admin/posts ?up boolean
 GET /admin/posts answers 200 Page_PostOut_
 GET /admin/reports
 GET /admin/reports ?status ReportStatus or null
@@ -308,13 +321,22 @@ GET /admin/sections answers 200 list of PageSectionOut
 GET /admin/shops
 GET /admin/shops ?limit integer
 GET /admin/shops ?offset integer
+GET /admin/shops ?q null or string
+GET /admin/shops ?shop_type null or string
+GET /admin/shops ?sort null or string
+GET /admin/shops ?up boolean
 GET /admin/shops answers 200 Page_ShopOut_
+GET /admin/shops/types
+GET /admin/shops/types answers 200 list of string
 GET /admin/stats
 GET /admin/stats answers 200 AdminStatsOut
 GET /admin/users
 GET /admin/users ?limit integer
 GET /admin/users ?offset integer
 GET /admin/users ?q null or string
+GET /admin/users ?role UserRole or null
+GET /admin/users ?sort null or string
+GET /admin/users ?up boolean
 GET /admin/users answers 200 Page_AdminUserOut_
 GET /auth/me
 GET /auth/me answers 200 UserPublic

@@ -26,7 +26,7 @@ import { type Column, DataTable } from "@/components/admin/DataTable";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAdminList } from "@/hooks/useAdminList";
-import { listAuditActions, listAuditLog } from "@/lib/api/admin";
+import { type Ask, listAuditActions, listAuditLog } from "@/lib/api/admin";
 import { categoryName } from "@/lib/categories";
 import type { Translations } from "@/messages/en";
 import type { AuditLogEntry, ReportReason, UserRole } from "@/types/api";
@@ -86,7 +86,7 @@ export function AuditAdmin() {
   const { t, fmt } = useLanguage();
   const [action, setAction] = useState("");
   const [actions, setActions] = useState<string[]>([]);
-  const list = useAdminList<AuditLogEntry>(useCallback((offset: number) => listAuditLog(action, offset), [action]));
+  const list = useAdminList<AuditLogEntry>(useCallback((ask: Ask) => listAuditLog(ask, action), [action]));
 
   useEffect(() => {
     // From the record itself, so the filter only offers what is in it.
@@ -97,6 +97,7 @@ export function AuditAdmin() {
     () => [
       {
         key: "when",
+        sorts: true,
         header: t.admin.when,
         value: (e) => e.created_at,
         className: "lg:w-[19%]",
@@ -104,6 +105,7 @@ export function AuditAdmin() {
       },
       {
         key: "who",
+        sorts: true,
         header: t.admin.who,
         value: (e) => e.actor_email,
         cell: (e) => (
@@ -115,6 +117,7 @@ export function AuditAdmin() {
       },
       {
         key: "action",
+        sorts: true,
         header: t.admin.action,
         value: (e) => nameOf(e.action, t),
         cell: (e) => {
@@ -129,6 +132,7 @@ export function AuditAdmin() {
       },
       {
         key: "target",
+        sorts: true,
         header: t.admin.target,
         value: (e) => e.target_label ?? e.target_id ?? "",
         cell: (e) => <span className="wrap-anywhere">{e.target_label ?? e.target_id?.slice(0, 8) ?? t.admin.none}</span>,
@@ -152,7 +156,6 @@ export function AuditAdmin() {
       columns={columns}
       nameOf={(e) => e.target_label ?? e.action}
       searchLabel={t.admin.searchAudit}
-      searchIn={(e) => `${e.actor_email} ${e.target_label ?? ""} ${nameOf(e.action, t)}`}
       filter={{
         on: !!action,
         node: (

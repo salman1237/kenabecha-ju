@@ -2,7 +2,7 @@
 
 import { Award, FolderInput, Star, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { BulkButtons } from "@/components/admin/BulkBar";
@@ -26,7 +26,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAdminList } from "@/hooks/useAdminList";
-import { listAdminListings, removeAdminListing } from "@/lib/api/admin";
+import { type Ask, listAdminListings, removeAdminListing } from "@/lib/api/admin";
 import { getCategories } from "@/lib/api/categories";
 import { ApiError } from "@/lib/api/client";
 import { bulkRemoveListings, bulkSetListingTop } from "@/lib/api/dashboard-admin";
@@ -104,27 +104,31 @@ function Promote({
 
 export function ListingsAdmin() {
   const { t, fmt } = useLanguage();
-  const list = useAdminList<Listing>(listAdminListings);
   const [status, setStatus] = useState<State | typeof PROMOTED | "">("");
   const [promoting, setPromoting] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   /** The id of a top category, or NONE. */
   const [category, setCategory] = useState("");
+  const list = useAdminList<Listing>(
+    useCallback(
+      (ask: Ask) =>
+        listAdminListings(ask, {
+          ...(status === PROMOTED ? { promoted: true } : { status: status || undefined }),
+          ...(category === NONE ? { uncategorized: true } : { category_id: category }),
+        }),
+      [status, category],
+    ),
+  );
   const [sorting, setSorting] = useState<{ listings: Listing[]; clear?: () => void } | null>(null);
   useEffect(() => {
     getCategories().then(setCategories, () => {});
   }, []);
-  const chosen = categories.find((c) => c.id === category);
-  const inCategory = (l: Listing) =>
-    !category ||
-    (category === NONE
-      ? !l.category
-      : l.category?.id === category || !!chosen?.children.some((child) => child.id === l.category?.id));
 
   const columns = useMemo<Column<Listing>[]>(
     () => [
       {
         key: "title",
+        sorts: true,
         header: t.admin.listing,
         value: (l) => l.title,
         className: "lg:min-w-[208px]",
@@ -146,14 +150,15 @@ export function ListingsAdmin() {
       },
       {
         key: "price",
+        sorts: true,
         header: t.admin.price,
-        // The number, so that 1000 does not come before 90.
         value: (l) => Number(l.price ?? 0),
         right: true,
         cell: (l) => <b className="font-semibold">{fmt.price(l.price, l.price_type, null)}</b>,
       },
       {
         key: "category",
+        sorts: true,
         header: t.admin.category,
         value: (l) => (l.category ? categoryName(l.category.name, t) : ""),
         cell: (l) =>
@@ -172,6 +177,7 @@ export function ListingsAdmin() {
       },
       {
         key: "status",
+        sorts: true,
         header: t.dashboard.status,
         value: (l) => l.status,
         cell: (l) => (
@@ -192,6 +198,7 @@ export function ListingsAdmin() {
       },
       {
         key: "views",
+        sorts: true,
         header: t.admin.views,
         value: (l) => l.view_count,
         right: true,
@@ -219,10 +226,8 @@ export function ListingsAdmin() {
         columns={columns}
         nameOf={(l) => l.title}
         searchLabel={t.admin.searchListings}
-        searchIn={(l) => `${l.title} ${l.seller.full_name} ${l.shop?.shop_name ?? ""}`}
         filter={{
           on: !!status || !!category,
-          keep: status || category ? (l) => (!status || (status === PROMOTED ? l.is_top || l.is_featured : l.status === status)) && inCategory(l) : undefined,
           node: (
             <>
               <NativeSelect

@@ -1,0 +1,14 @@
+$ npm run test -- tests/test_live_login.py && npm run e2e -- F53
+2027-01-01T14:50:09.530Z  commit 776f136 + uncommitted changes
+
+ok    tests      5.7 s
+3 tests passed
+(node:412948) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/campus365flutter/projects/kenabecha-ju/frontend/lib/rope.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/campus365flutter/projects/kenabecha-ju/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+building and starting the production images...
+      started in 30.0 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+ok    F53 an open chat hears again after its login token ran out, and shows what was written meanwhile  9.3 s
+      42.4 s in all

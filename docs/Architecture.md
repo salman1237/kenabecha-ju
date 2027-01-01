@@ -57,7 +57,7 @@ A tap on "Save" → `components/listings/SaveButton.tsx` → `lib/api/dashboard.
 
 ## Live messages
 
-One connection per open tab: `/ws`, `frontend/lib/ws/client.ts`. It answers pings, reconnects by itself, and refreshes the session once when the server closes with 4401. A message is saved first, then sent to every server process through the Redis channel `ws:broadcast`, and each process hands it to the connections it holds. While Redis is away a process serves its own connections, tries again every second, and passes on what the others missed when Redis is back. Such events can come out of order, so a client sorts messages by `created_at`, as `mergeMessages` does.
+One connection per open tab: `/ws`, `frontend/lib/ws/client.ts`. It answers pings, reconnects by itself, and refreshes the session once when the server closes with 4401. The server opens the line before it closes it like that, because a browser hears the code only on an open line, and its first word is a ping. After a gap the page is told `back` and asks for what it missed. A message is saved first, then sent to every server process through the Redis channel `ws:broadcast`, and each process hands it to the connections it holds. While Redis is away a process serves its own connections, tries again every second, and passes on what the others missed when Redis is back. Such events can come out of order, so a client sorts messages by `created_at`, as `mergeMessages` does.
 
 ## Photos
 

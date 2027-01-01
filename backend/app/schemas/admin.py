@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from datetime import date as datetime_date
 from datetime import datetime
 
@@ -9,6 +10,17 @@ from app.models.user import UserRole
 
 class SetUserRoleIn(BaseModel):
     role: UserRole
+
+
+@dataclass
+class ListAsk:
+    """What every list of the admin panel can be asked, in its address."""
+
+    q: str | None = None
+    #: From the lowest up. Otherwise from the highest down.
+    up: bool = False
+    limit: int = 50
+    offset: int = 0
 
 
 class AdminUserOut(BaseModel):

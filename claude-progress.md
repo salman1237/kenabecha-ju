@@ -38,6 +38,9 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F52: people stay logged in until they log out. The server took a lost answer, a second tab or the chat for theft and ended every login of the person. No migration, no change of the API, the installed phone app profits without an update. Live since 2027-01-01 09:02 UTC.
 
+- F53: an open tab of the website gets its live line back after its login token ran out (every deploy, every lost network after 15 minutes), and shows what was written meanwhile. No migration. The phone app had its own way around it and keeps working. **Not live yet.**
+- F54: the lists of the admin panel search, filter and sort in everything, and the CSV has every row. New optional parameters and `GET /admin/shops/types`, no migration. **Not live yet.**
+
 ## Next steps
 
 1. The redesign is live since 2026-12-28 06:50 UTC (`36999b4` on `main`). Left from `docs/Going_Live.md`: the owner tests by hand, hides the weekly email section and chooses the logo.

@@ -2,7 +2,7 @@
 
 import { CircleCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { BulkButtons } from "@/components/admin/BulkBar";
 import { type Column, DataTable } from "@/components/admin/DataTable";
@@ -12,20 +12,24 @@ import { Status } from "@/components/ui/status";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAdminList } from "@/hooks/useAdminList";
-import { listAdminShops, removeAdminShop } from "@/lib/api/admin";
+import { type Ask, listAdminShops, listShopTypes, removeAdminShop } from "@/lib/api/admin";
 import { bulkRemoveShops } from "@/lib/api/dashboard-admin";
 import type { Shop } from "@/types/api";
 
 export function ShopsAdmin() {
   const { t, fmt } = useLanguage();
-  const list = useAdminList<Shop>(listAdminShops);
   const [type, setType] = useState("");
-  const types = [...new Set((list.rows ?? []).flatMap((s) => s.shop_type ?? []))].sort();
+  const [types, setTypes] = useState<string[]>([]);
+  const list = useAdminList<Shop>(useCallback((ask: Ask) => listAdminShops(ask, type), [type]));
+  useEffect(() => {
+    listShopTypes().then(setTypes, () => {});
+  }, []);
 
   const columns = useMemo<Column<Shop>[]>(
     () => [
       {
         key: "name",
+        sorts: true,
         header: t.admin.shop,
         value: (s) => s.shop_name,
         className: "lg:w-[34%]",
@@ -50,14 +54,23 @@ export function ShopsAdmin() {
       },
       {
         key: "type",
+        sorts: true,
         header: t.admin.category,
         value: (s) => s.shop_type ?? "",
         cell: (s) => s.shop_type ?? <span className="text-ink2">{t.admin.none}</span>,
       },
-      { key: "listings", header: t.admin.listings, value: (s) => s.listing_count, right: true, cell: (s) => fmt.number(s.listing_count) },
-      { key: "opened", header: t.admin.opened, value: (s) => s.created_at, cell: (s) => fmt.date(s.created_at) },
+      {
+        key: "listings",
+        sorts: true,
+        header: t.admin.listings,
+        value: (s) => s.listing_count,
+        right: true,
+        cell: (s) => fmt.number(s.listing_count),
+      },
+      { key: "opened", sorts: true, header: t.admin.opened, value: (s) => s.created_at, cell: (s) => fmt.date(s.created_at) },
       {
         key: "status",
+        sorts: true,
         header: t.dashboard.status,
         value: (s) => (s.is_active ? t.admin.open : t.statuses.removed),
         cell: (s) =>
@@ -84,10 +97,8 @@ export function ShopsAdmin() {
       columns={columns}
       nameOf={(s) => s.shop_name}
       searchLabel={t.admin.searchShops}
-      searchIn={(s) => `${s.shop_name} ${s.shop_type ?? ""}`}
       filter={{
         on: !!type,
-        keep: type ? (s) => s.shop_type === type : undefined,
         node: (
           <NativeSelect
             aria-label={t.admin.category}

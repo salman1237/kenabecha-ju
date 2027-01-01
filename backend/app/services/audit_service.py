@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit import AuditLog
@@ -40,30 +40,6 @@ def record(
     )
     db.add(entry)
     return entry
-
-
-async def list_entries(
-    db: AsyncSession,
-    *,
-    actor_id: uuid.UUID | None = None,
-    action: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> tuple[list[AuditLog], int]:
-    query = select(AuditLog)
-    if actor_id is not None:
-        query = query.where(AuditLog.actor_id == actor_id)
-    if action:
-        query = query.where(AuditLog.action == action)
-
-    total = (
-        await db.execute(select(func.count()).select_from(query.with_only_columns(AuditLog.id).subquery()))
-    ).scalar_one()
-
-    # Newest first: an audit log is read to answer "what just happened".
-    query = query.order_by(AuditLog.created_at.desc()).limit(min(limit, 200)).offset(offset)
-    entries = list((await db.execute(query)).scalars().unique().all())
-    return entries, total
 
 
 async def list_actions(db: AsyncSession) -> list[str]:

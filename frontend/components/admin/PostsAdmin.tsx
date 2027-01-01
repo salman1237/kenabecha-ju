@@ -26,7 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAdminList } from "@/hooks/useAdminList";
-import { approvePost, listAdminPosts, rejectPost, removeAdminPost, unpublishPost } from "@/lib/api/admin";
+import { approvePost, type Ask, listAdminPosts, rejectPost, removeAdminPost, unpublishPost } from "@/lib/api/admin";
 import { bulkApprovePosts, bulkDeletePosts, bulkRejectPosts, bulkUnpublishPosts } from "@/lib/api/dashboard-admin";
 import { translateApiError } from "@/lib/i18n/errors";
 import { plainPostText, postText } from "@/lib/postText";
@@ -121,8 +121,8 @@ export function PostsAdmin() {
   const { t, fmt } = useLanguage();
   const { refresh } = useWaiting();
   const say = useBulkResult();
-  const waiting = useAdminList<Post>(useCallback((offset: number) => listAdminPosts(offset, "pending"), []));
-  const list = useAdminList<Post>(useCallback((offset: number) => listAdminPosts(offset), []));
+  const waiting = useAdminList<Post>(useCallback((ask: Ask) => listAdminPosts(ask, "pending"), []));
+  const list = useAdminList<Post>(listAdminPosts);
   const [reading, setReading] = useState<Post | null>(null);
   const [readOpen, setReadOpen] = useState(false);
   const [rejecting, setRejecting] = useState<{ posts: Post[]; clear?: () => void }>({ posts: [] });
@@ -151,21 +151,31 @@ export function PostsAdmin() {
     () => [
       {
         key: "title",
+        sorts: true,
         header: t.admin.title,
         value: (p) => p.title,
         className: "lg:w-[34%]",
         cell: (p) => <span className="font-semibold wrap-break-word">{p.title}</span>,
       },
-      { key: "shop", header: t.admin.shop, value: (p) => p.shop.shop_name, cell: (p) => p.shop.shop_name },
+      { key: "shop", sorts: true, header: t.admin.shop, value: (p) => p.shop.shop_name, cell: (p) => p.shop.shop_name },
       {
         key: "status",
+        sorts: true,
         header: t.dashboard.status,
         value: (p) => t.postStatuses[p.status],
         cell: (p) => <PostStatusChip post={p} always />,
       },
-      { key: "items", header: t.admin.linked, value: (p) => p.listings.length, right: true, cell: (p) => fmt.number(p.listings.length) },
+      {
+        key: "items",
+        sorts: true,
+        header: t.admin.linked,
+        value: (p) => p.listings.length,
+        right: true,
+        cell: (p) => fmt.number(p.listings.length),
+      },
       {
         key: "sent",
+        sorts: true,
         header: t.admin.sent,
         value: (p) => p.created_at,
         cell: (p) => <span className="whitespace-nowrap">{fmt.date(p.created_at)}</span>,
@@ -206,7 +216,6 @@ export function PostsAdmin() {
         columns={columns}
         nameOf={(p) => p.title}
         searchLabel={t.admin.searchPosts}
-        searchIn={(p) => `${p.title} ${p.shop.shop_name}`}
         exportName="posts"
         selection={(chosen, clear) => (
           <BulkButtons

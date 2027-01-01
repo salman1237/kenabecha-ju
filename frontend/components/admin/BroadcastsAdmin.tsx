@@ -17,6 +17,7 @@ import { SmartImage } from "@/components/ui/SmartImage";
 import { Status, type Tone } from "@/components/ui/status";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAdminList } from "@/hooks/useAdminList";
+import type { Ask } from "@/lib/api/admin";
 import { cancelBroadcast, listBroadcasts } from "@/lib/api/broadcasts";
 import type { Broadcast } from "@/types/api";
 
@@ -157,7 +158,7 @@ export function BroadcastsAdmin() {
   const [now, setNow] = useState<{ left: number; waiting: Broadcast[] } | null>(null);
   const [changing, setChanging] = useState<Broadcast | null>(null);
   const top = useRef<HTMLDivElement>(null);
-  const fetchPage = useCallback(async (offset: number) => {
+  const fetchPage = useCallback(async ({ offset }: Ask) => {
     const page = await listBroadcasts(offset);
     setNow({ left: page.left_today, waiting: page.waiting });
     return page;

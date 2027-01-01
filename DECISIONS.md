@@ -4,6 +4,8 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2027-01-01 | Lists of the admin panel are searched, filtered and put in order by the server (`admin_list_service`), never by the page in the rows it has. The CSV asks for all parts first | With more than 100 items the panel said "nothing matches" about the older ones, and showed one of three admins |
+| 2027-01-01 | The server opens a live line also when it refuses it, closes it with 4401, and says `ping` at once on a line it takes | Browsers hide why a handshake was refused. The first word lets a page know that the line holds, so it can ask for what it missed |
 | 2027-01-01 | A login lasts 180 days and starts over with every use. A used refresh token still works while its successor is unused, or within 60 seconds. Anything else ends that one login, not all devices | People were logged out by a lost signal, a second tab or the chat. A stolen token that is really behind is still noticed |
 | 2026-12-30 | A new shop is announced half an hour after it opened, not at once | Nobody approves shops, so anybody could write to every phone. An admin can cancel it in that time, and the shop has a logo by then. Posts are approved by staff, so they go out at once |
 | 2026-12-30 | What the site announces is a row in `broadcasts` (`automatic`), with the id of the shop or post as its key | Same clock, same list, same count of who opened it, and never twice |

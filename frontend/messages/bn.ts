@@ -1099,7 +1099,7 @@ export const bn: Translations = {
     select: "{title} বাছুন",
     selectShort: "বাছুন",
     actions: "কাজ",
-    loaded: "{total}টির মধ্যে নতুন {n}টি আনা হয়েছে",
+    loaded: "{total}টির মধ্যে {n}টি আনা হয়েছে",
     loadMore: "আরও আনুন",
     forSelected: "বাছাই করাগুলোর জন্য",
     selected: "{n}টি বাছাই",

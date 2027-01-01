@@ -24,18 +24,25 @@ export interface WsReadEvent {
   message_ids: string[];
 }
 
-/** Server liveness probe. Answered with a `pong`; never surfaced to listeners. */
+/** Server liveness probe, and its first word on every line. Answered with a `pong`; never surfaced to listeners. */
 export interface WsPingEvent {
   type: "ping";
 }
 
-export type WsEvent = WsMessageEvent | WsNotificationEvent | WsTypingEvent | WsReadEvent;
+/** Not from the server: the line was gone and is there again. What was said meanwhile has to be asked for. */
+export interface WsBackEvent {
+  type: "back";
+}
+
+export type WsEvent = WsMessageEvent | WsNotificationEvent | WsTypingEvent | WsReadEvent | WsBackEvent;
 
 type Listener = (event: WsEvent) => void;
 
 const MAX_RECONNECT_DELAY_MS = 15000;
 /** Close code the /ws endpoint uses when the access-token cookie is rejected. */
 const WS_UNAUTHORIZED = 4401;
+/** A token lasts 15 minutes. Refused again sooner than this, one more would not help either. */
+const RENEW_AGAIN_AFTER_MS = 10 * 60_000;
 
 class WsClient {
   private ws: WebSocket | null = null;
@@ -44,6 +51,8 @@ class WsClient {
   private shouldReconnect = false;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private refreshing = false;
+  private renewedAt = 0;
+  private wasLost = false;
 
   connect() {
     if (typeof window === "undefined") return;
@@ -57,11 +66,13 @@ class WsClient {
     const ws = new WebSocket(wsUrl);
     this.ws = ws;
 
-    ws.onopen = () => {
-      this.reconnectAttempts = 0;
-    };
-
     ws.onmessage = (event) => {
+      // Not when it opens: the server opens a line also to say why it refuses.
+      this.reconnectAttempts = 0;
+      if (this.wasLost) {
+        this.wasLost = false;
+        this.tell({ type: "back" });
+      }
       try {
         const data = JSON.parse(event.data) as WsEvent | WsPingEvent;
 
@@ -73,7 +84,7 @@ class WsClient {
           return;
         }
 
-        this.listeners.forEach((listener) => listener(data));
+        this.tell(data);
       } catch {
         // ignore malformed frames
       }
@@ -81,20 +92,25 @@ class WsClient {
 
     ws.onclose = (event) => {
       if (!this.shouldReconnect) return;
+      this.wasLost = true;
 
       // 4401 = the server rejected our cookie. Access tokens expire after
       // 15 minutes, so this is normal after a laptop sleeps. Reconnecting
       // on a loop would just be rejected forever, so refresh the token
       // once and only then retry.
-      if (event.code === WS_UNAUTHORIZED) {
+      if (event.code === WS_UNAUTHORIZED && Date.now() - this.renewedAt > RENEW_AGAIN_AFTER_MS) {
         this.handleUnauthorized();
         return;
       }
 
-      const delay = Math.min(1000 * 2 ** this.reconnectAttempts, MAX_RECONNECT_DELAY_MS);
-      this.reconnectAttempts += 1;
-      this.reconnectTimer = setTimeout(() => this.connect(), delay);
+      this.retryLater();
     };
+  }
+
+  private retryLater() {
+    const delay = Math.min(1000 * 2 ** this.reconnectAttempts, MAX_RECONNECT_DELAY_MS);
+    this.reconnectAttempts += 1;
+    this.reconnectTimer = setTimeout(() => this.connect(), delay);
   }
 
   /** Refresh the session, then retry once. Gives up if that fails. */
@@ -114,14 +130,23 @@ class WsClient {
       this.shouldReconnect = false;
       return;
     }
+    if (renewal === "renewed") {
+      this.renewedAt = Date.now();
+      this.connect();
+      return;
+    }
     // "unreachable" is a brief outage: back off and retry.
-    const delay = renewal === "renewed" ? 500 : Math.min(1000 * 2 ** this.reconnectAttempts, MAX_RECONNECT_DELAY_MS);
-    this.reconnectAttempts = renewal === "renewed" ? 0 : this.reconnectAttempts + 1;
-    this.reconnectTimer = setTimeout(() => this.connect(), delay);
+    this.retryLater();
+  }
+
+  private tell(event: WsEvent) {
+    this.listeners.forEach((listener) => listener(event));
   }
 
   disconnect() {
     this.shouldReconnect = false;
+    // Whoever logs in next loads everything anyway.
+    this.wasLost = false;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;

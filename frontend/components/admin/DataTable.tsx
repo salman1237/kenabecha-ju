@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronsUpDown, Download, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/checkbox";
@@ -10,14 +11,18 @@ import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/context/LanguageContext";
+import type { Sort } from "@/lib/api/admin";
+import { translateApiError } from "@/lib/i18n/errors";
 import { cn } from "@/lib/utils";
 
 export interface Column<T> {
   key: string;
   header: string;
   cell: (row: T) => React.ReactNode;
-  /** For sorting and for the file. A column without it does neither. */
+  /** For the file. A column without it is not in there. */
   value?: (row: T) => string | number;
+  /** The server can put the list in order by it, under this `key`. */
+  sorts?: boolean;
   /** Numbers stand right. */
   right?: boolean;
   className?: string;
@@ -48,6 +53,7 @@ function save(name: string, csv: string) {
 
 /**
  * A list of the admin panel: search, a filter, sorting, a file for Excel and a choice of rows to act on together.
+ * It holds only the rows that are loaded, so the first four are questions to the server (`useAdminList`).
  * Where a table has no room, every row becomes a card with the names of the columns in it.
  */
 export function DataTable<T extends { id: string }>({
@@ -61,8 +67,10 @@ export function DataTable<T extends { id: string }>({
   columns,
   nameOf,
   searchLabel,
-  searchIn,
   search,
+  sort,
+  onSort,
+  everything,
   filter,
   exportName,
   actions,
@@ -82,11 +90,12 @@ export function DataTable<T extends { id: string }>({
   /** What a row is called, for the labels that only a screen reader reads. */
   nameOf: (row: T) => string;
   searchLabel: string;
-  /** The words of a row, to search in the ones that are here. */
-  searchIn?: (row: T) => string;
-  /** Instead of `searchIn`, where the server searches in all of them. */
-  search?: { value: string; onChange: (value: string) => void };
-  filter?: { node: React.ReactNode; keep?: (row: T) => boolean; on: boolean };
+  search: { value: string; onChange: (value: string) => void };
+  sort?: Sort;
+  onSort: (sort: Sort) => void;
+  /** All rows that fit, also the ones that are not loaded. */
+  everything: () => Promise<T[]>;
+  filter?: { node: React.ReactNode; on: boolean };
   exportName: string;
   actions?: (row: T) => React.ReactNode;
   selection?: (chosen: T[], clear: () => void) => React.ReactNode;
@@ -95,25 +104,10 @@ export function DataTable<T extends { id: string }>({
   note?: React.ReactNode;
 }) {
   const { t, fmt } = useLanguage();
-  const [typed, setTyped] = useState("");
-  const [sort, setSort] = useState<{ key: string; up: boolean } | null>(null);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
-  const query = search?.value ?? typed;
-  const keep = filter?.keep;
-
-  const shown = useMemo(() => {
-    const needle = typed.trim().toLowerCase();
-    const found = (rows ?? []).filter(
-      (row) => (!needle || !searchIn || searchIn(row).toLowerCase().includes(needle)) && (!keep || keep(row)),
-    );
-    const value = columns.find((c) => c.key === sort?.key)?.value;
-    if (!sort || !value) return found;
-    const order = (a: T, b: T) => {
-      const [x, y] = [value(a), value(b)];
-      return typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
-    };
-    return found.sort((a, b) => (sort.up ? order(a, b) : order(b, a)));
-  }, [rows, typed, searchIn, keep, sort, columns]);
+  const [saving, setSaving] = useState(false);
+  // After a question that failed, the rows are the answer to another one.
+  const shown = (!failed && rows) || [];
 
   // Only what is on screen can be acted on: nobody should remove a row that a search has hidden.
   const picked = shown.filter((row) => chosen.has(row.id));
@@ -125,14 +119,19 @@ export function DataTable<T extends { id: string }>({
   };
   const clear = () => setChosen(new Set());
 
+  const saveAll = async () => {
+    setSaving(true);
+    try {
+      save(exportName, toCsv(await everything(), columns));
+    } catch (err) {
+      toast.error(translateApiError(err, t));
+    } finally {
+      setSaving(false);
+    }
+  };
   const file = (
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={!shown.length}
-      onClick={() => save(exportName, toCsv(shown, columns))}
-    >
-      <Download aria-hidden="true" />
+    <Button variant="outline" size="sm" loading={saving} disabled={!shown.length} onClick={saveAll}>
+      {!saving && <Download aria-hidden="true" />}
       {t.admin.exportCsv}
     </Button>
   );
@@ -154,34 +153,32 @@ export function DataTable<T extends { id: string }>({
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink2" aria-hidden="true" />
           <Input
             type="search"
-            value={query}
-            onChange={(e) => (search ? search.onChange(e.target.value) : setTyped(e.target.value))}
+            value={search.value}
+            onChange={(e) => search.onChange(e.target.value)}
             placeholder={searchLabel}
             aria-label={searchLabel}
             className="pl-12"
           />
         </div>
         {filter?.node}
-        {rows && (
+        {rows && !failed && (
           <p role="status" className="t-num ml-auto text-ink2">
             {t.common.showing.replace("{n}", fmt.number(shown.length)).replace("{total}", fmt.number(total))}
           </p>
         )}
       </div>
 
-      {!rows ? (
-        failed ? (
-          <ErrorState onRetry={onRetry} />
-        ) : (
-          <div className="grid gap-px overflow-hidden rounded-[20px]" aria-busy="true" aria-label={t.common.loading}>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-[72px] rounded-none" />
-            ))}
-          </div>
-        )
+      {failed ? (
+        <ErrorState onRetry={onRetry} />
+      ) : !rows ? (
+        <div className="grid gap-px overflow-hidden rounded-[20px]" aria-busy="true" aria-label={t.common.loading}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-[72px] rounded-none" />
+          ))}
+        </div>
       ) : shown.length === 0 ? (
         <p className="rounded-[20px] bg-surface px-5 py-8 text-ink2">
-          {query.trim() || filter?.on ? t.admin.noMatch : t.admin.nothingYet}
+          {search.value.trim() || filter?.on ? t.admin.noMatch : t.admin.nothingYet}
         </p>
       ) : (
         <div
@@ -212,10 +209,10 @@ export function DataTable<T extends { id: string }>({
                     aria-sort={sort?.key === col.key ? (sort.up ? "ascending" : "descending") : undefined}
                     className={cn("px-3.5 py-1 font-[560] first:pl-5 last:pr-5", col.right && "text-right", col.className)}
                   >
-                    {col.value ? (
+                    {col.sorts ? (
                       <button
                         type="button"
-                        onClick={() => setSort({ key: col.key, up: sort?.key === col.key ? !sort.up : true })}
+                        onClick={() => onSort({ key: col.key, up: sort?.key === col.key ? !sort.up : true })}
                         className="group/sort inline-flex min-h-11 min-w-11 items-center gap-1 pt-0.5 whitespace-nowrap hover:text-ink aria-pressed:text-ink"
                         aria-pressed={sort?.key === col.key}
                       >
@@ -289,7 +286,7 @@ export function DataTable<T extends { id: string }>({
       )}
       {note}
 
-      {rows && rows.length < total && (
+      {rows && !failed && rows.length < total && (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <span className="text-ink2">
             {t.admin.loaded.replace("{n}", fmt.number(rows.length)).replace("{total}", fmt.number(total))}

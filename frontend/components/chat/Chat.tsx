@@ -156,6 +156,7 @@ export function Chat({ id }: { id: string }) {
   useEffect(
     () =>
       wsClient.on((event) => {
+        if (event.type === "back") return void load();
         if (event.type === "notification" || event.conversation_id !== id) return;
         if (event.type === "message") {
           setMessages((before) => mergeMessages(before, [event.message]));
@@ -168,7 +169,7 @@ export function Chat({ id }: { id: string }) {
           setMessages((before) => before.map((m) => (ids.has(m.id) ? { ...m, read_at: now } : m)));
         }
       }),
-    [id, heard, seen],
+    [id, heard, load, seen],
   );
 
   const earlier = async () => {

@@ -74,6 +74,7 @@ export function NotificationBell() {
   useEffect(() => {
     load();
     return wsClient.on((event) => {
+      if (event.type === "back") return void load();
       // After an outage on the server one can arrive late, when the list has it already.
       if (event.type !== "notification" || known.current.has(event.notification.id)) return;
       known.current.add(event.notification.id);

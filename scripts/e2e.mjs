@@ -1254,6 +1254,89 @@ if (world) {
       await page.close();
     }
   }, { id: "F52" });
+
+  await step("an open chat hears again after its login token ran out, and shows what was written meanwhile", async () => {
+    await forgetLogins(CHECK);
+    const say = (content) => call("POST", `/conversations/${ids.conversation}/messages`, { token: seller, body: { content } });
+    const shown = (text) => `document.querySelector("[role=log]").innerText.includes(${JSON.stringify(text)})`;
+    const { refresh_token } = await call("POST", "/auth/login", { body: { email: PEOPLE.buyer[0], password: PASSWORD } });
+    const page = await openAs(CHECK, people.buyer, { width: 1440 });
+    try {
+      await page.cookie("refresh_token", refresh_token, `${CHECK.api}/auth`, { path: "/auth", httpOnly: true });
+      await page.go(`${CHECK.web}/inbox/${ids.conversation}`);
+      await page.until("!!document.querySelector('[role=log]')", "the chat");
+      await say("Before the deploy");
+      await page.until(shown("Before the deploy"), "a live message");
+      // The 15 minutes are over, nobody touches the page, and a deploy cuts every line.
+      await page.cookie("access_token", "over", CHECK.api, { path: "/", httpOnly: true });
+      await compose("--profile e2e restart --timeout 2 backend");
+      for (let i = 0; i < 300 && !(await fetch(`${CHECK.api}/health`).then((r) => r.ok, () => false)); i++) await new Promise((done) => setTimeout(done, 100));
+      await say("Before the line was back");
+      await page.until(shown("Before the line was back"), "what was written before the line was back", 40_000);
+      await say("Live again");
+      await page.until(shown("Live again"), "a live message after that");
+    } finally {
+      await page.close();
+    }
+  }, { id: "F53" });
+
+  await step("an admin finds what is not among the newest 100: by search, by filter, in order, and in the file", async () => {
+    const all = async (path, query = "") => (await call("GET", `/admin/${path}?limit=500${query}`, { token: admin })).items;
+    const old = (await all("listings")).find((l) => l.id === ids.listing);
+    for (let i = 0; i < 100; i += 20)
+      await Promise.all(Array.from({ length: 20 }, (_, n) => call("POST", "/listings", { token: seller, body: { title: `Filler ${i + n}`, description: "Sample", price: "10", condition: "new", fulfillment_type: "pickup", pickup_address: "Gate" } })));
+    const page = await openAs(CHECK, people.admin, { width: 1440 });
+    const rows = "[...document.querySelectorAll('tbody tr')]";
+    const put = (element, kind, value) =>
+      page.evaluate(`(() => { const e = ${element}; Object.getOwnPropertyDescriptor(${kind}.prototype, "value").set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event(${kind} === HTMLInputElement ? "input" : "change", { bubbles: true })); })()`);
+    const search = (words) => put("document.querySelector('main input[type=search]')", "HTMLInputElement", words);
+    const pick = (label, value) => put(`document.querySelector('main select[aria-label="${label}"]')`, "HTMLSelectElement", value);
+    const order = (column) => page.evaluate(`[...document.querySelectorAll("thead button")].find((b) => b.innerText.trim() === ${JSON.stringify(column)}).click()`);
+    const shows = (code, what) => page.until(`(() => { const rows = ${rows}.map((r) => r.innerText); return ${code}; })()`, what);
+    const title = JSON.stringify(old.title);
+    try {
+      await page.go(`${CHECK.web}/admin/listings`);
+      await shows("rows.length === 100", "the newest 100");
+      same("the old item is among them", await page.evaluate(`${rows}.some((r) => r.innerText.includes(${title}))`), false);
+      // The last word of the title and the first of the name: two columns, in any order.
+      await search(`${old.title.split(" ").at(-1)} ${old.seller.full_name.split(" ")[0]}`);
+      await shows(`rows.length > 0 && rows.length < 100 && rows.some((r) => r.includes(${title}))`, "the old item to be found");
+      await search("");
+      await shows("rows.length === 100", "the list again");
+
+      await pick("Status", "sold");
+      await shows("rows.length > 0 && rows.every((r) => r.includes('Sold'))", "only what was sold");
+      same("all that was sold", await page.evaluate(`${rows}.length`), (await all("listings", "&status=sold")).length);
+      await pick("Status", "");
+
+      await order("Price");
+      await order("Price");
+      const dear = (await all("listings", "&sort=price"))[0];
+      if (dear.title.startsWith("Filler")) throw new Error("the sample has nothing that costs more than the fillers");
+      await shows(`rows.length === 100 && rows[0].includes(${JSON.stringify(dear.title)})`, "the dearest item of all on top");
+
+      await page.evaluate("URL.createObjectURL = (file) => (file.text().then((text) => (window.file = text)), 'blob:nothing')");
+      await page.evaluate("[...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === 'Export CSV').click()");
+      await page.until("!!window.file", "the file");
+      const file = await page.evaluate("window.file");
+      same("rows in the file", file.trim().split("\n").length - 1, (await all("listings")).length);
+      same("the old item is in it", file.includes(old.title), true);
+
+      await page.go(`${CHECK.web}/admin/users`);
+      await pick("Role", "admin");
+      await shows(`rows.length === ${(await all("users", "&role=admin")).length} && rows.some((r) => r.includes(${JSON.stringify(PEOPLE.admin[0])}))`, "only the admins");
+      await page.go(`${CHECK.web}/admin/shops`);
+      const [shop] = await all("shops", "&sort=opened&up=true");
+      await search(shop.shop_name);
+      await shows(`rows.length > 0 && rows.every((r) => r.includes(${JSON.stringify(shop.shop_name)}))`, "the oldest shop");
+      await page.go(`${CHECK.web}/admin/audit`);
+      await search("no such thing anywhere");
+      await page.until("document.querySelector('main').innerText.includes('Nothing matches')", "an empty answer that says so");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F54" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

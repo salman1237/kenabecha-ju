@@ -183,7 +183,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(() => {
     if (!staff) return;
-    Promise.all([listAdminReports("pending"), listAdminPosts(0, "pending")]).then(
+    Promise.all([listAdminReports("pending"), listAdminPosts({}, "pending")]).then(
       ([reports, posts]) => setWaiting({ reports, posts: posts.total }),
       () => {},
     );

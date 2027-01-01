@@ -1,13 +1,15 @@
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_admin, get_current_staff
 from app.db.session import get_db
-from app.models.report import ReportStatus
-from app.models.user import User
+from app.models.listing import ListingStatus
 from app.models.post import PostStatus
+from app.models.report import ReportStatus
+from app.models.user import User, UserRole
 from app.schemas.admin import (
     AdminStatsOut,
     AdminUserOut,
@@ -22,6 +24,7 @@ from app.schemas.admin import (
     BulkCategoryIn,
     BulkTopIn,
     DashboardOut,
+    ListAsk,
     SetUserRoleIn,
 )
 from app.schemas.common import Page
@@ -30,6 +33,7 @@ from app.schemas.post import PostOut, PostRejectIn
 from app.schemas.report import ReportOut, ResolveReportRequest
 from app.schemas.shop import ShopOut
 from app.services import (
+    admin_list_service,
     admin_service,
     announcement_service,
     assistant_settings_service,
@@ -52,10 +56,13 @@ async def get_stats(db: AsyncSession = Depends(get_db)) -> AdminStatsOut:
 
 @router.get("/users", response_model=Page[AdminUserOut], dependencies=[Depends(get_current_admin)])
 async def list_users(
-    q: str | None = None, limit: int = 50, offset: int = 0, db: AsyncSession = Depends(get_db)
+    ask: ListAsk = Depends(),
+    sort: Literal["name", "student", "role", "status", "joined"] | None = None,
+    role: UserRole | None = None,
+    db: AsyncSession = Depends(get_db),
 ) -> Page[AdminUserOut]:
-    users, total = await admin_service.list_users(db, q, limit, offset)
-    return Page(items=[AdminUserOut.model_validate(u) for u in users], total=total, limit=limit, offset=offset)
+    users, total = await admin_list_service.users(db, ask, sort=sort, role=role)
+    return Page(items=[AdminUserOut.model_validate(u) for u in users], total=total, limit=ask.limit, offset=ask.offset)
 
 
 @router.patch("/users/{user_id}/active", response_model=AdminUserOut)
@@ -84,10 +91,18 @@ async def set_user_role(
 
 @router.get("/listings", response_model=Page[ListingOut])
 async def list_listings(
-    limit: int = 50, offset: int = 0, db: AsyncSession = Depends(get_db)
+    ask: ListAsk = Depends(),
+    sort: Literal["title", "price", "category", "status", "views"] | None = None,
+    status_filter: ListingStatus | None = Query(default=None, alias="status"),
+    promoted: bool = False,
+    category_id: uuid.UUID | None = Query(default=None, description="Includes its subcategories"),
+    uncategorized: bool = False,
+    db: AsyncSession = Depends(get_db),
 ) -> Page[ListingOut]:
-    listings, total = await admin_service.list_all_listings(db, limit, offset)
-    return Page(items=[ListingOut.model_validate(l) for l in listings], total=total, limit=limit, offset=offset)
+    listings, total = await admin_list_service.listings(
+        db, ask, sort=sort, status=status_filter, promoted=promoted, category_id=category_id, uncategorized=uncategorized
+    )
+    return Page(items=[ListingOut.model_validate(l) for l in listings], total=total, limit=ask.limit, offset=ask.offset)
 
 
 @router.delete("/listings/{listing_id}", response_model=ListingOut)
@@ -109,8 +124,13 @@ async def set_listing_top(
 
 
 @router.get("/shops", response_model=Page[ShopOut])
-async def list_shops(limit: int = 50, offset: int = 0, db: AsyncSession = Depends(get_db)) -> Page[ShopOut]:
-    shops, total = await admin_service.list_all_shops(db, limit, offset)
+async def list_shops(
+    ask: ListAsk = Depends(),
+    sort: Literal["name", "type", "listings", "opened", "status"] | None = None,
+    shop_type: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> Page[ShopOut]:
+    shops, total = await admin_list_service.shops(db, ask, sort=sort, shop_type=shop_type)
     counts = await shop_service.listing_counts(db, [s.id for s in shops])
     return Page(
         items=[
@@ -118,9 +138,14 @@ async def list_shops(limit: int = 50, offset: int = 0, db: AsyncSession = Depend
             for s in shops
         ],
         total=total,
-        limit=limit,
-        offset=offset,
+        limit=ask.limit,
+        offset=ask.offset,
     )
+
+
+@router.get("/shops/types", response_model=list[str])
+async def list_shop_types(db: AsyncSession = Depends(get_db)) -> list[str]:
+    return await admin_list_service.shop_types(db)
 
 
 @router.delete("/shops/{shop_id}", response_model=ShopOut)
@@ -152,22 +177,20 @@ def _report_to_out(report) -> ReportOut:
 
 @router.get("/audit", response_model=Page[AuditLogOut], dependencies=[Depends(get_current_admin)])
 async def list_audit(
+    ask: ListAsk = Depends(),
+    sort: Literal["when", "who", "action", "target"] | None = None,
     actor_id: uuid.UUID | None = None,
     action: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
     db: AsyncSession = Depends(get_db),
 ) -> Page[AuditLogOut]:
     """Read-only. There is no create, update or delete counterpart anywhere —
     an audit trail an admin can edit is not a trail."""
-    entries, total = await audit_service.list_entries(
-        db, actor_id=actor_id, action=action, limit=limit, offset=offset
-    )
+    entries, total = await admin_list_service.audit(db, ask, sort=sort, actor_id=actor_id, action=action)
     return Page(
         items=[AuditLogOut.model_validate(e) for e in entries],
         total=total,
-        limit=limit,
-        offset=offset,
+        limit=ask.limit,
+        offset=ask.offset,
     )
 
 
@@ -268,13 +291,13 @@ async def bulk_remove_shops(
 
 @router.get("/posts", response_model=Page[PostOut])
 async def list_posts(
+    ask: ListAsk = Depends(),
+    sort: Literal["title", "shop", "status", "items", "sent"] | None = None,
     status_filter: PostStatus | None = Query(default=None, alias="status"),
-    limit: int = 50,
-    offset: int = 0,
     db: AsyncSession = Depends(get_db),
 ) -> Page[PostOut]:
-    posts, total = await admin_service.list_all_posts(db, status_filter, limit, offset)
-    return Page(items=[PostOut.model_validate(p) for p in posts], total=total, limit=limit, offset=offset)
+    posts, total = await admin_list_service.posts(db, ask, sort=sort, status=status_filter)
+    return Page(items=[PostOut.model_validate(p) for p in posts], total=total, limit=ask.limit, offset=ask.offset)
 
 
 @router.post("/posts/{post_id}/approve", response_model=PostOut)

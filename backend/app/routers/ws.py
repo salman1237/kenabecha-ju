@@ -68,11 +68,16 @@ async def websocket_endpoint(
         user_id = user.id if user is not None else None
 
     if user_id is None:
+        # Opened first: a browser hears the code only on an open line. Refused before, it sees the same as for a lost
+        # network, and keeps calling with the cookie that ran out.
+        await websocket.accept()
         await websocket.close(code=4401)
         return
 
     await manager.connect(user_id, websocket)
     try:
+        # The first word tells the other side that it was taken. The next ping can be 30 seconds away.
+        await websocket.send_json({"type": "ping"})
         while True:
             payload = await websocket.receive_json()
             # Any inbound frame proves the client is alive.
