@@ -1,3 +1,4 @@
+import { refreshAccessToken } from "@/lib/api/client";
 import type { Message, Notification } from "@/types/api";
 
 export interface WsMessageEvent {
@@ -101,30 +102,22 @@ class WsClient {
     if (this.refreshing) return;
     this.refreshing = true;
 
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-      const res = await fetch(`${apiUrl}/auth/refresh`, {
-        method: "POST",
-        credentials: "include",
-      });
+    // The same renewal as every other request: a second one of its own used
+    // to end the login of people who were only reading.
+    const renewal = await refreshAccessToken();
+    this.refreshing = false;
+    if (!this.shouldReconnect) return;
 
-      if (res.ok) {
-        this.reconnectAttempts = 0;
-        this.reconnectTimer = setTimeout(() => this.connect(), 500);
-      } else {
-        // Genuinely signed out — stop. AuthContext calls connect() again
-        // on the next successful login.
-        this.shouldReconnect = false;
-      }
-    } catch {
-      // Network failure rather than an auth failure: back off and retry so
-      // a brief outage doesn't sign the socket out for the whole session.
-      const delay = Math.min(1000 * 2 ** this.reconnectAttempts, MAX_RECONNECT_DELAY_MS);
-      this.reconnectAttempts += 1;
-      this.reconnectTimer = setTimeout(() => this.connect(), delay);
-    } finally {
-      this.refreshing = false;
+    if (renewal === "ended") {
+      // Genuinely signed out — stop. AuthContext calls connect() again
+      // on the next successful login.
+      this.shouldReconnect = false;
+      return;
     }
+    // "unreachable" is a brief outage: back off and retry.
+    const delay = renewal === "renewed" ? 500 : Math.min(1000 * 2 ** this.reconnectAttempts, MAX_RECONNECT_DELAY_MS);
+    this.reconnectAttempts = renewal === "renewed" ? 0 : this.reconnectAttempts + 1;
+    this.reconnectTimer = setTimeout(() => this.connect(), delay);
   }
 
   disconnect() {

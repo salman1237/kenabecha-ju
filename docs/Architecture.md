@@ -38,8 +38,8 @@ A tap on "Save" → `components/listings/SaveButton.tsx` → `lib/api/dashboard.
 
 ## Sessions
 
-- An access token for 15 minutes and a refresh token for 30 days, both in cookies that scripts cannot read. The phone app sends the access token as `Authorization: Bearer`. The cookie is looked at first.
-- Refreshing replaces the refresh token. Using an old one again ends every session of that person, so there is exactly one shared refresh in `lib/api/client.ts`. Never add a second one.
+- An access token for 15 minutes and a refresh token for 180 days that starts over with every use, both in cookies that scripts cannot read. The phone app sends the access token as `Authorization: Bearer`. The cookie is looked at first.
+- Refreshing replaces the refresh token. An old one still works while nobody has used its successor (the answer got lost), or within 60 seconds (two tabs). Otherwise it ends that one login, on that device only. There is exactly one shared refresh in `lib/api/client.ts`, used by the chat as well. Never add a second one.
 - Who may call what: `get_current_user`, `get_optional_user`, `get_seller` (JU details complete), `get_current_staff` (moderator or admin), `get_current_admin`, all in `backend/app/core/dependencies.py`.
 
 ## Who may touch a listing or shop

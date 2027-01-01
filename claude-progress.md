@@ -36,6 +36,8 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 - F51: everybody gets a notification about a new shop (after 30 minutes) and an approved post. One new migration (`bb5ded209e17`). Live since 2026-12-30.
 
+- F52: people stay logged in until they log out. The server took a lost answer, a second tab or the chat for theft and ended every login of the person. No migration, no change of the API, the installed phone app profits without an update. **Not live yet.**
+
 ## Next steps
 
 1. The redesign is live since 2026-12-28 06:50 UTC (`36999b4` on `main`). Left from `docs/Going_Live.md`: the owner tests by hand, hides the weekly email section and chooses the logo.

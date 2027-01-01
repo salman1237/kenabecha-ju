@@ -569,6 +569,17 @@
       "verification": "npm run test -- tests/test_announcements.py && npm run e2e -- F51",
       "state": "passing",
       "evidence": "evidence/F51.log"
+    },
+    {
+      "id": "F52",
+      "requirements": [
+        "FR-1",
+        "FR-23"
+      ],
+      "behavior": "People stay logged in until they log out: a lost answer, a second tab or the chat never ends a login",
+      "verification": "npm run test -- tests/test_stay_logged_in.py && npm run e2e -- F52",
+      "state": "passing",
+      "evidence": "evidence/F52.log"
     }
   ]
 }

@@ -6,6 +6,7 @@ Layers: instructions, tools, environment, state, feedback.
 
 | Date | What failed | Layer | Fix |
 | --- | --- | --- | --- |
+| 2027-01-01 | People were logged out after minutes: the chat renewed the login by itself, next to the shared renewal, and the server took the second use of a token for theft | Instructions | The rule against a second renewal had an exception for the chat file; it is gone. The server forgives a lost answer and a second tab, and `npm run e2e -- F52` plays both |
 | 2026-12-30 | CI was red on three pushes while everything passed here: a test took the first of two notifications with the same time | Feedback | The test looks at what is there, not at the order. A whole backend test is one transaction, so all its rows have one `created_at`. After a push, read CI too |
 | 2026-12-30 | Chat stood still for everybody on the live site: a push to a phone without the app deleted its address in a second event loop, and the pooled connection went back with its locks | Feedback | The deletion runs on the loop of the server (F47, `tests/test_push_cleanup.py`), and `check-rules` refuses a second loop in the app |
 | 2026-12-30 | F41 was red once in a full run and green alone: after "Change" the test pressed Schedule before the form had heard how many people it reaches | Feedback | The test waits for that number, as its first half always did |

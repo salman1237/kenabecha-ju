@@ -42,7 +42,7 @@ function doFetch(path: string, options: RequestInit): Promise<Response> {
 }
 
 // Access tokens are short-lived (15min); refresh_token is the long-lived
-// (30 day) cookie that's supposed to make sessions durable. Without this,
+// (180 day) cookie that's supposed to make sessions durable. Without this,
 // any tab left open past 15 minutes would silently 401 on its next request
 // — e.g. a listing form filled out slowly, or reopened after a break.
 //
@@ -52,13 +52,30 @@ function doFetch(path: string, options: RequestInit): Promise<Response> {
 // whole session — so two parallel refresh calls would log the user out.
 // This uses a bare fetch (not apiFetch) so it can never recurse into this
 // same 401-handling path.
-let refreshPromise: Promise<boolean> | null = null;
+//
+// The chat connection uses it too, and tabs take turns. "unreachable" is not
+// a logout: the server restarts during a deploy, or the signal is gone.
+export type Renewal = "renewed" | "ended" | "unreachable";
+let refreshPromise: Promise<Renewal> | null = null;
 
-function refreshAccessToken(): Promise<boolean> {
+async function askForRenewal(): Promise<Renewal> {
+  try {
+    const res = await fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include" });
+    if (res.ok) return "renewed";
+    return res.status === 401 ? "ended" : "unreachable";
+  } catch {
+    return "unreachable";
+  }
+}
+
+async function renewInTurn(): Promise<Renewal> {
+  if (typeof navigator === "undefined" || !navigator.locks) return askForRenewal();
+  return await navigator.locks.request("kenabecha-refresh", askForRenewal);
+}
+
+export function refreshAccessToken(): Promise<Renewal> {
   if (!refreshPromise) {
-    refreshPromise = fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include" })
-      .then((res) => res.ok)
-      .catch(() => false)
+    refreshPromise = renewInTurn()
       .finally(() => {
         refreshPromise = null;
       });
@@ -70,10 +87,10 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   let res = await doFetch(path, options);
 
   if (res.status === 401 && path !== "/auth/refresh") {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      res = await doFetch(path, options);
-    }
+    const renewal = await refreshAccessToken();
+    if (renewal === "renewed") res = await doFetch(path, options);
+    // Not the 401 of before: that would show a logged-in person as logged out.
+    if (renewal === "unreachable") throw new ApiError(503, "The server cannot be reached");
   }
 
   if (!res.ok) {

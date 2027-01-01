@@ -1223,6 +1223,37 @@ if (world) {
       await page.close();
     }
   }, { id: "F51" });
+
+  await step("nobody is logged out by a second tab, a lost answer or the chat", async () => {
+    await forgetLogins(CHECK);
+    const login = () => call("POST", "/auth/login", { body: { email: PEOPLE.buyer[0], password: PASSWORD } });
+    // Three requests that really overlap, against several server processes.
+    const { refresh_token: one } = await login();
+    const renewed = await Promise.all([1, 2, 3].map(() => call("POST", "/auth/refresh", { token: one })));
+    let { refresh_token: now } = await call("POST", "/auth/refresh", { token: renewed.at(-1).refresh_token });
+    // One tab is a step behind the other, and both ask in the same moment.
+    for (let i = 0; i < 15; i++) {
+      const { refresh_token: next } = await call("POST", "/auth/refresh", { token: now });
+      const both = await Promise.all([next, now].map((token) => call("POST", "/auth/refresh", { token })));
+      now = both[i % 2].refresh_token;
+    }
+
+    // The 15 minutes are over. The page and the live line both notice, in two tabs of one browser.
+    const person = { access_token: "over" };
+    const page = await openAs(CHECK, person, { width: 1440 });
+    try {
+      await page.cookie("refresh_token", (await login()).refresh_token, `${CHECK.api}/auth`, { path: "/auth", httpOnly: true });
+      await page.go(`${CHECK.web}/inbox`);
+      await page.until("location.pathname === '/inbox' && !!document.querySelector('a[href^=\"/inbox/\"]')", "the chats of the person");
+      await page.evaluate(`Promise.all([1, 2, 3].map(() => fetch("${CHECK.api}/auth/refresh", { method: "POST", credentials: "include" }))).then((a) => a.map((r) => r.status).join())`)
+        .then((answers) => same("three more at once", answers, "200,200,200"));
+      await page.cookie("access_token", "over", CHECK.api, { path: "/", httpOnly: true });
+      await page.go(`${CHECK.web}/inbox`);
+      await page.until("location.pathname === '/inbox' && !!document.querySelector('a[href^=\"/inbox/\"]')", "the chats, still logged in");
+    } finally {
+      await page.close();
+    }
+  }, { id: "F52" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

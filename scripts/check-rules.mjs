@@ -15,8 +15,8 @@ const LINES = [
   {
     in: /^frontend\//,
     not: /(?<![\w.])fetch\(/,
-    except: /lib\/api\/(client|assistant|server)\.ts|lib\/ws\/client\.ts/,
-    why: "a second refresh with the same token signs the person out everywhere; lib/api/client.ts shares one",
+    except: /lib\/api\/(client|assistant|server)\.ts/,
+    why: "a second refresh of its own can sign the person out; lib/api/client.ts shares one",
     fix: "in the browser call apiFetch from a function in frontend/lib/api, on the server serverGet from lib/api/server.ts",
   },
   {

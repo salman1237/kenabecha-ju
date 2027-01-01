@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import BackgroundTasks, status
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
-from sqlalchemy import select
+from sqlalchemy import literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, ErrorCode
@@ -33,6 +33,8 @@ OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_COOLDOWN_SECONDS = 60
 PASSWORD_RESET_EXPIRE_MINUTES = 60
 PASSWORD_RESET_RESEND_COOLDOWN_SECONDS = 60
+# Tabs that renew the same login within this time belong together.
+REFRESH_TOGETHER = timedelta(seconds=60)
 
 
 async def _get_user_by_email(db: AsyncSession, email: str) -> User | None:
@@ -390,16 +392,22 @@ async def rotate_refresh_token(
     invalid_error = AppError(
         status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, "Invalid session, please log in again"
     )
-    result = await db.execute(select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw_token)))
+    # Locked, so that two tabs asking at the same moment come one after the other.
+    result = await db.execute(
+        select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw_token)).with_for_update()
+    )
     token = result.scalar_one_or_none()
     if token is None:
         raise invalid_error
 
     if token.revoked_at is not None:
-        # Reuse of a revoked token — possible theft. Revoke the whole family.
-        await _revoke_token_family(db, token)
-        await db.commit()
-        raise invalid_error
+        # Used before. Either the answer got lost, or somebody else has it.
+        successor = await _successor_to_continue_from(db, token)
+        if successor is None:
+            await _end_login(db, token)
+            await db.commit()
+            raise invalid_error
+        token = successor
 
     if token.expires_at < datetime.now(UTC):
         raise invalid_error
@@ -424,8 +432,52 @@ async def rotate_refresh_token(
     return user, new_raw_token
 
 
-async def _revoke_token_family(db: AsyncSession, token: RefreshToken) -> None:
-    await revoke_all_user_tokens(db, token.user_id)
+async def _login_chain(db: AsyncSession, token: RefreshToken) -> list[RefreshToken]:
+    """The tokens that replaced this one, one after the other. The last one is the login as it is now."""
+    step = (
+        select(RefreshToken.id, RefreshToken.replaced_by_token_id, literal(0).label("depth"))
+        .where(RefreshToken.id == token.id)
+        .cte(recursive=True)
+    )
+    step = step.union_all(
+        select(RefreshToken.id, RefreshToken.replaced_by_token_id, step.c.depth + 1).join(
+            step, RefreshToken.id == step.c.replaced_by_token_id
+        )
+    )
+    result = await db.execute(
+        select(RefreshToken)
+        .join(step, RefreshToken.id == step.c.id)
+        .where(step.c.depth > 0)
+        .order_by(step.c.depth)
+        .with_for_update(of=RefreshToken)
+        .execution_options(populate_existing=True)
+    )
+    return list(result.scalars().all())
+
+
+async def _successor_to_continue_from(db: AsyncSession, token: RefreshToken) -> RefreshToken | None:
+    """An already used refresh token is fine in two cases: nobody has used the one that replaced it, so its
+    answer never arrived, or it was replaced a moment ago, so a second tab asked together with the first.
+    Anything else means that two parties have the same login, and None ends it."""
+    chain = await _login_chain(db, token)
+    if chain and chain[-1].replaced_by_token_id is not None:
+        # Another tab renewed the last one while we waited for its lock. Look once more.
+        chain = await _login_chain(db, token)
+    if not chain:
+        return None  # ended by a logout, a new password or an admin, not replaced
+    now = datetime.now(UTC)
+    last = chain[-1]
+    if last.revoked_at is not None or last.expires_at < now:
+        return None
+    just_now = token.revoked_at is not None and now - token.revoked_at < REFRESH_TOGETHER
+    return last if len(chain) == 1 or just_now else None
+
+
+async def _end_login(db: AsyncSession, token: RefreshToken) -> None:
+    """Ends this one login. The other devices of the person keep theirs."""
+    for t in await _login_chain(db, token):
+        if t.revoked_at is None:
+            t.revoked_at = datetime.now(UTC)
 
 
 async def revoke_all_user_tokens(db: AsyncSession, user_id: uuid.UUID) -> None:
