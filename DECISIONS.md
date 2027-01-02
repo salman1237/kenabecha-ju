@@ -4,6 +4,7 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2027-01-02 | An account that was never confirmed and never used gives its student ID away to the next who types it | Nobody checks the ID anyway, so the first who typed it has no better right, and the confirmed one is a real person |
 | 2027-01-02 | Views by our own server are marked `s:` in `listing_views`, not deleted, and `listings.view_count` stays | 1,580 of 2,420 views were the website building its pages. What sellers see is the owner's decision |
 | 2027-01-02 | Visits and listing views have the same hash for somebody without a login | Else one person is two in the total. Nothing new is kept, and the privacy page says it |
 | 2027-01-02 | The posters for the Facebook page are files of the website, drawn by `marketing/posters/`. The database only knows which ones were posted | They reach the phone without a copy in between, so nothing makes them worse, and they can be drawn again. The price: a new poster needs a deploy. Their names are public, as the posters are |

@@ -1,6 +1,6 @@
 # Posters for the Facebook page
 
-52 posters, 2160 x 2700, one for each day. Admin, Facebook posts shows them with their captions.
+Posters, 2160 x 2700, one for each day. Admin, Facebook posts shows them with their captions.
 
 - `node marketing/posters/draw.mjs` draws all of them in about a minute, `… draw.mjs budget save` only these. It needs Chrome and `npm ci` in `frontend/`.
 - It writes `frontend/public/facebook/<key>.png` and `frontend/content/facebook-posts.json`. Never change those two by hand.

@@ -47,6 +47,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F68: Cosmetics has its own drawing, and the categories that staff added (Cosmetics with 11 parts, Hair Accessories, Perfume, Digital Products, Earrings & Earcuffs) have a Bangla name. The categories themselves were made in the admin panel on 2027-01-02, so only the live database has them. No migration. Live since 2027-01-02 02:38 UTC.
 - F69: Admin, Facebook posts. 52 posters with captions, one for each day, to share, save and tick off from a phone. Drawn by `marketing/posters/`. No migration. Live since 2027-01-02 03:31 UTC.
 - F70: all visitors since the first day, in 30 and 7 days, and today, on the Overview. Views by our own server no longer count: they were 1,580 of 2,420. One new migration (`5e7e02dc24b6`), which marks those rows `s:` and can be taken back. `listings.view_count` still holds them, the owner decides. Live since 2027-01-02 04:09 UTC.
+- F71: an account whose email was never confirmed lets go of its student ID when the person comes back another way. 14 held one on the live site. Google under the same address now confirms an account. One new migration (`7bc9f170536b`) for the three who did that before. And a poster about it in Admin, Facebook posts. **Not live yet.**
 - Backup from just before steps 1 to 3: `2027-01-02-before-admin-steps`, on the server and on the owner's computer.
 
 ## Next steps

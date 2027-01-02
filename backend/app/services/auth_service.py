@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import BackgroundTasks, status
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
-from sqlalchemy import literal, select
+from sqlalchemy import exists, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, ErrorCode, days_left
@@ -18,7 +18,9 @@ from app.core.security import (
     hash_token,
     verify_password,
 )
+from app.models.listing import Listing
 from app.models.reference import Department, Hall
+from app.models.shop import Shop
 from app.models.token import AuthToken, AuthTokenPurpose, RefreshToken
 from app.models.user import AuthProvider, User, UserRole
 from app.schemas.auth import CompleteProfileRequest, LoginRequest, SignupRequest
@@ -88,29 +90,40 @@ def apply_admin_bootstrap(user: User) -> None:
         user.role = UserRole.admin
 
 
+async def _claim_numbers(
+    db: AsyncSession, student_id: str, registration_no: str, claimant: User | None = None
+) -> None:
+    """One account for each student. But one that nobody ever got into, because its email was not confirmed, lets go of
+    its numbers: people mistype an address or get no code, come back with Google, and would be locked out by themselves.
+    Whoever confirms that email later is asked for the details again."""
+    for column, number, code, name in (
+        (User.student_id, student_id, ErrorCode.STUDENT_ID_TAKEN, "student ID"),
+        (User.registration_no, registration_no, ErrorCode.REGISTRATION_NO_TAKEN, "registration number"),
+    ):
+        holder = await db.scalar(select(User).where(column == number).with_for_update(of=User))
+        if holder is None or holder is claimant:
+            continue
+        used = select(
+            or_(
+                exists().where(RefreshToken.user_id == holder.id),
+                exists().where(Listing.seller_id == holder.id),
+                exists().where(Shop.owner_id == holder.id),
+            )
+        )
+        # One that the team closed keeps them as well, or a new account would be the way around it.
+        if holder.is_verified or not holder.is_active or await db.scalar(used):
+            raise AppError(status.HTTP_409_CONFLICT, code, f"An account with this {name} already exists")
+        holder.student_id = holder.registration_no = None
+        await db.flush()
+
+
 async def signup(db: AsyncSession, payload: SignupRequest, background_tasks: BackgroundTasks) -> User:
     if await _get_user_by_email(db, payload.email) is not None:
         raise AppError(
             status.HTTP_409_CONFLICT, ErrorCode.EMAIL_TAKEN, "An account with this email already exists"
         )
 
-    existing_student_id = await db.execute(select(User).where(User.student_id == payload.student_id))
-    if existing_student_id.scalar_one_or_none() is not None:
-        raise AppError(
-            status.HTTP_409_CONFLICT,
-            ErrorCode.STUDENT_ID_TAKEN,
-            "An account with this student ID already exists",
-        )
-
-    existing_reg_no = await db.execute(
-        select(User).where(User.registration_no == payload.registration_no)
-    )
-    if existing_reg_no.scalar_one_or_none() is not None:
-        raise AppError(
-            status.HTTP_409_CONFLICT,
-            ErrorCode.REGISTRATION_NO_TAKEN,
-            "An account with this registration number already exists",
-        )
+    await _claim_numbers(db, payload.student_id, payload.registration_no)
 
     if await db.get(Hall, payload.hall_id) is None:
         raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_HALL, "Invalid hall")
@@ -257,6 +270,10 @@ async def google_login(db: AsyncSession, credential: str) -> User:
             # Existing local/JU account signing in with Google for the first time — link it
             # rather than creating a duplicate account for the same email.
             user.google_id = google_id
+            if not user.is_verified:
+                # Google has just proved whose address it is. Whoever typed a password before had proved nothing.
+                user.is_verified = True
+                user.hashed_password = None
         else:
             user = User(
                 email=email,
@@ -289,25 +306,7 @@ async def google_login(db: AsyncSession, credential: str) -> User:
 
 
 async def complete_profile(db: AsyncSession, user: User, payload: CompleteProfileRequest) -> User:
-    existing_student_id = await db.execute(
-        select(User).where(User.student_id == payload.student_id, User.id != user.id)
-    )
-    if existing_student_id.scalar_one_or_none() is not None:
-        raise AppError(
-            status.HTTP_409_CONFLICT,
-            ErrorCode.STUDENT_ID_TAKEN,
-            "An account with this student ID already exists",
-        )
-
-    existing_reg_no = await db.execute(
-        select(User).where(User.registration_no == payload.registration_no, User.id != user.id)
-    )
-    if existing_reg_no.scalar_one_or_none() is not None:
-        raise AppError(
-            status.HTTP_409_CONFLICT,
-            ErrorCode.REGISTRATION_NO_TAKEN,
-            "An account with this registration number already exists",
-        )
+    await _claim_numbers(db, payload.student_id, payload.registration_no, user)
 
     if await db.get(Hall, payload.hall_id) is None:
         raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_HALL, "Invalid hall")

@@ -766,6 +766,17 @@
       "verification": "npm run test -- tests/test_visits.py && npm run e2e -- F58 F70",
       "state": "passing",
       "evidence": "evidence/F70.log"
+    },
+    {
+      "id": "F71",
+      "requirements": [
+        "FR-1",
+        "FR-2"
+      ],
+      "behavior": "An account whose email was never confirmed does not keep a student ID from the person who signs in another way",
+      "verification": "npm run test -- tests/test_student_id.py tests/test_auth.py",
+      "state": "passing",
+      "evidence": "evidence/F71.log"
     }
   ]
 }

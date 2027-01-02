@@ -5,6 +5,26 @@ const ripples = (c) => `<g stroke="${c}" stroke-width="6" stroke-linecap="round"
 
 export default [
   {
+    key: "id-fixed", group: "app", pill: "সমস্যার সমাধান", one: "আইডি আটকে ছিল?", two: "এখন ঠিক হয়েছে।",
+    scene: panel(70, 490, 940, 190, `<div style="display:flex;align-items:center;gap:28px;padding:40px 38px">${icon("circle-x", 92, "#B93A0E", 1.900)}<div style="padding-top:6px"><div style="font-size:32px;font-weight:650;color:#4B5B55">আগে দেখাতো</div><div style="font-size:40px;font-weight:750">এই আইডিতে অ্যাকাউন্ট আছে</div></div></div>`, "transform:rotate(-1.200deg);opacity:.93") +
+      at(492, 690, icon("arrow-down", 96, "#FFD21F", 2.600)) +
+      panel(70, 796, 940, 260, `<div style="display:flex;align-items:center;gap:30px;padding:46px 38px">${icon("circle-check", 124, "#0A6B43", 1.800)}<div style="padding-top:6px"><div style="font-size:32px;font-weight:650;color:#4B5B55">এখন</div><div style="font-size:52px;font-weight:800;line-height:1.15;color:#0A6B43">স্টুডেন্ট আইডি দিন,<br>হয়ে যাবে!</div></div></div>`, "transform:rotate(1deg)") +
+      strip("একজন আমাদের জানিয়েছেন, তাই সবার জন্য ঠিক হলো"),
+    caption: `"এই শিক্ষার্থী আইডিতে ইতিমধ্যে একটি অ্যাকাউন্ট আছে।"
+অথচ আইডিটা তো আপনারই! 😤
+
+কেন এমন হচ্ছিল?
+অনেকে আগে ইমেইল দিয়ে সাইন আপ শুরু করেছিলেন, কিন্তু কোডটা আর দেওয়া হয়নি। পরে Google দিয়ে ঢুকেছেন। তখন ওই অসম্পূর্ণ প্রথম অ্যাকাউন্টটাই আইডি আটকে রাখতো। ভুলটা আমাদের ছিল, আপনার না। 🙏
+
+এখন ঠিক হয়ে গেছে:
+1️⃣ যে অ্যাকাউন্টে আছেন, সেটাতেই থাকুন
+2️⃣ "বিক্রি করুন" চেপে জাবির তথ্য দিন
+3️⃣ দোকান খুলুন, প্রোডাক্ট তুলুন
+
+অ্যাপ আপডেট করতে হবে না। যিনি আমাদের সমস্যাটা জানিয়েছেন, তাঁকে অনেক ধন্যবাদ। 💚`,
+    ask: "আর কোথাও আটকে গেছেন? স্ক্রিনশটসহ কমেন্টে বা ইনবক্সে জানান, আমরা ঠিক করে দেবো 👇",
+  },
+  {
     key: "under-100", group: "collection", pill: "ছোট বাজেট, বড় মজা", one: "১০০ টাকায়", two: "কী কী হয়?",
     scene: line(550, [{ what: "bangles", name: "চুড়ি", price: "৳৭০" }, { what: "socks", name: "মোজা", price: "৳১০০" }, { what: "coinGold", name: "পুরোনো কয়েন", price: "৳১০০" }]) + strip("ফুচকা আর রিকশা ভাড়া বাদে আরও অনেক কিছু"),
     caption: `পকেটে একটা ১০০ টাকার নোট। ক্যাম্পাসে কী করা যায়? 💸
