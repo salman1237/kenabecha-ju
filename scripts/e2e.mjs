@@ -1771,6 +1771,37 @@ if (world) {
       await forgetLogins(CHECK);
     }
   }, { id: "F67" });
+
+  await step("staff add Cosmetics with its own drawing, and people who read Bangla see Bangla names for it and its parts", async () => {
+    const find = async (name) => (await call("GET", "/categories")).find((c) => c.name === name);
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const reader = await openAs(CHECK, null, { width: 1440, locale: "bn" });
+    try {
+      await page.go(`${CHECK.web}/admin/categories`);
+      const add = "[...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === 'Add a category')";
+      await page.until(`!!${add}`, "the page");
+      await page.evaluate(`${add}.click()`);
+      await page.type("#category-name", "Cosmetics");
+      // The box stays the last one.
+      await page.evaluate("[...document.querySelectorAll('[role=dialog] button[aria-pressed]')].at(-2).click()");
+      await page.evaluate("document.querySelector('[role=dialog] button[type=submit]').click()");
+      await page.until("!!document.querySelector('main button[aria-label=\"Delete Cosmetics\"]')", "the new category");
+      const made = await find("Cosmetics");
+      same("the emoji for the phone app", made.icon, "💄");
+      await call("POST", "/admin/categories", { token: admin, body: { name: "Hair Care", parent_id: made.id } });
+
+      await reader.go(`${CHECK.web}/listings?category=cosmetics`);
+      await reader.until("document.querySelector('aside').innerText.includes('কসমেটিকস') && document.querySelector('aside').innerText.includes('চুলের যত্ন')", "the Bangla names");
+      const drawing = (name) => `[...document.querySelectorAll('aside button')].find((b) => b.innerText.includes(${JSON.stringify(name)})).querySelector('svg').innerHTML`;
+      same("a drawing that is not the box", await reader.evaluate(`${drawing("কসমেটিকস")} !== ${drawing("অন্যান্য")}`), true);
+      same("problems in the browser", [...page.problems(), ...reader.problems()].filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      await reader.close();
+      const made = await find("Cosmetics");
+      for (const c of [...(made?.children ?? []), ...(made ? [made] : [])]) await call("DELETE", `/admin/categories/${c.id}`, { token: admin });
+    }
+  }, { id: "F68" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

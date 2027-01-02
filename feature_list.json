@@ -735,6 +735,17 @@
       "verification": "npm run test -- tests/test_second_step.py && npm run e2e -- F67",
       "state": "passing",
       "evidence": "evidence/F67.log"
+    },
+    {
+      "id": "F68",
+      "requirements": [
+        "FR-7",
+        "FR-19"
+      ],
+      "behavior": "Cosmetics and its subcategories, and the other categories that staff added, have a Bangla name; Cosmetics has its own drawing, which staff can choose",
+      "verification": "npm run e2e -- F68",
+      "state": "passing",
+      "evidence": "evidence/F68.log"
     }
   ]
 }

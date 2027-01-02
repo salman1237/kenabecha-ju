@@ -1,0 +1,12 @@
+$ npm run e2e -- F68
+2027-01-02T02:23:56.198Z  commit b78f5e8 + uncommitted changes
+
+(node:2690128) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/campus365flutter/projects/kenabecha-ju/frontend/lib/rope.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/campus365flutter/projects/kenabecha-ju/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+building and starting the production images...
+      started in 79.5 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+ok    F68 staff add Cosmetics with its own drawing, and people who read Bangla see Bangla names for it and its parts  3.3 s
+      87.3 s in all

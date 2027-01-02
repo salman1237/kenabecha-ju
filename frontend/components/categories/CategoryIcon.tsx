@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Ten drawings of our own, instead of emoji that look different on every device. */
+/** Eleven drawings of our own, instead of emoji that look different on every device. */
 const DRAWINGS = {
   books: (
     <>
@@ -77,6 +77,17 @@ const DRAWINGS = {
       <path d="M32 54l-12-6v12zM32 54l12-6v12z" fill="#C2185B" />
     </>
   ),
+  cosmetics: (
+    <>
+      <path d="M14 26V13l10-6v19z" fill="#FF8F6B" />
+      <path d="M12 26h14v10H12z" fill="#FFD21F" />
+      <path d="M8 36h22v21H8z" fill="#C2185B" />
+      <path d="M37 38h19v15a4 4 0 0 1-4 4H41a4 4 0 0 1-4-4z" fill="#F7BBD0" />
+      <path d="M35 29h23v9H35z" fill="#fff" />
+      <path d="M42 48h9" />
+      <path d="M46 9v10M41 14h10" data-open="" />
+    </>
+  ),
   other: (
     <>
       <path d="M8 22l24-10 24 10v26L32 58 8 48z" fill="#F2C879" />
@@ -98,6 +109,7 @@ export const CATEGORY_EMOJI: Record<CategoryDrawing, string[]> = {
   services: ["🛠", "🔧", "🖨", "✂", "📸"],
   jewellery: ["💎", "💍", "📿"],
   toys: ["🧸", "🎲", "🧩", "🎮", "🪀"],
+  cosmetics: ["💄", "🧴", "💅", "🧼"],
   other: ["📦"],
 };
 

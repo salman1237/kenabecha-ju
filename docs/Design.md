@@ -51,7 +51,7 @@ Styles are classes: `t-display`, `t-h1` to `t-h4`, `t-lead`, `t-num`.
 - Corners: 8 labels, 14 buttons and fields, 18 photos, 22 panels, round chips. Shadows only under things that float.
 - Every control is at least 44 px, normally 50.
 - Phones have a bar at the bottom: Home, Browse, Sell, Inbox, Account. Account opens a menu with everything a person can reach, language and dark mode included. The desktop dashboard and admin have a rail on the left that never disappears.
-- Icons are Lucide with a stroke of 1.9 (1.6 from 28 px up). Categories have ten drawings of their own. No emoji.
+- Icons are Lucide with a stroke of 1.9 (1.6 from 28 px up). Categories have eleven drawings of their own. No emoji.
 
 ## Parts
 

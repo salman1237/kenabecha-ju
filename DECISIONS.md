@@ -4,6 +4,7 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2027-01-02 | Cosmetics was made in the admin panel, not by a migration. Its Bangla names and its drawing are in the code | The panel works at once and writes the record. Names and drawings are the two things it cannot hold |
 | 2027-01-01 | The second step guards the admin panel, not the login | The installed phone app does not know such a step, and a login that asks for one would lock admins out of it. What needs guarding is the panel |
 | 2027-01-01 | Our own QR code (`core/qr.py`, one size) and TOTP with the standard library | One package less for 90 lines. Compared with the library segno and the examples of RFC 6238 |
 | 2027-01-01 | The secret of the second step is locked with a key from `JWT_SECRET_KEY` | A copy of the database opens nothing. The price: a new `JWT_SECRET_KEY` makes phone codes useless. Spare codes still work, and another admin can reset it |
