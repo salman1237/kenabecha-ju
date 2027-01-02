@@ -46,7 +46,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F64 to F67: step 3 of the richer admin panel. Settings without a deploy, marks that only mark, more groups and reminders for notifications (off at first), and a second step for staff. Three new migrations (`6e4d9d335a86`, `91455259c07d`, `d8ab225d19b7`). Live since 2027-01-01 23:02 UTC.
 - F68: Cosmetics has its own drawing, and the categories that staff added (Cosmetics with 11 parts, Hair Accessories, Perfume, Digital Products, Earrings & Earcuffs) have a Bangla name. The categories themselves were made in the admin panel on 2027-01-02, so only the live database has them. No migration. Live since 2027-01-02 02:38 UTC.
 - F69: Admin, Facebook posts. 52 posters with captions, one for each day, to share, save and tick off from a phone. Drawn by `marketing/posters/`. No migration. Live since 2027-01-02 03:31 UTC.
-- F70: all visitors since the first day, in 30 and 7 days, and today, on the Overview. Views by our own server no longer count: they were 1,580 of 2,420. One new migration (`5e7e02dc24b6`), which marks those rows `s:` and can be taken back. `listings.view_count` still holds them, the owner decides. **Not live yet.**
+- F70: all visitors since the first day, in 30 and 7 days, and today, on the Overview. Views by our own server no longer count: they were 1,580 of 2,420. One new migration (`5e7e02dc24b6`), which marks those rows `s:` and can be taken back. `listings.view_count` still holds them, the owner decides. Live since 2027-01-02 04:09 UTC.
 - Backup from just before steps 1 to 3: `2027-01-02-before-admin-steps`, on the server and on the owner's computer.
 
 ## Next steps
