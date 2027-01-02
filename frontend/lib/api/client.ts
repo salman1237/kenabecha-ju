@@ -111,3 +111,11 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
+
+/** A picture of this website as a file, to hand to another app. Not from the API, so it needs no login. */
+export async function readPicture(path: string, name: string, signal: AbortSignal): Promise<File> {
+  const res = await fetch(path, { signal });
+  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  const blob = await res.blob();
+  return new File([blob], name, { type: blob.type });
+}

@@ -301,6 +301,10 @@ DepartmentOut.id uuid required
 DepartmentOut.name string required
 DeviceTokenIn.fcm_token string required
 DeviceTokenIn.platform string
+FacebookPostDone.at date-time required
+FacebookPostDone.key string required
+FacebookPostIn.done boolean required
+FacebookPostsOut.done list of FacebookPostDone required
 ForgotPasswordRequest.email email required
 FulfillmentType = both
 FulfillmentType = delivery
@@ -333,6 +337,8 @@ GET /admin/categories answers 200 list of AdminCategoryOut
 GET /admin/dashboard
 GET /admin/dashboard ?days integer
 GET /admin/dashboard answers 200 DashboardOut
+GET /admin/facebook-posts
+GET /admin/facebook-posts answers 200 FacebookPostsOut
 GET /admin/health
 GET /admin/health answers 200 HealthOut
 GET /admin/listings
@@ -1011,6 +1017,9 @@ PUT /admin/assistant takes AssistantSettingsIn
 PUT /admin/broadcasts/{broadcast_id}
 PUT /admin/broadcasts/{broadcast_id} answers 200 BroadcastOut
 PUT /admin/broadcasts/{broadcast_id} takes BroadcastIn
+PUT /admin/facebook-posts/{key}
+PUT /admin/facebook-posts/{key} answers 200 FacebookPostsOut
+PUT /admin/facebook-posts/{key} takes FacebookPostIn
 PUT /admin/navigation/controls
 PUT /admin/navigation/controls answers 200 object
 PUT /admin/navigation/controls takes NavbarControlsIn

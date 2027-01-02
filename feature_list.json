@@ -746,6 +746,16 @@
       "verification": "npm run e2e -- F68",
       "state": "passing",
       "evidence": "evidence/F68.log"
+    },
+    {
+      "id": "F69",
+      "requirements": [
+        "FR-26"
+      ],
+      "behavior": "An admin finds a poster with its caption for every day, shares or saves the picture as it is, copies the caption with one press, and ticks off what was posted, on a phone as well",
+      "verification": "npm run test -- tests/test_facebook_posts.py && npm run e2e -- F69",
+      "state": "passing",
+      "evidence": "evidence/F69.log"
     }
   ]
 }

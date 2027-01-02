@@ -3,6 +3,7 @@
 //   npm run e2e
 //   npm run e2e -- F18       only the step of one feature
 //   npm run e2e -- --keep    leaves the site running on http://localhost:3130 to look at it
+import { readFileSync, statSync } from "node:fs";
 import { createHmac } from "node:crypto";
 import { pickForRope } from "../frontend/lib/rope.ts";
 import { ANDROID } from "./lib/browser.mjs";
@@ -1802,6 +1803,50 @@ if (world) {
       for (const c of [...(made?.children ?? []), ...(made ? [made] : [])]) await call("DELETE", `/admin/categories/${c.id}`, { token: admin });
     }
   }, { id: "F68" });
+
+  await step("on a phone, an admin shares today's poster as it is, copies its caption, ticks it off, and the next one waits for tomorrow", async () => {
+    const posts = JSON.parse(readFileSync("frontend/content/facebook-posts.json", "utf8"));
+    const sizeOf = (key) => { const file = readFileSync(`frontend/public/facebook/${key}.png`); return [file.readUInt32BE(16), file.readUInt32BE(20)]; };
+    same("posters that are not 2160 x 2700", posts.filter((p) => String(sizeOf(p.key)) !== "2160,2700").map((p) => p.key), []);
+    same("posters without a full caption", posts.filter((p) => !p.caption.includes("https://kenabechaju.com/app") || p.caption.length < 200).map((p) => p.key), []);
+    const daily = posts.filter((p) => !p.day && !p.when);
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    const button = (name) => `[...document.querySelectorAll("main button")].find((b) => b.innerText.trim() === ${JSON.stringify(name)})`;
+    const title = () => page.evaluate("document.querySelector('section[aria-labelledby=facebook-today] img').alt");
+    try {
+      // This Chrome has no share sheet and no clipboard: what the page hands to them is kept.
+      const watch = `navigator.canShare = () => true; navigator.share = async ({ files: [f] }) => { window.shared = [f.name, f.type, f.size]; }; Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copied = text; } } });`;
+      await page.go(`${CHECK.web}/admin`);
+      await page.evaluate(watch);
+      // Inside the site, so that the two stay.
+      await page.evaluate("(() => { const a = document.querySelector('a[href=\"/admin/facebook\"]'); a.click(); })()");
+      await page.until(`!!${button("Share photo")}`, "the picture to be ready to share");
+      const first = await title();
+      const post = posts.find((p) => `Poster: ${p.title}` === first);
+      await page.evaluate(`${button("Share photo")}.click()`);
+      await page.until("!!window.shared", "the picture to be shared");
+      same("the file itself", await page.evaluate("window.shared"), [`kenabecha-${post.key}.png`, "image/png", statSync(`frontend/public/facebook/${post.key}.png`).size]);
+      await page.evaluate(`${button("Copy caption")}.click()`);
+      await page.until("!!window.copied", "the caption to be copied");
+      same("the whole caption", await page.evaluate("window.copied"), post.caption);
+
+      await page.evaluate(`${button("Mark as done")}.click()`);
+      await page.until(`document.body.innerText.includes("Posted today") && !!${button("Not posted yet")}`, "it to be ticked off");
+      await page.go(`${CHECK.web}/admin/facebook`);
+      await page.until("document.body.innerText.includes('Posted today')", "the same after coming back");
+      same("still today's", await title(), first);
+      const following = daily.find((p) => p.key !== post.key);
+      await page.until(`document.body.innerText.includes(${JSON.stringify(`For tomorrow: ${following.title}`)})`, "the one for tomorrow");
+      await page.evaluate("[...document.querySelectorAll('main button[aria-pressed]')].at(-1).click()");
+      await page.until("document.querySelectorAll('main section ul li').length === 1", "the list of what is posted");
+      await page.evaluate("document.querySelector('main section ul li button').click()");
+      await page.until(`!!document.querySelector('[role=dialog] a[download="kenabecha-${post.key}.png"]')`, "the poster from the list");
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+      for (const { key } of (await call("GET", "/admin/facebook-posts", { token: admin })).done) await call("PUT", `/admin/facebook-posts/${key}`, { token: admin, body: { done: false } });
+    }
+  }, { id: "F69" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

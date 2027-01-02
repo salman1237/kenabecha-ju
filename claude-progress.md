@@ -45,6 +45,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 - F59 to F63: step 2 of the richer admin panel. Removing with a reason and giving back, reviews, limits and closing for some days, reports as cases with the past of the person, and the health of the site with alerts. Three new migrations (`a00a37a08d2d`, `a1c876231d63`, `bf38fafaf65c`) and a read-only folder of backups for the backend in `docker-compose.prod.yml`. Live since 2027-01-01 23:02 UTC.
 - F64 to F67: step 3 of the richer admin panel. Settings without a deploy, marks that only mark, more groups and reminders for notifications (off at first), and a second step for staff. Three new migrations (`6e4d9d335a86`, `91455259c07d`, `d8ab225d19b7`). Live since 2027-01-01 23:02 UTC.
 - F68: Cosmetics has its own drawing, and the categories that staff added (Cosmetics with 11 parts, Hair Accessories, Perfume, Digital Products, Earrings & Earcuffs) have a Bangla name. The categories themselves were made in the admin panel on 2027-01-02, so only the live database has them. No migration. Live since 2027-01-02 02:38 UTC.
+- F69: Admin, Facebook posts. 52 posters with captions, one for each day, to share, save and tick off from a phone. Drawn by `marketing/posters/`. No migration. **Not live yet.**
 - Backup from just before steps 1 to 3: `2027-01-02-before-admin-steps`, on the server and on the owner's computer.
 
 ## Next steps
@@ -61,6 +62,7 @@ Read at the start of a session, update at the end. Write only what you verified.
 
 ## Not verified
 
+- F69 on a real phone: the share sheet with "Save Image" on an iPhone, and what Android offers there.
 - Steps 1 to 3 of the admin panel: on a real phone, and the alerts and reminders as a push. On the live site every new page was opened and read, no button was pressed (remove, limit, hide, a changed setting). The QR code of the second step was not scanned by a real phone.
 - If every admin loses phone and spare codes at once, only the database helps (`second_on_at` of one of them to null).
 - F53 in a browser on a real phone. F54 was tried on the live site with 118 items and 142 people: search, status and role filter, order by price. Not the CSV there.

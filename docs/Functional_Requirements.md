@@ -29,6 +29,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 | FR-23 | The phone app uses the same API, with tokens instead of cookies |
 | FR-24 | Listings, shops and posts are found by search engines and look right when shared |
 | FR-25 | Every page follows the redesign in `docs/Design.md` |
+| FR-26 | Posters with captions for the Facebook page, ready to post from a phone, one for each day |
 
 ## Acceptance details
 
@@ -76,6 +77,7 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-23, old apps:** in Admin, Navigation, "Phone app", an admin names the oldest version that still works. An older app shows only the way to the new one. Empty means that every version works. It asks first, because it locks people out. The app reads it from `site_info` in `GET /navigation`.
 - **FR-23, links:** on Android, a link to an item, shop, post, profile, chat, notification or dashboard page opens in the phone app when it is installed. The home page and the admin pages stay in the browser. Android reads `/.well-known/assetlinks.json` for it, without a redirect.
 - **FR-23, finding the app:** the home page has a section for it (Admin, Landing page moves, words or hides it), with a code to scan on wide screens. The footer has a badge. On Android a bar offers to open the page in the app, or the store where the app is missing. Not on login pages, forms, the inbox, the dashboard or admin pages. `/app` is the short address of the store page.
+- **FR-26:** Admin, Facebook posts shows one poster for today: the next of the daily ones, or one for a certain day from that day on for three days. The picture is the file itself, 2160 x 2700, also when it is shared, saved, or held with a finger. What an admin ticks off is ticked off for all admins, is in the audit log, and can be taken back. The site posts nothing by itself. Posters and captions come from `marketing/posters/` (`node marketing/posters/draw.mjs`), captions are in Bangla only.
 - **FR-21:** `frontend/messages/en.ts` and `frontend/messages/bn.ts` have the same keys, enforced by the compiler.
 
 ## Not part of the product

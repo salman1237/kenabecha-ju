@@ -1,7 +1,7 @@
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_admin, get_current_staff
@@ -31,6 +31,8 @@ from app.schemas.admin import (
     BulkCategoryIn,
     BulkTopIn,
     DashboardOut,
+    FacebookPostIn,
+    FacebookPostsOut,
     CloseIn,
     HealthOut,
     LimitIn,
@@ -57,6 +59,7 @@ from app.services import (
     admin_service,
     announcement_service,
     assistant_settings_service,
+    facebook_post_service,
     audit_service,
     health_service,
     mark_service,
@@ -699,6 +702,25 @@ async def bulk_delete_posts(
     actor: User = Depends(get_current_staff),
 ) -> BulkResultOut:
     return BulkResultOut.model_validate(await admin_service.bulk_delete_posts(db, payload.ids, actor=actor))
+
+
+# --- posters for the Facebook page -------------------------------------------
+
+
+@router.get("/facebook-posts", response_model=FacebookPostsOut, dependencies=[Depends(get_current_admin)])
+async def get_facebook_posts(db: AsyncSession = Depends(get_db)) -> FacebookPostsOut:
+    return FacebookPostsOut(done=await facebook_post_service.done(db))
+
+
+@router.put("/facebook-posts/{key}", response_model=FacebookPostsOut)
+async def tick_facebook_post(
+    payload: FacebookPostIn,
+    key: str = Path(pattern=r"^[a-z0-9-]{1,40}$"),
+    db: AsyncSession = Depends(get_db),
+    actor: User = Depends(get_current_admin),
+) -> FacebookPostsOut:
+    await facebook_post_service.tick(db, key, payload.done, actor=actor)
+    return FacebookPostsOut(done=await facebook_post_service.done(db))
 
 
 # --- announcement ------------------------------------------------------------

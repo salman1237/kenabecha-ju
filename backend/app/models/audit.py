@@ -63,6 +63,8 @@ class AuditAction:
     NAV_LINKS_REORDERED = "nav_link.reordered"
     NAVBAR_CONTROLS_CHANGED = "navbar_controls.changed"
     SETTING_CHANGED = "setting.changed"
+    FACEBOOK_POST_DONE = "facebook_post.done"
+    FACEBOOK_POST_UNDONE = "facebook_post.undone"
     ANNOUNCEMENT_CHANGED = "announcement.changed"
     SITE_INFO_CHANGED = "site_info.changed"
     ASSISTANT_SETTINGS_CHANGED = "assistant.settings_changed"

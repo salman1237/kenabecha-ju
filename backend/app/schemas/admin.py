@@ -235,6 +235,19 @@ class SettingIn(BaseModel):
     value: StrictBool | StrictInt | StrictStr
 
 
+class FacebookPostDone(BaseModel):
+    key: str
+    at: datetime
+
+
+class FacebookPostsOut(BaseModel):
+    done: list[FacebookPostDone]
+
+
+class FacebookPostIn(BaseModel):
+    done: bool
+
+
 class LatestOut(BaseModel):
     kind: Literal["signup", "listing", "shop", "post", "report", "review"]
     at: datetime

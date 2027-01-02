@@ -4,6 +4,8 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2027-01-02 | The posters for the Facebook page are files of the website, drawn by `marketing/posters/`. The database only knows which ones were posted | They reach the phone without a copy in between, so nothing makes them worse, and they can be drawn again. The price: a new poster needs a deploy. Their names are public, as the posters are |
+| 2027-01-02 | Sharing hands over the picture alone, loaded before the press | Some phones hide "Save Image" when words come with it, and a phone only opens its share sheet right after a press |
 | 2027-01-02 | Cosmetics was made in the admin panel, not by a migration. Its Bangla names and its drawing are in the code | The panel works at once and writes the record. Names and drawings are the two things it cannot hold |
 | 2027-01-01 | The second step guards the admin panel, not the login | The installed phone app does not know such a step, and a login that asks for one would lock admins out of it. What needs guarding is the panel |
 | 2027-01-01 | Our own QR code (`core/qr.py`, one size) and TOTP with the standard library | One package less for 90 lines. Compared with the library segno and the examples of RFC 6238 |

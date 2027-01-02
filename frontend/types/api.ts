@@ -436,6 +436,11 @@ export interface AdminHealth {
   push_ready: boolean;
 }
 
+/** What was posted on the Facebook page. */
+export interface FacebookPostsDone {
+  done: { key: string; at: string }[];
+}
+
 export interface AdminSetting {
   key: string;
   value: number | boolean | string;

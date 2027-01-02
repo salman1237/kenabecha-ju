@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api/client";
 import type {
   AdminSetting,
   AdminSettings,
+  FacebookPostsDone,
   AdminHealth,
   Listing,
   Mark,
@@ -57,6 +58,14 @@ export function hideReview(reviewId: string, why: Removal) {
 
 export function showReview(reviewId: string) {
   return apiFetch<AdminReview>(`/admin/reviews/${reviewId}/show`, { method: "POST" });
+}
+
+export function getFacebookPosts() {
+  return apiFetch<FacebookPostsDone>("/admin/facebook-posts");
+}
+
+export function tickFacebookPost(key: string, done: boolean) {
+  return apiFetch<FacebookPostsDone>(`/admin/facebook-posts/${key}`, { method: "PUT", body: JSON.stringify({ done }) });
 }
 
 export function getAdminSettings() {
