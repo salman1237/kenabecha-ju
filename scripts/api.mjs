@@ -16,8 +16,17 @@ const { ok, text } = await run(
 if (!ok) stop(`the backend does not start\n${text.trim()}`, "a module cannot be imported", "read the last lines above");
 
 const now = text.trim().split("\n");
+/** A field that the app sends and no longer has to: what it sent until now still works. Never for anything we answer. */
+function loosened(line) {
+  const [, schema, field, type] = line.match(/^(\w+)\.(\w+) (.+) required$/) ?? [];
+  if (!schema) return false;
+  const uses = now.filter((other) => !other.startsWith(`${schema}.`) && new RegExp(`\\b${schema}\\b`).test(other));
+  if (!uses.length || !uses.every((other) => other.endsWith(` takes ${schema}`))) return false;
+  const types = [type, [...type.split(" or "), "null"].sort().join(" or ")];
+  return types.some((t) => now.includes(`${schema}.${field} ${t}`));
+}
 const before = existsSync(FILE) ? readFileSync(FILE, "utf8").trim().split("\n") : [];
-const gone = before.filter((line) => !now.includes(line));
+const gone = before.filter((line) => !now.includes(line) && !loosened(line));
 const added = now.filter((line) => !before.includes(line));
 if (gone.length && !process.argv.includes("--breaking"))
   stop(`the API lost or changed ${gone.length} lines\n${gone.map((line) => `  - ${line}`).join("\n")}`, "phone apps already installed still use them", "keep the old field or endpoint next to the new one. If the owner agrees to break it: npm run api -- --breaking");

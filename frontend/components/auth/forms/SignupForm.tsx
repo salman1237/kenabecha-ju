@@ -9,6 +9,7 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { Agree } from "@/components/auth/Agree";
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { GoogleSignIn } from "@/components/auth/GoogleSignInButton";
+import { JuEmailCard } from "@/components/auth/JuEmailCard";
 import { JuFields, PhoneField } from "@/components/auth/JuFields";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
@@ -22,16 +23,10 @@ import { useFieldError } from "@/hooks/useFieldError";
 import { signup } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { translateApiError } from "@/lib/i18n/errors";
-import { markTaken } from "@/lib/juErrors";
+import { markRefused } from "@/lib/juErrors";
 import { withNext } from "@/lib/next";
 import { cn } from "@/lib/utils";
-import { type SignupFormValues, signupSchema } from "@/lib/validation/auth";
-
-const FIELDS: (keyof SignupFormValues)[][] = [
-  ["full_name", "email", "password"],
-  ["student_id", "registration_no", "department_id", "session", "hall_id"],
-  ["phone"],
-];
+import { filledIn, isJuEmail, juSignupSchema, type SignupFormValues, signupSchema } from "@/lib/validation/auth";
 
 export function SignupForm({ next }: { next: string }) {
   const router = useRouter();
@@ -41,12 +36,12 @@ export function SignupForm({ next }: { next: string }) {
   const [refused, setRefused] = useState<React.ReactNode>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const form = useForm<SignupFormValues>({
-    resolver: zodResolver(signupSchema),
+    resolver: (values, context, options) =>
+      zodResolver(isJuEmail(values.email) ? juSignupSchema : signupSchema)(values, context, options),
     defaultValues: {
       full_name: "",
       email: "",
       password: "",
-      student_id: "",
       registration_no: "",
       department_id: "",
       session: "",
@@ -61,7 +56,9 @@ export function SignupForm({ next }: { next: string }) {
     control,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = form;
-  const password = useWatch({ control, name: "password" });
+  const [password, email] = useWatch({ control, name: ["password", "email"] });
+  // Their email says who they are. Buyers call sellers, so the phone number is asked from everybody.
+  const known = isJuEmail(email);
 
   // A new step starts at its heading, also for somebody who hears the page.
   const shown = useRef(step);
@@ -71,27 +68,27 @@ export function SignupForm({ next }: { next: string }) {
     heading.current?.focus();
   }, [step]);
 
-  const create = async (values: SignupFormValues) => {
+  const create = async ({ email, password, full_name, phone, ...ju }: SignupFormValues) => {
     setRefused(null);
     try {
-      const user = await signup(values);
+      const user = await signup({ email, password, full_name, phone, ...(known ? {} : filledIn(ju)) });
       router.push(withNext(`/verify-email?email=${encodeURIComponent(user.email)}`, next));
     } catch (error) {
       if (error instanceof ApiError && error.code === "email_taken") setStep(0);
-      else if (markTaken(error, setError)) return setStep(1);
+      else if (markRefused(error, setError)) return;
       setRefused(translateApiError(error, t));
     }
   };
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (step === FIELDS.length - 1) return form.handleSubmit(create)();
-    if (await trigger(FIELDS[step], { shouldFocus: true })) {
+    if (step === 1) return form.handleSubmit(create)();
+    if (await trigger(["full_name", "email", "password"], { shouldFocus: true })) {
       setRefused(null);
-      setStep(step + 1);
+      setStep(1);
     }
   };
-  const busy = isSubmitting || (isSubmitSuccessful && !refused && step === FIELDS.length - 1 && !Object.keys(errors).length);
+  const busy = isSubmitting || (isSubmitSuccessful && !refused && step === 1 && !Object.keys(errors).length);
 
   const head = (title: string, body?: string) => (
     <>
@@ -104,17 +101,19 @@ export function SignupForm({ next }: { next: string }) {
 
   return (
     <FormProvider {...form}>
-      <Steps name={t.auth.steps} current={step} labels={[t.auth.stepAccount, t.auth.stepJu, t.auth.stepPhone]} />
+      <Steps name={t.auth.steps} current={step} labels={[t.auth.stepAccount, known ? t.auth.stepPhone : t.auth.stepJu]} />
       {step === 0 && (
         <>
           {head(t.auth.signupTitle)}
-          <div className="mt-6">
-            <GoogleSignIn next={next} onError={setRefused} divider={t.auth.orEmail} hint={t.auth.googleHint} />
+          <div className="mt-6 grid gap-[18px]">
+            <JuEmailCard />
+            <div>
+              <GoogleSignIn next={next} onError={setRefused} divider={t.auth.orEmail} hint={t.auth.googleHint} />
+            </div>
           </div>
         </>
       )}
-      {step === 1 && head(t.auth.juTitle, t.auth.juBody)}
-      {step === 2 && head(t.auth.phoneTitle)}
+      {step === 1 && (known ? head(t.auth.phoneTitle, t.auth.juKnownBody) : head(t.auth.juTitle, t.auth.juBody))}
 
       <form noValidate onSubmit={onSubmit} className={cn("grid gap-[18px]", step > 0 && "mt-[26px]")}>
         <AuthAlert>{refused}</AuthAlert>
@@ -124,7 +123,7 @@ export function SignupForm({ next }: { next: string }) {
               <Input id="full_name" autoComplete="name" {...register("full_name")} />
             </FormField>
             <FormField label={t.auth.email} htmlFor="email" error={say(errors.email)}>
-              <Input id="email" type="email" autoComplete="email" placeholder="you@juniv.edu" {...register("email")} />
+              <Input id="email" type="email" autoComplete="email" placeholder="20231234567@juniv.edu" {...register("email")} />
             </FormField>
             <div className="grid gap-2.5">
               <FormField label={t.auth.password} htmlFor="password" error={say(errors.password)}>
@@ -134,21 +133,21 @@ export function SignupForm({ next }: { next: string }) {
             </div>
           </>
         )}
-        {step === 1 && <JuFields />}
-        {step === 2 && (
+        {step === 1 && (
           <>
+            {!known && <JuFields />}
             <PhoneField />
             <Agree />
           </>
         )}
         <div className="mt-2.5 flex gap-2.5">
           {step > 0 && (
-            <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => setStep(step - 1)}>
+            <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => setStep(0)}>
               {t.common.back}
             </Button>
           )}
           <Button type="submit" size="lg" className="flex-1" loading={busy} loadingText={t.auth.creating}>
-            {step < FIELDS.length - 1 ? t.common.next : t.auth.createAccount}
+            {step === 0 ? t.common.next : t.auth.createAccount}
           </Button>
         </div>
       </form>

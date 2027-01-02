@@ -96,8 +96,16 @@ async def test_details_mean_the_same_as_for_selling(client, db, admin):
             user.full_name = f"{field} {nothing!r}"
             setattr(user, field, nothing)
             await db.flush()
-            assert not user.profile_complete
-            assert user.full_name in await _names(client, stopped="confirmed")
+            # A registration number says the session, and nobody asks for a student ID any more.
+            complete = field in ("student_id", "session")
+            assert user.profile_complete is complete
+            assert user.full_name in await _names(client, stopped="details" if complete else "confirmed")
+            # A JU email says who somebody is, but not how to call them.
+            user.ju_verified = True
+            await db.flush()
+            complete = field not in ("phone", "department_id", "batch")
+            assert user.profile_complete is complete
+            assert user.full_name in await _names(client, stopped="details" if complete else "confirmed")
 
 
 async def test_who_lets_a_buyer_wait(client, db, admin):

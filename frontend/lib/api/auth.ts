@@ -1,25 +1,19 @@
 import { apiFetch } from "@/lib/api/client";
 import type { User } from "@/types/api";
 
-export interface SignupPayload {
+/** What the server does not get, it reads from the JU email or the registration number, or asks for. */
+export interface CompleteProfilePayload {
+  phone?: string;
+  registration_no?: string;
+  hall_id?: string;
+  department_id?: string;
+  session?: string;
+}
+
+export interface SignupPayload extends CompleteProfilePayload {
   email: string;
   password: string;
   full_name: string;
-  phone: string;
-  student_id: string;
-  registration_no: string;
-  hall_id: string;
-  department_id: string;
-  session: string;
-}
-
-export interface CompleteProfilePayload {
-  phone: string;
-  student_id: string;
-  registration_no: string;
-  hall_id: string;
-  department_id: string;
-  session: string;
 }
 
 export function signup(payload: SignupPayload) {

@@ -23,8 +23,8 @@ from app.models.reference import Department, Hall
 from app.models.shop import Shop
 from app.models.token import AuthToken, AuthTokenPurpose, RefreshToken
 from app.models.user import AuthProvider, User, UserRole
-from app.schemas.auth import CompleteProfileRequest, LoginRequest, SignupRequest
-from app.services import media_service
+from app.schemas.auth import CompleteProfileRequest, JUProfileFields, LoginRequest, SignupRequest
+from app.services import ju_service, media_service
 from app.services.email_service import send_email, send_otp_email
 from app.services.reference_service import compute_batch
 
@@ -91,7 +91,7 @@ def apply_admin_bootstrap(user: User) -> None:
 
 
 async def _claim_numbers(
-    db: AsyncSession, student_id: str, registration_no: str, claimant: User | None = None
+    db: AsyncSession, student_id: str | None, registration_no: str | None, claimant: User | None = None
 ) -> None:
     """One account for each student. But one that nobody ever got into, because its email was not confirmed, lets go of
     its numbers: people mistype an address or get no code, come back with Google, and would be locked out by themselves.
@@ -100,8 +100,8 @@ async def _claim_numbers(
         (User.student_id, student_id, ErrorCode.STUDENT_ID_TAKEN, "student ID"),
         (User.registration_no, registration_no, ErrorCode.REGISTRATION_NO_TAKEN, "registration number"),
     ):
-        holder = await db.scalar(select(User).where(column == number).with_for_update(of=User))
-        if holder is None or holder is claimant:
+        holder = number and await db.scalar(select(User).where(column == number).with_for_update(of=User))
+        if not holder or holder is claimant:
             continue
         used = select(
             or_(
@@ -117,31 +117,50 @@ async def _claim_numbers(
         await db.flush()
 
 
+async def _take_details(db: AsyncSession, payload: JUProfileFields, user: User) -> None:
+    """Puts what somebody typed about JU on their account, and reads the rest from their registration number."""
+    if not payload.registration_no and not user.ju_verified:
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, ErrorCode.REGISTRATION_NEEDED, "Give your registration number"
+        )
+    if not (payload.phone or user.phone):
+        raise AppError(status.HTTP_422_UNPROCESSABLE_ENTITY, ErrorCode.PHONE_NEEDED, "Give your phone number")
+    await _claim_numbers(db, payload.student_id, payload.registration_no, user)
+    # Somebody with a JU email is known without it.
+    if (payload.hall_id or not user.ju_verified) and (not payload.hall_id or await db.get(Hall, payload.hall_id) is None):
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_HALL, "Invalid hall")
+    number = payload.registration_no or user.registration_no or ""
+    said = await ju_service.department_of(db, number)
+    department_id = payload.department_id or user.department_id or (said and said.id)
+    if department_id is None or await db.get(Department, department_id) is None:
+        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_DEPARTMENT, "Invalid department")
+    session = payload.session or user.session or ju_service.session_of(number)
+    if session is None:
+        raise AppError(status.HTTP_422_UNPROCESSABLE_ENTITY, ErrorCode.SESSION_NEEDED, "Give your session")
+
+    user.department_id = department_id
+    user.session, user.batch = session, compute_batch(session)
+    for field in ("phone", "student_id", "registration_no", "hall_id"):
+        if (value := getattr(payload, field)) is not None:
+            setattr(user, field, value)
+
+
 async def signup(db: AsyncSession, payload: SignupRequest, background_tasks: BackgroundTasks) -> User:
     if await _get_user_by_email(db, payload.email) is not None:
         raise AppError(
             status.HTTP_409_CONFLICT, ErrorCode.EMAIL_TAKEN, "An account with this email already exists"
         )
 
-    await _claim_numbers(db, payload.student_id, payload.registration_no)
-
-    if await db.get(Hall, payload.hall_id) is None:
-        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_HALL, "Invalid hall")
-    if await db.get(Department, payload.department_id) is None:
-        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_DEPARTMENT, "Invalid department")
-
     user = User(
         email=payload.email,
         hashed_password=hash_password(payload.password),
         full_name=payload.full_name,
-        phone=payload.phone,
-        student_id=payload.student_id,
-        registration_no=payload.registration_no,
-        hall_id=payload.hall_id,
-        department_id=payload.department_id,
-        session=payload.session,
-        batch=compute_batch(payload.session),
     )
+    # With a JU email, or for somebody who only wants to buy, there is nothing more to type.
+    if payload.registration_no:
+        await _take_details(db, payload, user)
+    else:
+        user.phone = payload.phone
     apply_admin_bootstrap(user)
     db.add(user)
     await db.flush()
@@ -218,6 +237,7 @@ async def verify_email(
 
     token.used_at = datetime.now(UTC)
     user.is_verified = True
+    await ju_service.welcome(db, user)
     await db.commit()
     await db.refresh(user)
 
@@ -293,6 +313,7 @@ async def google_login(db: AsyncSession, credential: str) -> User:
     if not user.is_active:
         raise _closed(user)
 
+    await ju_service.welcome(db, user)
     # Google is the third way into an account, alongside signup and password
     # login, so the bootstrap has to run here too. It was missed the first
     # time, which left ADMIN_EMAILS silently ineffective for anyone signing in
@@ -306,21 +327,7 @@ async def google_login(db: AsyncSession, credential: str) -> User:
 
 
 async def complete_profile(db: AsyncSession, user: User, payload: CompleteProfileRequest) -> User:
-    await _claim_numbers(db, payload.student_id, payload.registration_no, user)
-
-    if await db.get(Hall, payload.hall_id) is None:
-        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_HALL, "Invalid hall")
-    if await db.get(Department, payload.department_id) is None:
-        raise AppError(status.HTTP_400_BAD_REQUEST, ErrorCode.UNKNOWN_DEPARTMENT, "Invalid department")
-
-    user.phone = payload.phone
-    user.student_id = payload.student_id
-    user.registration_no = payload.registration_no
-    user.hall_id = payload.hall_id
-    user.department_id = payload.department_id
-    user.session = payload.session
-    user.batch = compute_batch(payload.session)
-
+    await _take_details(db, payload, user)
     await db.commit()
     await db.refresh(user)
     return user

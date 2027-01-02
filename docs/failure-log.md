@@ -6,6 +6,8 @@ Layers: instructions, tools, environment, state, feedback.
 
 | Date | What failed | Layer | Fix |
 | --- | --- | --- | --- |
+| 2027-01-02 | The disk was full in the middle of `npm run e2e`: the build cache of the development site had grown to 10 GB | Environment | `docker compose rm -sfv frontend`, then `npm run up`: only the container and its cache go, the database stays |
+| 2027-01-02 | `npm run api` called a field that the app no longer has to send a loss, although old apps still work | Feedback | `scripts/api.mjs` lets a field that is only ever sent become optional with the same type; everything else is still refused |
 | 2027-01-02 | Somebody signed up with a university address, got no further, came back with Google, and could not sell: "an account with this student ID already exists" was their own first try. 14 such accounts held a student ID | Feedback | `backend/tests/test_student_id.py` plays the way back. Every test before it used accounts that were confirmed |
 | 2027-01-02 | Since September every page of a listing that the website built counted as a view, by somebody at the address of its container: 1,580 of 2,420 views. Nobody saw it, because the tests asked the API and never the website | Feedback | `npm run e2e -- F70` opens a listing in a browser and wants one person more, not two. `test_visits.py` asks as `node` |
 | 2027-01-01 | On a phone, "Most viewed listings" of the Overview was 240 px wider than the screen, and both checks said "no sideways scroll". They compared with `innerWidth`, which grows with a page that is too wide, because a phone zooms out | Feedback | `ui.mjs` and `e2e.mjs` compare with `clientWidth`. Red for the Overview before its repair, and all 42 pages are green after it |

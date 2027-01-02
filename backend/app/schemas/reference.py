@@ -18,6 +18,14 @@ class DepartmentOut(BaseModel):
     faculty: str
 
 
+class RegistrationOut(BaseModel):
+    """What a registration number says. Nothing of what it does not."""
+
+    session: str | None
+    batch: int | None
+    department_id: uuid.UUID | None
+
+
 class SessionOption(BaseModel):
     session: str
     batch: int

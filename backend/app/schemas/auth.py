@@ -10,17 +10,22 @@ PHONE_PATTERN = r"^(?:\+?880|0)1[3-9]\d{8}$"
 
 
 class JUProfileFields(BaseModel):
-    phone: str = Field(pattern=PHONE_PATTERN)
-    student_id: str = Field(min_length=1, max_length=30)
-    registration_no: str = Field(min_length=1, max_length=30)
-    hall_id: uuid.UUID
-    department_id: uuid.UUID
-    session: str
+    """Where somebody belongs at JU. A JU email says it all, and a registration number says all but the hall. The phone
+    app from before sends every field."""
+
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+    student_id: str | None = Field(default=None, min_length=1, max_length=30)
+    registration_no: str | None = Field(default=None, min_length=1, max_length=30)
+    hall_id: uuid.UUID | None = None
+    department_id: uuid.UUID | None = None
+    #: Only needed when the registration number does not say it.
+    session: str | None = None
 
     @field_validator("session")
     @classmethod
-    def validate_session(cls, value: str) -> str:
-        parse_session_start_year(value)  # raises ValueError on bad format
+    def validate_session(cls, value: str | None) -> str | None:
+        if value is not None:
+            parse_session_start_year(value)  # raises ValueError on bad format
         return value
 
 
@@ -31,8 +36,7 @@ class SignupRequest(JUProfileFields):
 
 
 class CompleteProfileRequest(JUProfileFields):
-    """Full JU-verification fields, filled in after the fact by a Google-lite
-    buyer who wants to sell — same fields SignupRequest collects up front."""
+    """The same fields, given later by somebody who came without them and wants to sell."""
 
 
 class GoogleLoginRequest(BaseModel):

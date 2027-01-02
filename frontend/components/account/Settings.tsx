@@ -196,29 +196,30 @@ export function Settings() {
         </Part>
 
         <Part title={t.settings.ju}>
-          {user.profile_complete ? (
+          {(user.ju_verified || user.profile_complete) && (
             <div className="flex gap-4 rounded-[20px] bg-leaf-soft p-5">
               <BadgeCheck className="size-[30px] shrink-0 stroke-[1.7] text-leaf" aria-hidden="true" />
               <div className="min-w-0">
-                <b className="t-h4">{t.settings.youAreVerified}</b>
+                <b className="t-h4">{user.ju_verified ? t.settings.youAreVerified : t.settings.detailsGiven}</b>
                 <p className="wrap-break-word">
                   {[
                     user.department?.name,
                     user.batch && `${t.profile.batch} ${fmt.plainNumber(user.batch)}`,
                     user.session && `${t.profile.session} ${user.session}`,
                     user.hall?.name,
-                    user.student_id && `${t.profile.studentId} ${user.student_id}`,
+                    user.registration_no && `${t.profile.registrationNo} ${user.registration_no}`,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
               </div>
             </div>
-          ) : (
-            <div className="grid justify-items-start gap-3.5 rounded-[20px] bg-surface p-5">
-              <p>{t.profile.finishJu}</p>
+          )}
+          {!user.profile_complete && (
+            <div className="mt-3.5 grid justify-items-start gap-3.5 rounded-[20px] bg-surface p-5 first:mt-0">
+              <p>{user.ju_verified ? t.profile.addPhone : t.profile.finishJu}</p>
               <ButtonLink size="sm" href="/complete-profile?next=/dashboard/settings">
-                {t.settings.verify}
+                {user.ju_verified ? t.auth.phoneAction : t.auth.completeAction}
               </ButtonLink>
             </div>
           )}

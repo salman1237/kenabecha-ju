@@ -77,7 +77,7 @@ async def delete_own_account(
     user.email = f"deleted-{user.id}@deleted.invalid"
     user.full_name = DELETED_NAME
     user.role = UserRole.user
-    user.is_verified = user.is_active = False
+    user.is_verified = user.is_active = user.ju_verified = False
     user.deleted_at = now
     for field in (
         "hashed_password", "google_id", "avatar_url", "phone", "whatsapp_number", "bio",

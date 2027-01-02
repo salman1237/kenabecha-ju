@@ -4,6 +4,9 @@ Newest first. Record the why; the diff already shows the what. The long history 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2027-01-02 | The badge JU Verified means a confirmed JU email from now on. Who had it before keeps it | The owner wants people to come with their JU email. Taking a badge away from people who did all that was asked would be unfair, and can still be done later |
+| 2027-01-02 | Batch and department are read from the registration number. Two codes (18, 22) and one institute are asked for | The codes fit all 63 people on the live site whose number could be compared. A guess for the other three would be wrong on somebody's profile |
+| 2027-01-02 | The hall stays compulsory for people without a JU email, and the phone number for everybody who sells | The owner decided both. Buyers meet sellers on campus and call them |
 | 2027-01-02 | An account that was never confirmed and never used gives its student ID away to the next who types it | Nobody checks the ID anyway, so the first who typed it has no better right, and the confirmed one is a real person |
 | 2027-01-02 | Views by our own server are marked `s:` in `listing_views`, not deleted, and `listings.view_count` stays | 1,580 of 2,420 views were the website building its pages. What sellers see is the owner's decision |
 | 2027-01-02 | Visits and listing views have the same hash for somebody without a login | Else one person is two in the total. Nothing new is kept, and the privacy page says it |

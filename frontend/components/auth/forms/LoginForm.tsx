@@ -55,7 +55,7 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <>
       <h1 className="t-h1 mb-7">{t.auth.loginTitle}</h1>
-      <GoogleSignIn next={next} onError={setRefused} divider={t.auth.or} below={<Agree className="mt-3 text-center text-sm" />} />
+      <GoogleSignIn next={next} onError={setRefused} divider={t.auth.or} hint={t.auth.juEmailHint} below={<Agree className="mt-3 text-center text-sm" />} />
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="grid gap-[18px]">
         <AuthAlert
           action={

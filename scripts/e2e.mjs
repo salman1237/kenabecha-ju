@@ -103,16 +103,13 @@ if (world) {
       await page.type("#password", PASSWORD);
       await press("Next");
       await says("Your JU details");
-      await page.type("#student_id", "sample-1");
-      await page.type("#registration_no", "sample-new");
-      for (const id of ["department_id", "session", "hall_id"]) await choose(id);
-      await press("Next");
+      await page.type("#registration_no", "sample-1");
       await page.type("#phone", "01712345609");
+      // This number does not tell the session, so the form asks for it.
+      for (const id of ["session", "department_id", "hall_id"]) await choose(id);
       await press("Create an account");
-      await says("Another account already uses this student ID.");
-      await replace("student_id", "sample-new");
-      await press("Next");
-      await says("Your phone number");
+      await says("Another account already uses this registration number.");
+      await replace("registration_no", "sample-new");
       await press("Create an account");
       await says(`We sent a 6-digit code to ${email}`);
       const code = await signupCode(CHECK, email);
@@ -1877,6 +1874,71 @@ if (world) {
       await page.close();
     }
   }, { id: "F70" });
+
+  await step("a JU email needs a phone number and nothing else, and gives the badge; another email gives the number, and the rest fills itself in", async () => {
+    await forgetLogins(CHECK);
+    const email = "20251961829@juniv.edu";
+    const page = await openAs(CHECK, null, { width: 390 });
+    const says = (text) => page.until(`document.body.innerText.includes(${JSON.stringify(text)})`, `the page to say "${text}"`);
+    const press = (text) =>
+      page.evaluate(`[...document.querySelectorAll("form button, main a")].find((b) => b.innerText.trim() === ${JSON.stringify(text)}).click()`);
+    const replace = async (id, text) => {
+      await page.evaluate(`document.querySelector("#${id}").select()`);
+      await page.type(`#${id}`, text);
+    };
+    const asked = () => page.evaluate(`[...document.querySelectorAll("form input, form select")].map((e) => e.id)`);
+    const start = async (name, address) => {
+      await page.go(`${CHECK.web}/signup?next=/listings/new`);
+      await page.type("#full_name", name);
+      await page.type("#email", address);
+      await page.type("#password", PASSWORD);
+      await press("Next");
+    };
+    try {
+      await start("Sample Archaeologist", "archaeologist@juniv.edu");
+      await says("A JU email begins with your registration number");
+      await replace("email", email);
+      await press("Next");
+      await says("Your JU email already tells us the rest.");
+      same("what a JU email still has to say", await asked(), ["phone"]);
+      await press("Create an account");
+      await says("Enter a Bangladeshi mobile number");
+      await page.type("#phone", "01712345611");
+      await press("Create an account");
+      await says(`We sent a 6-digit code to ${email}`);
+      await page.type("[autocomplete=one-time-code]", await signupCode(CHECK, email));
+      await says("You are verified");
+      await press("Log in");
+      await page.type("#email", email);
+      await page.type("#password", PASSWORD);
+      await press("Log in");
+      await page.until(`location.pathname === "/listings/new" && !!document.querySelector("main form")`, "the form for selling");
+      const { access_token: token } = await call("POST", "/auth/login", { body: { email, password: PASSWORD } });
+      const me = await call("GET", "/auth/me", { token });
+      same("read from the email", [me.ju_verified, me.profile_complete, me.batch, me.department.name], [true, true, 54, "Archaeology"]);
+      await page.go(`${CHECK.web}/profile/${me.id}`);
+      await says("JU Verified");
+
+      const other = await openAs(CHECK, null, { width: 390 });
+      try {
+        await other.go(`${CHECK.web}/signup`);
+        await other.type("#full_name", "Sample Gmail");
+        await other.type("#email", "gmail.person@example.com");
+        await other.type("#password", PASSWORD);
+        await other.evaluate(`document.querySelector("form button[type=submit]").click()`);
+        await other.until(`!!document.querySelector("#registration_no") && document.querySelectorAll("#department_id option").length > 1`, "the JU details");
+        await other.type("#registration_no", "20230657095");
+        await other.until(`document.body.innerText.includes("Batch 52") && document.querySelector("#department_id").selectedOptions[0].innerText === "Computer Science and Engineering"`, "batch and department by themselves");
+        same("what another email has to say", await other.evaluate(`[...document.querySelectorAll("form input, form select")].map((e) => e.id)`), ["registration_no", "department_id", "hall_id", "phone"]);
+        same("problems in the browser", other.problems().filter((p) => !expected.test(p)), []);
+      } finally {
+        await other.close();
+      }
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F72" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

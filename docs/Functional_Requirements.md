@@ -4,8 +4,8 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 
 | ID | Requirement |
 | --- | --- |
-| FR-1 | Sign up with email, password and JU details, confirm with a code by email, log in, stay logged in, reset a forgotten password, delete the account |
-| FR-2 | Sign in with Google without JU details: enough to buy and chat, completed before selling |
+| FR-1 | Sign up with a JU email and a phone number, or with another email and JU details, confirm with a code by email, log in, stay logged in, reset a forgotten password, delete the account |
+| FR-2 | Sign in with Google: a JU email gives the JU Verified badge at once, any other is enough to buy and chat. What is missing is given before selling |
 | FR-3 | A public profile with name, photo, bio, active listings and reviews |
 | FR-4 | Sell an item: photos, a price or negotiable or free, condition, category, tags, pickup or delivery or both |
 | FR-5 | Keep a listing current: edit, pause, sold, out of stock, relist. A buyer can ask to be told when it is back |
@@ -38,7 +38,9 @@ Read when: building a feature. Each row is something a person can do. `feature_l
 - **FR-1, staying logged in:** until the person logs out, or has not been here for 180 days. A lost signal, a second tab, a deploy or the chat never logs anybody out. A new password, a ban and a logout do, at once.
 - **FR-1, deleting:** needs the password, at most 5 tries in 15 minutes. Personal data, photos, items, shops and posts go at once. The emptied row stays, so chats and ratings of others keep working and show "Deleted account"; nobody can write to it. What the person put up for somebody else's shop passes to that shop's owner. The last admin cannot leave. The same email and student ID can sign up again.
 - **FR-1, one student one account:** a student ID and a registration number belong to one account. One whose email was never confirmed, and that nobody ever used, lets go of them as soon as somebody else gives them. Whoever confirms that email later gives the details again. Google under the same address confirms an account as well, and removes a password that was typed before.
-- **FR-2:** opening a shop and personal listings need complete JU details. Selling for a shop as an invited team member does not.
+- **FR-1, FR-2, JU Verified:** a confirmed email (by Google or by the code) that is `@juniv.edu` and begins with the 11 digits of a registration number gives the badge. Number, session, batch and department are read from it. A JU email without the number gives no badge.
+- **FR-1, FR-2, what is asked:** everybody who sells gives a phone number. With a JU email that is all, plus the department where the number does not tell it. Others also give registration number, department and hall. The session is only asked when the number does not tell it, and nobody is asked for a student ID. The phone app from before may still send it.
+- **FR-2:** opening a shop and personal listings need these details. Selling for a shop as an invited team member does not.
 - **FR-4:** at most 8 photos (JPEG, PNG or WebP, 5 MB each) and 10 tags. A personal item needs a condition, a shop product never has one. Pickup needs an address.
 - **FR-5:** a listing stays online until its owner takes it down. Nothing expires. `POST /listings/{id}/renew` and `expires_at` are only there for the phone app. When an item is back, everyone who asked is told.
 - **FR-6:** at most 20 options, only for shops. The listing shows the lowest price. No stock counts.

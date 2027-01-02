@@ -8,6 +8,9 @@ import { useEffect, useRef, useState } from "react";
 import { loginWithGoogle } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { isNewAccount } from "@/lib/account";
+import { withNext } from "@/lib/next";
+import type { User } from "@/types/api";
 
 declare global {
   interface Window {
@@ -22,6 +25,8 @@ declare global {
         };
       };
     };
+    /** What the button on the page of this moment does when Google answers. */
+    __googleDone?: { came: (user: User) => void; failed: () => void };
     __googleInitialized?: boolean;
   }
 }
@@ -81,9 +86,15 @@ export function GoogleSignIn({
     return () => clearInterval(id);
   }, [scriptReady]);
 
-  const latest = useRef({ next, onError, setUser, router, failed: t.auth.googleFailed });
   useEffect(() => {
-    latest.current = { next, onError, setUser, router, failed: t.auth.googleFailed };
+    window.__googleDone = {
+      came: (user) => {
+        setUser(user);
+        // Somebody new says the little that is missing right away. Later it is asked when they want to sell.
+        router.push(isNewAccount(user) && !user.profile_complete ? withNext("/complete-profile", next) : next);
+      },
+      failed: () => onError(t.auth.googleFailed),
+    };
   });
 
   useEffect(() => {
@@ -93,18 +104,17 @@ export function GoogleSignIn({
     // every renderButton() call after the first — initialize once per tab, guarded on
     // `window` rather than a module-level variable since Next's per-route chunking can
     // give each page its own module scope despite sharing the same window.google. The
-    // callback reads from a ref so it always uses whichever mount's next/handlers are
-    // current, regardless of which one actually ran initialize().
+    // callback reads `window.__googleDone`, so it always uses whichever mount's next/handlers
+    // are current, regardless of which one actually ran initialize().
     if (!window.__googleInitialized) {
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: async (response) => {
           try {
             const user = await loginWithGoogle(response.credential);
-            latest.current.setUser(user);
-            latest.current.router.push(latest.current.next);
+            window.__googleDone?.came(user);
           } catch {
-            latest.current.onError(latest.current.failed);
+            window.__googleDone?.failed();
           }
         },
       });

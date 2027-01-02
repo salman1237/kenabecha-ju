@@ -23,7 +23,7 @@ interface LegalText {
 export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
   terms: {
     en: {
-      updated: "28 December 2026",
+      updated: "2 January 2027",
       intro:
         "KenaBecha JU is a marketplace run by and for Jahangirnagar University students. By creating an account you agree to these terms. If you do not agree, please do not use the service.",
       sections: [
@@ -31,7 +31,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "who",
           title: "Who can use it",
           body: [
-            "Accounts are for current JU students. You must register with your university email and give accurate details: your name, student ID, registration number, hall and session. Accounts that misrepresent who they belong to may be suspended.",
+            "Accounts are for current JU students. Register with your university email, or with another one and your registration number, department and hall. What you give has to be accurate, and everybody who sells gives a phone number. Accounts that misrepresent who they belong to may be suspended.",
           ],
         },
         {
@@ -112,7 +112,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
       ],
     },
     bn: {
-      updated: "২৮ ডিসেম্বর ২০২৬",
+      updated: "২ জানুয়ারি ২০২৭",
       intro:
         "কেনাবেচা জাবি একটি মার্কেটপ্লেস, যা জাহাঙ্গীরনগর বিশ্ববিদ্যালয়ের শিক্ষার্থীরা চালান, শিক্ষার্থীদের জন্যই। অ্যাকাউন্ট খুললে আপনি এই শর্তগুলো মেনে নিচ্ছেন। রাজি না হলে অনুগ্রহ করে সেবাটি ব্যবহার করবেন না।",
       sections: [
@@ -120,7 +120,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           id: "who",
           title: "কারা ব্যবহার করতে পারবেন",
           body: [
-            "অ্যাকাউন্ট শুধু জাবির বর্তমান শিক্ষার্থীদের জন্য। বিশ্ববিদ্যালয়ের ইমেইল দিয়ে নিবন্ধন করতে হবে এবং সঠিক তথ্য দিতে হবে: নাম, স্টুডেন্ট আইডি, রেজিস্ট্রেশন নম্বর, হল ও সেশন। কেউ অন্যের পরিচয়ে অ্যাকাউন্ট খুললে তা স্থগিত করা হতে পারে।",
+            "অ্যাকাউন্ট শুধু জাবির বর্তমান শিক্ষার্থীদের জন্য। বিশ্ববিদ্যালয়ের ইমেইল দিয়ে নিবন্ধন করুন, অথবা অন্য ইমেইলের সঙ্গে রেজিস্ট্রেশন নম্বর, বিভাগ ও হল দিন। তথ্য সঠিক হতে হবে, আর বিক্রি করতে হলে ফোন নম্বর দিতে হবে। কেউ অন্যের পরিচয়ে অ্যাকাউন্ট খুললে তা স্থগিত করা হতে পারে।",
           ],
         },
         {
@@ -202,7 +202,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
 
   privacy: {
     en: {
-      updated: "1 January 2027",
+      updated: "2 January 2027",
       intro:
         "This explains what KenaBecha JU collects, why, and what you can do about it. It reflects what the software actually does.",
       sections: [
@@ -212,7 +212,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           body: [
             [
               "**Account details:** name, university email, password (stored only as a hash, never in readable form), and optionally a photo, bio, phone and WhatsApp number.",
-              "**Student verification:** student ID, registration number, hall, session, department and batch, used to confirm you are a JU student.",
+              "**Student verification:** registration number, hall, session, department and batch, used to confirm you are a JU student. We read your registration number, session, batch and department from a @juniv.edu email. Accounts from before January 2027 may also have a student ID.",
               "**Your activity:** listings, shops, ratings and reports you create, and your messages with their photos and voice recordings. The microphone is only on while you record one.",
               "**Listing views:** so sellers can see how a listing is performing. Views are counted once per viewer per day. For signed-out visitors this uses a salted hash of IP address and browser, which cannot be reversed to identify a person or confirm that a given address viewed a given listing.",
               "**Visits:** that somebody was on the website on a day, so that we know how many people come. We keep a salted hash, made from your account or from IP address and browser, and not which pages you opened. Without a login it is the same hash as for listing views, so that one person is not counted as two.",
@@ -288,7 +288,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
       ],
     },
     bn: {
-      updated: "১ জানুয়ারি ২০২৭",
+      updated: "২ জানুয়ারি ২০২৭",
       intro:
         "কেনাবেচা জাবি কোন তথ্য নেয়, কেন নেয় এবং আপনি এ ব্যাপারে কী করতে পারেন, এখানে তা বলা আছে। সফটওয়্যারটি আসলে যা করে, এখানে ঠিক তা-ই লেখা।",
       sections: [
@@ -298,7 +298,7 @@ export const LEGAL: Record<"terms" | "privacy", Record<Locale, LegalText>> = {
           body: [
             [
               "**অ্যাকাউন্টের তথ্য:** নাম, বিশ্ববিদ্যালয়ের ইমেইল, পাসওয়ার্ড (শুধু হ্যাশ হিসেবে রাখা হয়, কখনো পড়ার মতো করে নয়), আর আপনি চাইলে ছবি, পরিচিতি, ফোন ও হোয়াটসঅ্যাপ নম্বর।",
-              "**শিক্ষার্থী যাচাই:** স্টুডেন্ট আইডি, রেজিস্ট্রেশন নম্বর, হল, সেশন, বিভাগ ও ব্যাচ। আপনি জাবির শিক্ষার্থী কি না, তা নিশ্চিত করতে এগুলো লাগে।",
+              "**শিক্ষার্থী যাচাই:** রেজিস্ট্রেশন নম্বর, হল, সেশন, বিভাগ ও ব্যাচ। আপনি জাবির শিক্ষার্থী কি না, তা নিশ্চিত করতে এগুলো লাগে। @juniv.edu ইমেইল থেকে আমরা রেজিস্ট্রেশন নম্বর, সেশন, ব্যাচ ও বিভাগ পড়ে নিই। ২০২৭ সালের জানুয়ারির আগের অ্যাকাউন্টে স্টুডেন্ট আইডিও থাকতে পারে।",
               "**আপনার কার্যক্রম:** আপনার তৈরি পণ্য, দোকান, রেটিং ও রিপোর্ট, আর মেসেজ ও তার সাথের ছবি ও ভয়েস রেকর্ডিং। ভয়েস মেসেজ রেকর্ড করার সময় ছাড়া মাইক্রোফোন বন্ধ থাকে।",
               "**পণ্য দেখার সংখ্যা:** যাতে বিক্রেতা বুঝতে পারেন পণ্যটি কতজন দেখছেন। একজন দর্শক দিনে একবারই গোনা হয়। লগইন না করা দর্শকের ক্ষেত্রে আইপি ঠিকানা ও ব্রাউজারের একটি সল্টেড হ্যাশ ব্যবহার করা হয়, যা থেকে কোনো ব্যক্তিকে চেনা যায় না, কোন ঠিকানা থেকে কোন পণ্য দেখা হয়েছে তাও জানা যায় না।",
               "**ভিজিট:** কোন দিন কতজন ওয়েবসাইটে এসেছেন, তা জানতে। আপনার অ্যাকাউন্ট অথবা আইপি ঠিকানা ও ব্রাউজার থেকে বানানো একটি সল্টেড হ্যাশ রাখা হয়। কোন কোন পেজ খুলেছেন, তা রাখা হয় না। লগইন না থাকলে পণ্য দেখার হিসাবেও এই একই হ্যাশ থাকে, যাতে একজন মানুষ দুজন হিসেবে গোনা না হন।",

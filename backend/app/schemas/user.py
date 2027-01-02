@@ -29,6 +29,8 @@ class UserPublic(BaseModel):
     auth_provider: AuthProvider
     is_verified: bool
     profile_complete: bool
+    #: The badge: their email is one that JU gave them.
+    ju_verified: bool = False
     has_password: bool = True
     created_at: datetime
 
@@ -55,6 +57,8 @@ class UserProfileOut(BaseModel):
     department: DepartmentOut | None
     batch: int | None
     profile_complete: bool
+    #: The badge: their email is one that JU gave them.
+    ju_verified: bool = False
     created_at: datetime
     average_rating: float | None = None
     rating_count: int = 0

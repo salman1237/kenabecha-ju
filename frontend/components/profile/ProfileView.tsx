@@ -74,7 +74,7 @@ export function ProfileView({ first, listings }: { first: UserProfile; listings:
       <Panel as="aside" className="min-w-0">
         <UserAvatar name={profile.full_name} avatarUrl={profile.avatar_url} sizes="116px" className="size-[116px] text-[2.625rem]" />
         <h1 className="t-h2 mt-4.5 wrap-break-word">{profile.full_name}</h1>
-        {profile.profile_complete && (
+        {profile.ju_verified && (
           <p className="mt-1 flex items-center gap-1.5 font-semibold text-leaf">
             <BadgeCheck className="size-5" aria-hidden="true" />
             {t.profile.juVerified}
@@ -153,9 +153,9 @@ export function ProfileView({ first, listings }: { first: UserProfile; listings:
         )}
         {own && !profile.profile_complete && (
           <div className="mt-4.5 grid justify-items-start gap-3 rounded-lg bg-pollen-soft p-4">
-            <p>{t.profile.finishJu}</p>
+            <p>{profile.ju_verified ? t.profile.addPhone : t.profile.finishJu}</p>
             <ButtonLink href={withNext("/complete-profile", `/profile/${profile.id}`)} size="sm">
-              {t.auth.completeAction}
+              {profile.ju_verified ? t.auth.phoneAction : t.auth.completeAction}
             </ButtonLink>
           </div>
         )}

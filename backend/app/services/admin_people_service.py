@@ -28,26 +28,28 @@ ROWS = 20
 #: What `User.profile_complete` asks for, under the names that the page translates.
 DETAILS = {
     "phone": "phone",
-    "student_id": "student_id",
     "registration_no": "registration_no",
     "hall": "hall_id",
     "department": "department_id",
-    "session": "session",
     "batch": "batch",
 }
+#: A JU email says who they are. The number may belong to another account of theirs, and the hall nobody knows.
+NOT_ASKED = {"registration_no", "hall"}
+
+
+def missing_details(user: User) -> list[str]:
+    return [
+        name
+        for name, field in DETAILS.items()
+        if not getattr(user, field) and not (user.ju_verified and name in NOT_ASKED)
+    ]
 
 
 _filled = [
-    column != empty if empty is not None else column.is_not(None)
-    for column, empty in (
-        (func.coalesce(User.phone, ""), ""),
-        (func.coalesce(User.student_id, ""), ""),
-        (func.coalesce(User.registration_no, ""), ""),
-        (User.hall_id, None),
-        (User.department_id, None),
-        (func.coalesce(User.session, ""), ""),
-        (func.coalesce(User.batch, 0), 0),
-    )
+    func.coalesce(User.phone, "") != "",
+    User.department_id.is_not(None),
+    func.coalesce(User.batch, 0) != 0,
+    or_(User.ju_verified, and_(func.coalesce(User.registration_no, "") != "", User.hall_id.is_not(None))),
 ]
 _their_shops = select(Shop.id).where(Shop.owner_id == User.id).correlate(User)
 _listed = exists().where(or_(Listing.seller_id == User.id, Listing.shop_id.in_(_their_shops)))
@@ -201,7 +203,7 @@ async def person(db: AsyncSession, user_id: uuid.UUID) -> dict:
     return {
         "user": user,
         "limited": user.limited_until is not None and user.limited_until > datetime.now(UTC),
-        "missing": [name for name, field in DETAILS.items() if not getattr(user, field)],
+        "missing": missing_details(user),
         "online": await manager.is_online(user_id),
         "last_seen_at": await db.scalar(
             select(func.max(RefreshToken.issued_at)).where(RefreshToken.user_id == user_id)

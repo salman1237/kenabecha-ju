@@ -197,12 +197,12 @@ CategoryUpdate.slug null or string
 CloseIn.days integer or null
 CloseIn.note null or string
 CloseIn.reason ReportReason required
-CompleteProfileRequest.department_id uuid required
-CompleteProfileRequest.hall_id uuid required
-CompleteProfileRequest.phone string required
-CompleteProfileRequest.registration_no string required
-CompleteProfileRequest.session string required
-CompleteProfileRequest.student_id string required
+CompleteProfileRequest.department_id null or uuid
+CompleteProfileRequest.hall_id null or uuid
+CompleteProfileRequest.phone null or string
+CompleteProfileRequest.registration_no null or string
+CompleteProfileRequest.session null or string
+CompleteProfileRequest.student_id null or string
 Condition = new
 Condition = used_fair
 Condition = used_good
@@ -506,6 +506,8 @@ GET /reference/departments
 GET /reference/departments answers 200 list of DepartmentOut
 GET /reference/halls
 GET /reference/halls answers 200 list of HallOut
+GET /reference/registration/{number}
+GET /reference/registration/{number} answers 200 RegistrationOut
 GET /reference/sessions
 GET /reference/sessions answers 200 list of SessionOption
 GET /shop-invites
@@ -1172,6 +1174,9 @@ RatingOut.listing_id uuid required
 RatingOut.rater ListingSellerOut required
 RatingOut.review_text null or string required
 RatingOut.stars integer required
+RegistrationOut.batch integer or null required
+RegistrationOut.department_id null or uuid required
+RegistrationOut.session null or string required
 RemoveIn.note null or string
 RemoveIn.reason ReportReason required
 RemoveManyIn.ids list of uuid required
@@ -1323,15 +1328,15 @@ ShopUpdate.description null or string
 ShopUpdate.logo_url null or string
 ShopUpdate.shop_name null or string
 ShopUpdate.shop_type null or string
-SignupRequest.department_id uuid required
+SignupRequest.department_id null or uuid
 SignupRequest.email email required
 SignupRequest.full_name string required
-SignupRequest.hall_id uuid required
+SignupRequest.hall_id null or uuid
 SignupRequest.password string required
-SignupRequest.phone string required
-SignupRequest.registration_no string required
-SignupRequest.session string required
-SignupRequest.student_id string required
+SignupRequest.phone null or string
+SignupRequest.registration_no null or string
+SignupRequest.session null or string
+SignupRequest.student_id null or string
 SiteInfoIn.app_min_version null or string
 SiteInfoIn.app_update_url null or string
 SiteInfoIn.contact_email null or string
@@ -1369,6 +1374,7 @@ TokenResponse.hall HallOut or null required
 TokenResponse.has_password boolean
 TokenResponse.id uuid required
 TokenResponse.is_verified boolean required
+TokenResponse.ju_verified boolean
 TokenResponse.phone null or string required
 TokenResponse.profile_complete boolean required
 TokenResponse.refresh_token string required
@@ -1393,6 +1399,7 @@ UserProfileOut.email string required
 UserProfileOut.full_name string required
 UserProfileOut.hall HallOut or null required
 UserProfileOut.id uuid required
+UserProfileOut.ju_verified boolean
 UserProfileOut.phone null or string required
 UserProfileOut.profile_complete boolean required
 UserProfileOut.rating_count integer
@@ -1414,6 +1421,7 @@ UserPublic.hall HallOut or null required
 UserPublic.has_password boolean
 UserPublic.id uuid required
 UserPublic.is_verified boolean required
+UserPublic.ju_verified boolean
 UserPublic.phone null or string required
 UserPublic.profile_complete boolean required
 UserPublic.registration_no null or string required

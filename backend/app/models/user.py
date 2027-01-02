@@ -74,6 +74,9 @@ class User(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     )
     google_id: Mapped[str | None] = mapped_column(String(255))
     is_verified: Mapped[bool] = mapped_column(default=False, nullable=False)
+    #: The badge. Their confirmed email is one that JU gave them (services/ju_service.py). Those who had filled in the
+    #: form before 2027-01-02, when nobody looked, keep it.
+    ju_verified: Mapped[bool] = mapped_column(default=False, nullable=False, server_default="false")
     #: The second step of staff (services/second_step_service.py): the locked secret, since when it is on, the last half
     #: minute whose code was used, and the hashes of the spare codes.
     second_secret: Mapped[str | None] = mapped_column(String(255))
@@ -100,16 +103,11 @@ class User(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
 
     @property
     def profile_complete(self) -> bool:
-        """Whether the full JU-verification fields are filled in — required before
-        creating a shop or listing. Google-lite buyers start out False."""
-        return all(
-            [
-                self.phone,
-                self.student_id,
-                self.registration_no,
-                self.hall_id,
-                self.department_id,
-                self.session,
-                self.batch,
-            ]
+        """Whether somebody may sell: buyers can call them, and it is known where they belong at JU. Their JU email
+        says that, or they did."""
+        return bool(
+            self.phone
+            and self.department_id
+            and self.batch
+            and (self.ju_verified or (self.registration_no and self.hall_id))
         )

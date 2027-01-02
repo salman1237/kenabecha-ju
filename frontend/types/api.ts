@@ -18,6 +18,13 @@ export interface SessionOption {
  *  users, grant roles, or edit site content. */
 export type UserRole = "user" | "moderator" | "admin";
 
+/** What a registration number of JU says. */
+export interface RegistrationInfo {
+  session: string | null;
+  batch: number | null;
+  department_id: string | null;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -35,7 +42,10 @@ export interface User {
   role: UserRole;
   auth_provider: "local" | "google";
   is_verified: boolean;
+  /** They may sell: a phone number, and who they are at JU. */
   profile_complete: boolean;
+  /** The badge: their email is one that JU gave them. */
+  ju_verified: boolean;
   /** False for somebody who only ever came in with Google. */
   has_password: boolean;
   created_at: string;
@@ -312,7 +322,10 @@ export interface UserProfile {
   bio: string | null;
   department: Department | null;
   batch: number | null;
+  /** They may sell: a phone number, and who they are at JU. */
   profile_complete: boolean;
+  /** The badge: their email is one that JU gave them. */
+  ju_verified: boolean;
   created_at: string;
   average_rating: number | null;
   rating_count: number;

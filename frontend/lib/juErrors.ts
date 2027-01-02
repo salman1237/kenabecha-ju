@@ -2,11 +2,16 @@ import type { FieldPath, FieldValues, UseFormSetError } from "react-hook-form";
 
 import { ApiError } from "@/lib/api/client";
 
-/** The server refuses a number that somebody else has. Shows that at the field, and tells which one it was. */
-export function markTaken<T extends FieldValues>(error: unknown, setError: UseFormSetError<T>) {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
-  const field = error.code === "registration_no_taken" ? "registration_no" : error.code === "student_id_taken" ? "student_id" : null;
-  if (field)
-    setError(field as FieldPath<T>, { message: field === "student_id" ? "studentIdTaken" : "registrationNoTaken" }, { shouldFocus: true });
-  return field;
+const FIELDS: Record<string, [field: string, message: string]> = {
+  registration_no_taken: ["registration_no", "registrationNoTaken"],
+  session_needed: ["session", "session"],
+};
+
+/** The server refuses a number that somebody else has, or asks for a session that the number does not tell. Shows that
+ *  at the field, and tells which one it was. */
+export function markRefused<T extends FieldValues>(error: unknown, setError: UseFormSetError<T>) {
+  const found = error instanceof ApiError && error.code ? FIELDS[error.code] : undefined;
+  if (!found) return null;
+  setError(found[0] as FieldPath<T>, { message: found[1] }, { shouldFocus: true });
+  return found[0];
 }

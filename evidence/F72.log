@@ -1,0 +1,14 @@
+$ npm run test -- tests/test_ju_email.py tests/test_auth.py tests/test_student_id.py && npm run e2e -- F72
+2027-01-02T06:52:34.244Z  commit ae3568d + uncommitted changes
+
+ok    tests      7.6 s
+44 tests passed
+(node:3748763) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/campus365flutter/projects/kenabecha-ju/frontend/lib/rope.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/campus365flutter/projects/kenabecha-ju/frontend/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+building and starting the production images...
+      started in 35.0 s
+ok    three people sign up, sell, open a shop, post, chat, rate and report
+ok    F72 a JU email needs a phone number and nothing else, and gives the badge; another email gives the number, and the rest fills itself in  3.9 s
+      41.9 s in all

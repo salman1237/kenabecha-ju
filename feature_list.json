@@ -777,6 +777,18 @@
       "verification": "npm run test -- tests/test_student_id.py tests/test_auth.py",
       "state": "passing",
       "evidence": "evidence/F71.log"
+    },
+    {
+      "id": "F72",
+      "requirements": [
+        "FR-1",
+        "FR-2",
+        "FR-18"
+      ],
+      "behavior": "Somebody with a juniv.edu email is JU Verified at once and types nothing about JU; others give a registration number, a department and a hall, and their batch and department are read from the number",
+      "verification": "npm run test -- tests/test_ju_email.py tests/test_auth.py tests/test_student_id.py && npm run e2e -- F72",
+      "state": "passing",
+      "evidence": "evidence/F72.log"
     }
   ]
 }
