@@ -17,6 +17,7 @@ from app.models.visit import Visit
 from app.services import admin_list_service, admin_people_service, health_service, mark_service, report_service
 from app.services.metrics_service import CAMPUS_TZ
 from app.websocket.manager import manager
+from app.services.visit_service import BY_SOMEBODY
 
 #: Faces on the page. The number beside them says how many there are.
 FACES = 12
@@ -58,9 +59,9 @@ async def _today(db: AsyncSession, now: datetime) -> dict:
         # Looking at the "message" button opens a chat. It is one when somebody wrote.
         "chats": await count(Conversation.created_at, Conversation.id.in_(select(Message.conversation_id))),
         "messages": await count(Message.created_at),
-        "views": await count(ListingView.created_at),
+        "views": await count(ListingView.created_at, BY_SOMEBODY),
         "visitors": await count(Visit.created_at, each=Visit.viewer_key),
-        "lookers": await count(ListingView.created_at, each=ListingView.viewer_key),
+        "lookers": await count(ListingView.created_at, BY_SOMEBODY, each=ListingView.viewer_key),
     }
 
 

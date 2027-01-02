@@ -6,6 +6,7 @@ Layers: instructions, tools, environment, state, feedback.
 
 | Date | What failed | Layer | Fix |
 | --- | --- | --- | --- |
+| 2027-01-02 | Since September every page of a listing that the website built counted as a view, by somebody at the address of its container: 1,580 of 2,420 views. Nobody saw it, because the tests asked the API and never the website | Feedback | `npm run e2e -- F70` opens a listing in a browser and wants one person more, not two. `test_visits.py` asks as `node` |
 | 2027-01-01 | On a phone, "Most viewed listings" of the Overview was 240 px wider than the screen, and both checks said "no sideways scroll". They compared with `innerWidth`, which grows with a page that is too wide, because a phone zooms out | Feedback | `ui.mjs` and `e2e.mjs` compare with `clientWidth`. Red for the Overview before its repair, and all 42 pages are green after it |
 | 2027-01-01 | The admin lists searched only the newest 100 rows. Nobody saw it until the live site had 117 items, because every sample has fewer | Feedback | `backend/tests/test_admin_lists.py` asks for one row at a time, and `npm run e2e -- F54` adds 100 items first |
 | 2027-01-01 | An open tab got no live messages any more once its 15 minute token was over and the line broke. The server refused it with a code that no browser ever sees, and the tab called every 15 seconds for ever. Nobody noticed: the path for it was written, but never tried in a browser | Feedback | `npm run e2e -- F53` plays a deploy with a token that ran out, and a message written while the line was down |

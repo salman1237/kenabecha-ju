@@ -1459,6 +1459,11 @@ export const en = {
     visitors: {
       title: "Visitors",
       lead: "People, not pages. Each one counts once, however often they come.",
+      people: "All visitors",
+      sinceStart: "Since {date}",
+      last: { all: "In all", month: "Last 30 days", week: "Last 7 days", today: "Today" },
+      peopleHint: "Everybody who was on the website, opened a listing (also in the phone app) or signed up.",
+      before: "Before {date}, people who only looked at other pages were not counted, so the real number is higher.",
       site: "On the website",
       listings: "Opened a listing",
       today: "Today",

@@ -155,6 +155,7 @@ class VisitorDay(BaseModel):
     date: datetime_date
     site: int
     listings: int
+    people: int
 
 
 class VisitorsOut(BaseModel):
@@ -163,6 +164,10 @@ class VisitorsOut(BaseModel):
     site: VisitorNumbers
     #: Opened a listing. Counted for longer than the visits.
     listings: VisitorNumbers
+    #: Both together and everybody who signed up, each one once.
+    people: VisitorNumbers
+    #: The day of the oldest trace of anybody.
+    people_since: datetime_date | None
     series: list[VisitorDay]
 
 

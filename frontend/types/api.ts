@@ -501,7 +501,11 @@ export interface AdminVisitors {
   since: string | null;
   site: VisitorNumbers;
   listings: VisitorNumbers;
-  series: { date: string; site: number; listings: number }[];
+  /** Both together and everybody who signed up, each one once. */
+  people: VisitorNumbers;
+  /** The day of the oldest trace of anybody. */
+  people_since: string | null;
+  series: { date: string; site: number; listings: number; people: number }[];
 }
 
 /** The way from signing up to a first sale, in order. */

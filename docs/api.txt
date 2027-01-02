@@ -1433,12 +1433,15 @@ VerifyOtpRequest.email email required
 VerifyOtpRequest.otp string required
 VisitorDay.date date required
 VisitorDay.listings integer required
+VisitorDay.people integer required
 VisitorDay.site integer required
 VisitorNumbers.all integer required
 VisitorNumbers.month integer required
 VisitorNumbers.today integer required
 VisitorNumbers.week integer required
 VisitorsOut.listings VisitorNumbers required
+VisitorsOut.people VisitorNumbers required
+VisitorsOut.people_since date or null required
 VisitorsOut.series list of VisitorDay required
 VisitorsOut.since date or null required
 VisitorsOut.site VisitorNumbers required

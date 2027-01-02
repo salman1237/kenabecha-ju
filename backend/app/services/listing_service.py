@@ -1,4 +1,3 @@
-import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -28,7 +27,7 @@ from app.models.notification import NotificationType
 from app.models.shop import Shop
 from app.models.user import User
 from app.schemas.listing import OFFERS_PICKUP, ListingCreate, ListingUpdate, ListingVariantIn
-from app.services import category_service, notification_service, settings_service, shop_service, tag_service
+from app.services import category_service, notification_service, settings_service, shop_service, tag_service, visit_service
 
 MAX_IMAGES_PER_LISTING = settings_service.SETTINGS["listing_photos"].default
 MAX_VARIANTS_PER_LISTING = 20
@@ -481,8 +480,7 @@ def _viewer_key(user: User | None, ip: str | None, user_agent: str | None) -> st
     can't be used to confirm that a given IP viewed a given listing."""
     if user is not None:
         return f"u:{user.id}"
-    raw = f"{ip or ''}|{user_agent or ''}|{get_settings().JWT_SECRET_KEY}"
-    return "a:" + hashlib.sha256(raw.encode()).hexdigest()[:60]
+    return visit_service.anonymous_key(ip, user_agent)
 
 
 async def record_view(
@@ -498,6 +496,9 @@ async def record_view(
     number a seller is shown is partly their own traffic.
     """
     if viewer is not None and viewer.id == listing.seller_id:
+        return
+    # The website builds the page first, and then the browser of the person asks again. Only the second is a view.
+    if visit_service.NOBODY.search(user_agent or ""):
         return
 
     now = datetime.now(UTC)

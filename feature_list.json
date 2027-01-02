@@ -756,6 +756,16 @@
       "verification": "npm run test -- tests/test_facebook_posts.py && npm run e2e -- F69",
       "state": "passing",
       "evidence": "evidence/F69.log"
+    },
+    {
+      "id": "F70",
+      "requirements": [
+        "FR-20"
+      ],
+      "behavior": "The Overview says how many people came since the first day, in the last 30 and 7 days, and today: everybody who was on the website, opened a listing or signed up, each one once",
+      "verification": "npm run test -- tests/test_visits.py && npm run e2e -- F58 F70",
+      "state": "passing",
+      "evidence": "evidence/F70.log"
     }
   ]
 }

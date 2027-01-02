@@ -1847,6 +1847,36 @@ if (world) {
       for (const { key } of (await call("GET", "/admin/facebook-posts", { token: admin })).done) await call("PUT", `/admin/facebook-posts/${key}`, { token: admin, body: { done: false } });
     }
   }, { id: "F69" });
+
+  await step("somebody new who opens a listing is one more visitor since the first day, and the website that built the page is none", async () => {
+    const numbers = () => call("GET", "/admin/visitors", { token: admin });
+    const before = await numbers();
+    let after;
+    const [{ id }] = (await call("GET", "/listings?limit=1")).items;
+    const visitor = await openAs(CHECK, null, { width: 390, agent: `${ANDROID} looker` });
+    try {
+      await visitor.go(`${CHECK.web}/listings/${id}`);
+      // The browser reports the visit and opens the listing by itself, a moment after the page stands.
+      for (const end = Date.now() + 10_000; Date.now() < end; await visitor.settle()) {
+        after = await numbers();
+        if (after.site.today > before.site.today && after.listings.today > before.listings.today) break;
+      }
+    } finally {
+      await visitor.close();
+    }
+    const more = (kind) => ["today", "week", "month", "all"].map((span) => after[kind][span] - before[kind][span]);
+    same("one person in all of them", [more("people"), more("listings"), more("site")], [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]]);
+    const page = await openAs(CHECK, people.admin, { width: 390 });
+    try {
+      await page.go(`${CHECK.web}/admin`);
+      const figures = "[...document.querySelectorAll('[aria-labelledby=visitors] section[aria-label=\"All visitors\"] dd')].map((d) => d.innerText.replaceAll(',', ''))";
+      await page.until(`${figures}.length === 4`, "the numbers");
+      same("since the first day, 30 days, 7 days, today", await page.evaluate(figures), ["all", "month", "week", "today"].map((span) => String(after.people[span])));
+      same("problems in the browser", page.problems().filter((p) => !expected.test(p)), []);
+    } finally {
+      await page.close();
+    }
+  }, { id: "F70" });
 }
 
 const missing = world ? only.filter((id) => !ran.has(id)) : [];

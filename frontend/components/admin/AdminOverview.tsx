@@ -108,6 +108,7 @@ export function AdminOverview() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
         <NeedsALook waiting={now.waiting} />
         <Today today={now.today} />
+        <VisitorsPanel live={`${now.today.visitors.now} ${now.today.lookers.now} ${now.today.signups.now}`} />
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             <Online count={now.online_count} people={now.online} />
@@ -115,9 +116,6 @@ export function AdminOverview() {
           </div>
           <Latest latest={now.latest} />
         </div>
-      </div>
-      <div className="mt-5">
-        <VisitorsPanel live={`${now.today.visitors.now} ${now.today.lookers.now}`} />
       </div>
       <h2 className="t-h3 mt-8">{t.admin.now.inAll}</h2>
       <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
